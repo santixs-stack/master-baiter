@@ -27,3 +27,9 @@ Serve this directory with a static web server such as `python3 -m http.server 80
 Each boss has its own lake, weather, music, swim pattern and sequence of pulls. The cast follows a jointed angler rig. The camera follows the hook and returns to the surface for the catch. Enable reduced motion on your device to limit camera movement and effects.
 
 Collect three stars in each lake. Beat the boss for one star, keep all three lives for a second and counter every boss run for a third. The stage picker saves the highest score and most stars achieved in one run for each lake. Earlier catch logs still work.
+
+## Version 7
+
+The angler follows the fish and raises the rod for the landing. Fish bank, accelerate and glide between tail beats. The four lakes have their own underwater paintings and effects. The catch log links to the stage list.
+
+The audio worker renders four original eight-bar scores and six effects. Both music layers run in sync so the percussion can fade up during a fight. The game can still run without a worker or WebGL. The renderer cuts pixel density and water detail after sustained slow frames.
