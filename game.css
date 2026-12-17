@@ -212,3 +212,25 @@ article:has(.preview){background:radial-gradient(ellipse at 50% 33%,#17658c,#082
  #intro,#foam i,#start span,.preview{animation:none}
  #water.duel #deep{transform:none!important}
 }
+
+#water.chase{background:#073250}
+#water.duel #deep{transition:none}
+#water.chase #deep{background-color:#073250}
+@media(orientation:landscape) and (max-height:500px){
+ #water.chase:not(.duel) #hint,#water.duel #hint{left:50%;translate:-50% -50%;top:22%;padding:.36em .72em}
+ article:has(.encounter),article:has(.preview + h3 + .prize + .detail + .detail){
+  width:min(90vw,700px);display:grid;grid-template-columns:38% minmax(0,1fr);
+  column-gap:12px;align-items:center;padding:12px 18px
+ }
+ article:has(.encounter)>*,article:has(.preview + h3 + .prize + .detail + .detail)>*{grid-column:2}
+ article:has(.encounter)>.preview,article:has(.preview + h3 + .prize + .detail + .detail)>.preview{
+  grid-column:1;grid-row:1/9;height:min(46dvh,190px);width:100%
+ }
+ article:has(.preview) .gold{width:100%;font-size:clamp(1rem,2.35vw,1.28rem)}
+ article:has(.preview) h2{font-size:clamp(1.15rem,3.4vw,1.65rem)}
+ article:has(.preview) h3{font-size:1.1rem}
+ article:has(.preview) .detail{font-size:.81rem}
+ article:has(.preview) .prize{font-size:1.35rem;margin:2px 0}
+ .encounter{font-size:.86rem}
+ .encounter img{max-height:14dvh;object-fit:contain}
+}

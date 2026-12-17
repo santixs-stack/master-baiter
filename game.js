@@ -170,7 +170,7 @@ function chaseResult(won,titleText,tip){
  }
  persist();jingle([330,440,554,659,880,1109]);fizz(2800,.35)
  if(landed===3){chaseFinish(true);return}
- show('<div class="kicker">'+(first?'Added to catch log':record?'Personal best':'Catch '+landed+' / 2')+'</div><h2>'+fish.name+'</h2><img class="preview" src="f'+fish.id+'.webp" alt=""><h3>'+fish.kg.toFixed(2)+' kg &nbsp; <b>+'+gain+' pts</b></h3><p class="detail">'+bestChain+' best chain · '+turns+' pulls</p><div class="encounter"><img src="f'+(stage+6)+'.webp" alt=""><strong>'+(landed===1?'One more catch to lure '+bossNames[stage]+'!':bossNames[stage]+' took the bait!')+'</strong></div>'+button('next',landed===2?'Face the boss':'Keep fishing'),{next:nextCast})
+ show('<div class="kicker">'+(first?'Added to catch log':record?'Personal best':'Catch '+landed+' / 2')+'</div><h2>'+fish.name+'</h2><img class="preview" src="f'+fish.id+'.webp" alt=""><h3>'+fish.kg.toFixed(2)+' kg &nbsp; <b>+'+gain+' pts</b></h3><p class="detail">Best chain ×'+bestChain+' · '+turns+(turns===1?' pull':' pulls')+'</p><div class="encounter"><img src="f'+(stage+6)+'.webp" alt=""><strong>'+(landed===1?'One more catch to lure '+bossNames[stage]+'!':bossNames[stage]+' took the bait!')+'</strong></div>'+button('next',landed===2?'Face the boss':'Keep fishing'),{next:nextCast})
 }
 function chaseFinish(won){
  phase='summary'
