@@ -182,3 +182,13 @@ article:has(.preview){background:radial-gradient(ellipse at 50% 33%,#17658c,#082
  #water.chase:not(.duel) #hint{font-size:.96rem}
 }
 @media(prefers-reduced-motion:reduce){#bossImage,.encounter img{animation:none}}
+#water.pulling #combo{display:none}
+@media(orientation:portrait){
+ #bossCard{max-width:55vw;right:3vw;padding:8px 10px 7px 4px;gap:4px}
+ #bossCard small{font-size:.8rem;white-space:normal}
+ #bossCard strong{font-size:min(4.4vw,1.25rem)}
+ #bossImage{width:min(17vw,82px);margin-left:-14px}
+}
+#water.chase.duel #deep{animation:diveIn .55s ease-out}
+@keyframes diveIn{from{transform:translateY(12%);filter:brightness(1.8)}to{transform:translateY(0);filter:brightness(1)}}
+@media(prefers-reduced-motion:reduce){#water.chase.duel #deep{animation:none}}

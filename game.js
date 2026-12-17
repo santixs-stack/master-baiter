@@ -88,13 +88,13 @@ function swimmer(i){
  const s=spots[i],big=s.gold,t=sceneTime*(.87+.12*i+stage*.07)+i*2.6
  const xm=big?(tall?.53:.62):tall?[.21,.54,.805][i]:[.36,.59,.825][i]
  const ym=big?.48:tall?[.446,.61,.414][i]:[.48,.685,.445][i]
- let r=U*(big?(tall?.231:.2):(.099+s.weight*.049)*(tall?1:.9))
+ let r=U*(big?(tall?.231:.2):(.099+s.weight*.049)*(tall?1:1.08))
  const leap=Math.max(0,Math.sin(t*1.65+i*1.3))**4
  const x=W*(xm+Math.sin(t)*(big?.19:.087)),baseY=H*(ym+.036*Math.cos(t*1.8))
  return{x,y:baseY-leap*r*.72,baseY,r,leap,heading:Math.cos(t)>0?-1:1,angle:t}
 }
 function hookMoving(s){
- audio();choice=s.i;choiceLock=swimmer(choice)
+ audio();flair=0;choice=s.i;choiceLock=swimmer(choice)
  const [name,min,max]=species[s.id]
  quality=choiceLock.leap>.35?2:1
  fish={id:s.id,name,kg:+(min+(max-min)*clamp(rand(.1,.29)+.55*s.weight+.12*quality,0,1)).toFixed(2),level:s.gold?.76+.08*stage:.13+.29*s.weight+.07*stage+.1*landed}
@@ -117,12 +117,26 @@ function newTarget(s){
  const swing=Math.sin(a.angle)*.17
  ctx.rotate(heading*(.05+swing+leap*.51*Math.sign(Math.cos(a.angle*1.65+s.i*1.3))))
  ctx.scale(heading,1)
- ctx.globalAlpha=.86+.14*leap
+ ctx.globalAlpha*=.81+.19*leap
  ctx.shadowColor=s.gold?bossColors[stage]:'#042b42'
  ctx.shadowBlur=s.gold?24:6
  swimImage(s.id,r*2,r*(s.gold?1.33:1.12),clock*7+s.i,.55*Math.sin(a.angle))
  ctx.restore()
- if(leap<.4){ellipse(x,baseY+r*.15,r*.84,r*.15,'#c8ffff9c',2,0,PI)}
+ if(leap<.4){
+ // The near side of the water occludes the lower flank as the fish submerges.
+ ctx.save();ctx.translate(x,baseY)
+ ctx.beginPath();ctx.ellipse(0,0,r*1.025,r*.47,0,0,TAU);ctx.clip()
+ ctx.beginPath()
+ for(let j=-18;j<=18;j++){
+ const sy=r*(.022+.026*Math.sin(clock*8+j*.8)+.01*Math.sin(clock*6+j*.3))
+ ctx.lineTo(j*r/18,sy)
+ }
+ line('#d4ffffa6',1.6)
+ ctx.lineTo(r,r*.65);ctx.lineTo(-r,r*.65);ctx.closePath()
+ ctx.fillStyle='rgba(7,96,141,'+(.54-leap)+')';ctx.fill()
+ ellipse(0,0,r*.91,r*.18,'#b9efffc2',1.8,.13,PI-.2)
+ ctx.restore()
+ }
  else for(let j=0;j<11;j++){
  const u=(clock*1.94+j*.181)%1
  ellipse(x+Math.sin(j*8)*r*(.39+u),baseY-r*.43*Math.sin(u*PI)*Math.abs(Math.sin(j*17)),2,2.7,'#e1ffffd1')
@@ -394,9 +408,10 @@ function update(dt){
  elapsed+=dt
  if(chase&&phase==='aim'){sceneTime+=dt;updateTargets()}
  if(chase&&phase==='cast')sceneTime+=dt*.42
+ if(chase&&phase==='cast'&&elapsed>.67&&flair===0){splash(32);flair=1;fizz(2300,.38)}
  if(chase&&phase==='cast'&&elapsed>.84){beginFight();return}
  if(phase==='power')powerUI()
- if(phase==='cast'&&elapsed>=.87){setPhase('drift','Waiting…','','Watch the fly. Wait for the strike.',true);splash(11);fizz(1400,.42);note(490,150,.2)}
+ if(!chase&&phase==='cast'&&elapsed>=.87){setPhase('drift','Waiting…','','Watch the fly. Wait for the strike.',true);splash(11);fizz(1400,.42);note(490,150,.2)}
  if(phase==='drift'&&elapsed>drift){setPhase('strike','Hook!','hook','STRIKE!');splash(32);fizz(3500,.5);jingle([740,1109,1480]);navigator.vibrate?.([50,45,55])}
  if(phase==='strike'&&elapsed>delay){result(false,'Missed bite','Tap Hook as soon as STRIKE appears.')}
  if(phase==='fight'||phase==='land')fightStep(dt)
@@ -537,7 +552,7 @@ function underwater(dt){
  shoal=shoal.filter(b=>b.y>0&&b.age<2.3)
  if(glow>0&&!reduced){ctx.fillStyle='rgba(255,241,153,'+(glow*.32)+')';ctx.fillRect(0,0,W,H)}
  if(run){
- const span=Math.min(U*.23,124),cx=wide?W*.77:W*.5,cy=wide?H*.385:H*(H<700?.56:.62)
+ const span=Math.min(U*.21,124),cx=wide?W*.77:W*.5,cy=wide?H*.385:H*(H<700?.56:.62)
  const progress=(clock*1.7)%1
  ctx.translate(cx,cy);ctx.rotate(Math.atan2(run.y,run.x))
  ctx.beginPath();ctx.moveTo(-span*.75,0);ctx.lineTo(span*.75,0);line('#031529dc',30);line('#2b6682',24)
@@ -645,7 +660,7 @@ function castPose(t,casting){
  const aim=phase==='power',seq=casting?(t<.1?1:t<.31?2:t<.39?1:t<.5?3:t<.76?4:5):aim&&power>.3?1:phase==='drift'||phase==='strike'?5:0
  const [sx,sy,sw,sh,px,py,angle,hip]=frames[seq]
  const scale=Math.min(H*(tall?.346:.51),W*(tall?.642:.34))/sh
- const left=(tall?.178:.112)*W-(hip-sx)*scale
+ const left=(tall?.154:.112)*W-(hip-sx)*scale+(seq===2&&tall?U*.096:0)
  const top=H-sh*scale+2+Math.sin(clock*2.8)*2
  const baseX=left+(px-sx)*scale,baseY=top+(py-sy)*scale
  return {baseX,baseY,angle,scale,paint(){
@@ -690,9 +705,16 @@ function scene(dt){
  const aiming=phase==='aim'||phase==='power'
  if(aiming){for(let s of spots)if(phase==='aim'||s.i===choice)chase?newTarget(s):target(s)}
  const casting=phase==='cast'
- if(chase&&casting){choiceLock=swimmer(choice);newTarget(spots[choice])}
+ if(chase&&casting){
+ choiceLock=swimmer(choice)
+ for(const s of spots){
+ if(s.i===choice){newTarget(s);continue}
+ if(elapsed<.43){let goal=choiceLock;choiceLock=null;ctx.save();ctx.globalAlpha=1-elapsed/.43;ctx.translate((s.i>choice?1:-1)*elapsed*W*.45,elapsed*elapsed*U);newTarget(s);ctx.restore();choiceLock=goal}
+ }
+ if(elapsed>.65)ripples(choiceLock.x,choiceLock.y,choiceLock.r*1.45,.5)
+ }
  if(phase==='drift'||phase==='strike')drawFish()
- let t=casting?Math.min(1,elapsed/.87):0
+ let t=casting?Math.min(1,elapsed/(chase?.76:.87)):0
  const pose=castPose(t,casting),{baseX,baseY,angle}=pose
  let length=tall?Math.min(.345*H,.6*W):.386*H
  let flex=casting?-.78*Math.sin(t*4*PI):.08+.05*Math.sin(clock*2.7)
