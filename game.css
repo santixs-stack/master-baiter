@@ -112,3 +112,7 @@ article .circle{position:absolute;right:9px;top:9px;width:44px;font-size:1rem;bo
 .active{outline:2px solid #ffc425}
 @media(max-height:500px){article{width:min(88vw,630px);padding:12px 20px}article .gold{height:48px;min-height:48px;width:65%;margin-top:5px}article p,.prize{margin:5px 0}.preview{height:20dvh}h2{margin:2px 0 6px}.entry{padding:5px 8px}.list{gap:6px;margin:7px 0}.plain{min-height:38px;padding:4px 8px;margin-top:6px}.catchlist{grid-template-columns:1fr 1fr}}
 @media(prefers-reduced-motion:reduce){*,#start span,#hint.bite,#foam i{animation:none!important}}
+/* Changing orientation must never scroll the title artwork out of frame. */
+#menu,#water,main,body{overflow:clip;overflow-anchor:none}
+#menu>.art,#menu>.splash,#foam{pointer-events:none}
+@media(max-aspect-ratio:9/10){#menu{--artH:clamp(100dvh,207vw,112dvh)}}
