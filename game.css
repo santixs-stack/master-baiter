@@ -189,6 +189,26 @@ article:has(.preview){background:radial-gradient(ellipse at 50% 33%,#17658c,#082
  #bossCard strong{font-size:min(4.4vw,1.25rem)}
  #bossImage{width:min(17vw,82px);margin-left:-14px}
 }
-#water.chase.duel #deep{animation:diveIn .55s ease-out}
-@keyframes diveIn{from{transform:translateY(12%);filter:brightness(1.8)}to{transform:translateY(0);filter:brightness(1)}}
-@media(prefers-reduced-motion:reduce){#water.chase.duel #deep{animation:none}}
+
+#intro{position:absolute;top:32%;left:50%;translate:-50% -50%;text-shadow:0 4px #011629,0 6px 15px #001330;pointer-events:none;text-align:center;white-space:nowrap;text-transform:uppercase;animation:reveal 1.45s both}
+#intro small{color:#ffe378;letter-spacing:.25em;font-size:clamp(.78rem,2vmin,1.4rem);font-weight:900}
+#intro strong{display:block;font-style:italic;font-weight:1000;font-size:min(10vw,8dvh,84px);line-height:1;letter-spacing:-.05em;-webkit-text-stroke:.08em #031a34;paint-order:stroke fill}
+@keyframes reveal{0%{opacity:0;transform:translateX(-10%) scale(.83)}20%,78%{opacity:1;transform:rotate(-4deg)}100%{opacity:0;transform:translateX(10%) scale(1.1)}}
+#water.opening #hint,#water.landing #rig,#water.landing #hint,#water.landing #combo,#water.landing #bossCard{visibility:hidden}
+#water.landing #deep{transition:none}
+#water[data-zone="0"] #deep{background-image:linear-gradient(#ff783c8c,transparent 46%,#271922a6),url(under.webp)}
+#water[data-zone="1"] #deep{background-image:linear-gradient(#d3ffff77,#185dd74a,#17296299),url(under.webp)}
+#water[data-zone="2"] #deep{background-image:linear-gradient(#944dd599,#29134999,#0a103bbb),url(under.webp)}
+#water[data-zone="3"] #deep{background-image:linear-gradient(#ffda41b0,transparent 60%,#044338aa),url(under.webp)}
+#water.duel #deep{will-change:transform}
+#water.chase:not(.duel) #hint{top:clamp(88px,14%,145px)}
+#water.pulling #hint{min-width:fit-content}
+#spots button{touch-action:none}
+@media(orientation:landscape) and (max-height:550px){
+ #water.chase:not(.duel) #hint,#water.duel #hint{top:25%;left:50%;max-width:88%}
+ #intro{top:27%}
+}
+@media(prefers-reduced-motion:reduce){
+ #intro,#foam i,#start span,.preview{animation:none}
+ #water.duel #deep{transform:none!important}
+}

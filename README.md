@@ -21,3 +21,9 @@ Use 1, 2 and 3 to aim with a keyboard, Space to cast, hook or reel, the arrow ke
 ## Run locally
 
 Serve this directory with a static web server such as `python3 -m http.server 8000` and open http://localhost:8000. The game uses Canvas, WebGL, Web Audio, Pointer Events and local storage. There are no build steps or external libraries.
+
+## Four waters
+
+Each boss has its own lake, weather, music, swim pattern and sequence of pulls. The cast follows a jointed angler rig. The camera follows the hook and returns to the surface for the catch. Enable reduced motion on your device to limit camera movement and effects.
+
+Collect three stars in each lake. Beat the boss for one star, keep all three lives for a second and counter every boss run for a third. The stage picker saves the highest score and most stars achieved in one run for each lake. Earlier catch logs still work.
