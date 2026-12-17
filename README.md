@@ -2,9 +2,13 @@
 
 [Play the game](https://santixs-stack.github.io/master-baiter/)
 
-An original, single-player fly-fishing arcade game with an illustrated angler and six fish to collect. A round lasts five casts.
+An original, single-player fly-fishing arcade game with an illustrated angler and ten fish to collect.
 
-## How to play
+## Boss Chase
+
+Tap a swimming fish to cast automatically. Catch two to bring out the boss. Tap to reel, and swipe in the direction shown when the fish runs. Catch Emberjaw, Glacier Fang, Thunderbelly and Sunscale across four stages. You have three lives per stage.
+
+## Five Casts
 
 1. Tap a ripple to aim. Larger shadows mean heavier fish. Tap the fly to change patterns.
 2. Hold the cast button and release in the gold zone.
@@ -16,4 +20,4 @@ Use 1, 2 and 3 to aim with a keyboard, Space to cast, hook or reel, the arrow ke
 
 ## Run locally
 
-Serve this directory with a static web server such as `python3 -m http.server 8000` and open http://localhost:8000. The game uses Canvas, Web Audio, Pointer Events and local storage. There are no build steps or external libraries.
+Serve this directory with a static web server such as `python3 -m http.server 8000` and open http://localhost:8000. The game uses Canvas, WebGL, Web Audio, Pointer Events and local storage. There are no build steps or external libraries.

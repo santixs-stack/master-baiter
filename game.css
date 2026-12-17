@@ -159,3 +159,26 @@ article:has(.preview){background:radial-gradient(ellipse at 50% 33%,#17658c,#082
  #water.duel .meters{padding:9px 13px 12px}
 }
 @media(prefers-reduced-motion:reduce){#water.hooked #cutin{animation:none}}
+.chase:not(.duel) #rig,.duel #bossCard,.chase #castTitle{display:none}
+.chase #round{font-size:1.5em;letter-spacing:.02em}
+#bossCard{position:absolute;left:50%;transform:translateX(-50%) skew(-5deg);bottom:max(4dvh,var(--base));display:flex;align-items:center;justify-content:flex-start;background:linear-gradient(105deg,#073356f0,#04162ff7);border-bottom:4px solid var(--accent);border-radius:12px;color:white;box-shadow:0 6px 18px #00142488;pointer-events:none;padding:10px 27px 8px 10px;gap:8px}
+#bossImage{width:clamp(96px,16vmin,154px);margin:-18px 0 -14px -22px;filter:drop-shadow(0 3px 5px #001632);animation:swimming 2.4s ease-in-out infinite alternate}
+#bossCard strong,#bossCard small{display:block;white-space:nowrap}
+#bossCard strong{font-size:clamp(1.4rem,3vmin,2.1rem);font-style:italic;font-weight:1000;letter-spacing:-.035em;text-transform:uppercase}
+#bossCard small{font-size:clamp(.8rem,1.6vmin,1rem);color:#bfeaff;font-weight:750}
+@keyframes swimming{from{transform:translateY(-3px) rotate(4deg)}to{transform:translateY(4px) rotate(-3deg)}}
+.encounter{display:flex;align-items:center;text-align:left;background:#01193195;padding:5px 10px;gap:12px;border-radius:10px}
+.encounter img{width:28%;animation:swimming 2.4s ease-in-out infinite alternate}
+#water.chase:not(.duel) #hint{font-size:clamp(1rem,2.8vmin,1.6rem);font-style:italic;letter-spacing:-.015em}
+@media(orientation:portrait){
+ #bossCard{left:auto;right:4vw;bottom:var(--base);transform:skew(-5deg);padding:7px 12px 5px 2px}
+ #bossImage{width:21vw}
+ #bossCard strong{font-size:clamp(1.15rem,5vw,1.6rem)}
+}
+@media(max-height:550px) and (orientation:landscape){
+ #bossCard{left:auto;right:var(--side);transform:skew(-5deg);bottom:4dvh;padding:6px 14px 4px 0}
+ #bossCard strong{font-size:1.16rem}
+ #bossImage{width:94px}
+ #water.chase:not(.duel) #hint{font-size:.96rem}
+}
+@media(prefers-reduced-motion:reduce){#bossImage,.encounter img{animation:none}}
