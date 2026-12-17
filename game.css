@@ -116,3 +116,46 @@ article .circle{position:absolute;right:9px;top:9px;width:44px;font-size:1rem;bo
 #menu,#water,main,body{overflow:clip;overflow-anchor:none}
 #menu>.art,#menu>.splash,#foam{pointer-events:none}
 @media(max-aspect-ratio:9/10){#menu{--artH:clamp(100dvh,207vw,112dvh)}}
+#deep{position:absolute;inset:0;background:center 40%/cover url(under.webp);opacity:0;transition:opacity .28s;pointer-events:none}
+#water.duel #deep{opacity:1}
+#water.duel canvas{pointer-events:auto;touch-action:none}
+#water.duel #rig{left:50%;width:min(90vw,460px);gap:12px;touch-action:none}
+#water.duel .meters{border:1.5px solid #90ddf6;box-shadow:0 3px 0 #031528,0 8px 16px #02142755;background:linear-gradient(#112e4df5,#031c32fa);padding:12px 16px 15px}
+#water.duel #action{height:clamp(68px,10dvh,94px);font-size:clamp(1.45rem,3.5dvh,2rem);max-width:400px}
+#water.duel #action span svg{height:1.42em;width:1.42em;rotate:var(--turn,0deg);transition:rotate .15s ease-out}
+#water.duel #hint{top:18%;font-size:clamp(1rem,2.45vmin,1.625rem);font-style:italic;letter-spacing:-.01em;line-height:1.15;box-shadow:0 3px 0 #01182a80}
+#water.duel .meter i{box-shadow:0 0 0 2px #061626,0 0 8px #fff9}
+#water.duel #progress{height:8px;background:#011021;outline:1px solid #457397}
+#progress div{transition:width .15s;background:linear-gradient(90deg,#1577f5,#34e9ff);box-shadow:0 0 15px #30dbff}
+#combo{position:absolute;left:50%;top:63%;translate:-50% -50%;color:#fff4bc;font-weight:1000;transform:skew(-10deg) rotate(-3deg);font-size:clamp(1.3rem,4vmin,2.8rem);text-transform:uppercase;pointer-events:none;text-shadow:0 3px 0 #071831,0 6px 10px #071831;white-space:nowrap;paint-order:stroke fill;-webkit-text-stroke:5px #021732}
+#combo b{color:#ffcd2c}
+#water.pulling #action:after{background:linear-gradient(160deg,#62fff5,#00b9ff);box-shadow:inset 0 4px #b9ffff,inset 0 -6px #0d7fc6}
+#water.pulling #action span{font-size:.86em}
+#water.pulling #hint{color:#7af7ff}
+#water.pulling #combo{color:#fff}
+#water.pulling .meter{opacity:.45}
+#strain{position:absolute;bottom:0;width:80%;height:6px;z-index:1;overflow:hidden;border-radius:5px;background:#062139;pointer-events:none}
+#timer{height:100%;width:100%;transform-origin:left;background:#ffda46}
+#cutin{position:absolute;inset:25% 0 auto;height:48%;opacity:0;pointer-events:none;background:center 49%/cover url(duel.webp);clip-path:polygon(0 18%,100% 0,100% 82%,0 100%);z-index:2}
+#water.hooked #cutin{animation:cut .8s cubic-bezier(.2,.64,.26,1)}
+@keyframes cut{0%{opacity:1;transform:translateX(-110%)}19%{opacity:1;transform:translateX(0)}68%{opacity:1;transform:scale(1.07)}100%{opacity:0;transform:translateX(110%)}}
+#water.duel #hint,#combo,.hud,.meters{pointer-events:none}
+#water.duel #action,#water.duel #rig{user-select:none;-webkit-user-select:none}
+#water.tight #action:after{background:linear-gradient(170deg,#ffcb49,#ff5932);box-shadow:inset 0 4px #ffed8a,inset 0 -6px #bf311c}
+#water.tight #hint{color:#ffcc95}
+article:has(.preview){background:radial-gradient(ellipse at 50% 33%,#17658c,#082d4d 55%,#02182f 90%);border-color:#ffc32d}
+@media (orientation:landscape) and (max-height:550px){
+ #water.duel #rig{left:auto;right:var(--side);width:42%;gap:8px}
+ #water.duel .meters{padding:7px 11px 9px}
+ #water.duel #action{height:15dvh;min-height:48px;font-size:1.3rem}
+ #water.duel #hint{top:var(--top);left:52%;font-size:.96rem}
+ #combo{left:29%;top:77%}
+ #cutin{inset:10% 0 auto;height:76%}
+}
+@media (max-height:700px) and (orientation:portrait){
+ #combo{top:61%}
+ #water.duel #rig{gap:9px}
+ #water.duel #hint{top:19%}
+ #water.duel .meters{padding:9px 13px 12px}
+}
+@media(prefers-reduced-motion:reduce){#water.hooked #cutin{animation:none}}

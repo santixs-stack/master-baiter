@@ -9,10 +9,10 @@ An original, single-player fly-fishing arcade game with an illustrated angler an
 1. Tap a ripple to aim. Larger shadows mean heavier fish. Tap the fly to change patterns.
 2. Hold the cast button and release in the gold zone.
 3. Wait for STRIKE! Tap Hook while the fish is biting.
-4. Hold Reel to pull the fish in. Release when it runs. Keep tension in green until the distance reaches zero.
+4. Tap repeatedly to reel. Slow down near red. During a run, swipe left, right or up as shown. Two missed pulls lose the fish. Score bonus points for quick pulls and tap chains.
 5. Land two fish in one round to attract a golden bass. Look for a crown over the gold ripple.
 
-Use 1, 2 and 3 to aim with a keyboard, Space to cast, hook or reel, and Escape to pause. Records and sound preferences stay in the current browser.
+Use 1, 2 and 3 to aim with a keyboard, Space to cast, hook or reel, the arrow keys to pull, and Escape to pause. Records and sound preferences stay in the current browser.
 
 ## Run locally
 
