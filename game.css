@@ -320,3 +320,67 @@ article:has(.preview){background:radial-gradient(ellipse at 50% 33%,#17658c,#082
 #overlay[data-view="prize"] article{background-clip:padding-box,padding-box,padding-box,padding-box,border-box}
 #overlay article .gold:focus-visible{outline:2px solid #fff4b566;outline-offset:2px;border-radius:13px 4px}
 #overlay[data-view="stages"] .entry:not(:disabled){background:linear-gradient(100deg,#03163115 0%,#031730b5 32%,#011227db 72%,#01122794),var(--scenery) center 14%/cover}
+
+/* Trophy print and earned challenges */
+#overlay[data-view=award] article{width:min(96%,466px);padding:0;background:linear-gradient(157deg,#103f60,#052640 56%,#001127) padding-box,var(--border) border-box}
+.photocard{position:relative;isolation:isolate;border-bottom:3px solid #ffcb42;background:var(--window-art) center top/cover;overflow:hidden}
+.photocard img{display:block;width:100%;aspect-ratio:1.504;object-fit:cover;max-height:37dvh}
+.photocard .caption{position:absolute;left:0;bottom:0;padding:5px 18px 5px 11px;clip-path:polygon(0 0,100% 0,92% 100%,0 100%);background:#01132ae8;text-transform:uppercase;font-size:.72rem;letter-spacing:.08em;font-weight:900;color:#ffda5f}
+.photocard:after{content:"";position:absolute;inset:0;background:linear-gradient(112deg,transparent 32%,#ffffffe0 46%,#ffffff55 51%,transparent 60%);transform:translateX(130%);pointer-events:none;animation:glint .88s .23s ease-out backwards}
+@keyframes glint{from{transform:translateX(-125%)}to{transform:translateX(125%)}}
+.receipt{padding:clamp(11px,2.25dvh,21px) 6% 6px}
+.tagline{color:var(--trim);letter-spacing:.19em;font-size:.77rem;text-transform:uppercase;font-weight:950}
+#overlay .receipt h2{margin:4px 0 7px;font-size:clamp(1.68rem,4.3dvh,2.6rem)}
+.weight{font-size:clamp(1.16rem,2.65dvh,1.55rem);font-weight:900;font-style:italic}
+.weight span{color:#81bdd4}
+.badges{display:grid;grid-template-columns:repeat(3,1fr);align-items:start;gap:3px;margin:10px 0;border-block:1px solid #7fb4cd52;padding:6px 0 9px}
+.badges div{color:#8ca8b8;font-weight:800;font-size:clamp(.66rem,3.1vw,.86rem);line-height:1.22}
+.badges .earned{color:#ffe097}
+.badges i{display:block;font-style:normal;font-size:clamp(23px,4dvh,34px);line-height:1.1;color:#385974;margin-bottom:3px;paint-order:stroke fill;-webkit-text-stroke:2px #021631}
+.earned i{color:#ffd02c;text-shadow:0 2px #de6400,0 0 13px #ff9c2088;animation:starPop .37s .38s cubic-bezier(.13,.72,.33,1.68) backwards}
+.earned:nth-child(2) i{animation-delay:.5s}.earned:nth-child(3) i{animation-delay:.62s}
+@keyframes starPop{from{transform:rotate(-35deg) scale(.3);opacity:0}}
+#overlay .receipt .gold{width:100%;margin-top:10px;font-size:clamp(.98rem,4.7vw,1.24rem);min-height:48px;height:clamp(49px,8dvh,62px)}
+.textBtn{color:#c6e6f6;font-size:.92rem;width:100%}
+.album{display:flex;gap:7px;margin:10px 0 14px;justify-content:center;flex-wrap:wrap}
+.photoButton{display:grid;gap:0;width:calc(50% - 6px);border-radius:10px 3px;border:1px solid #ffda60;overflow:hidden;background:#061b35;position:relative}
+.photoButton img{width:100%;display:block}
+.photoButton span{position:absolute;bottom:0;left:0;right:0;background:linear-gradient(transparent,#021226 96%);padding:14px 0 3px;font-size:clamp(.73rem,3.3vw,.92rem);text-transform:uppercase;font-weight:1000;font-style:italic;text-shadow:0 2px #001222}
+@media(min-width:720px){.photoButton{width:calc(25% - 6px)}}
+@media(orientation:landscape) and (max-height:540px){
+ #overlay[data-view=award] article{width:min(96%,820px);display:grid;grid-template-columns:49% 51%;align-items:center}
+ .photocard{margin-left:9px;border:2px solid var(--trim);border-radius:14px 4px}
+ .photocard img{max-height:none}
+ .receipt{padding:10px 5% 1px}
+ #overlay .receipt h2{font-size:clamp(1.2rem,6.7dvh,2rem)}
+ .badges{padding:3px 0 6px;margin:6px 0}
+ .badges div{font-size:.68rem}.badges i{font-size:21px}
+ #overlay .receipt .gold{font-size:clamp(.96rem,2.15vw,1.17rem);margin-top:6px}
+ .tagline,#overlay .receipt .detail{font-size:.73rem}
+}
+#water.duel #progress{position:relative;overflow:visible;margin-top:13px}
+#marks{position:absolute;inset:0;pointer-events:none;display:block}
+#marks i{position:absolute;top:50%;transform:translate(-50%,-50%);display:grid;place-items:center;height:14px;width:5px;background:#ffe37e;box-shadow:0 0 0 1.5px #001831;border-radius:4px;font-weight:900;font-style:normal;line-height:1;font-size:11px;color:#001b2c}
+#marks i:not(:empty){height:17px;width:17px;border-radius:50%}
+#water.warning #action:after{background:linear-gradient(#fff4a9,#ff9e12);box-shadow:inset 0 -5px #df5f11}
+#water.warning #hint,#water.bossDuel.pulling #hint{color:#ffe99d;border-color:var(--accent)}
+#water.pulling .meter{opacity:.24}
+#water.pulling #strain{height:7px;bottom:0}
+#water.tight #action span{letter-spacing:.015em}
+#water.duel #hint{transition:border-color .15s,color .15s}
+@media(prefers-reduced-motion:reduce){.earned i,.photocard:after,#overlay article{animation:none}}
+
+#water.opening #bossCard{opacity:0}
+#bossCard{transition:opacity .2s}
+#water.opening #intro{top:24%;text-shadow:0 2px 2px #001326,0 0 9px #041126}
+#intro small{background:#021228d9;display:inline-block;padding:3px 10px;border-inline:3px solid var(--accent);transform:skew(-6deg)}
+#water.opening #intro strong{padding:3px 0}
+@media(orientation:landscape) and (max-height:550px){#water.opening #intro{top:20%}}
+#marks{clip-path:inset(-10px -4px -10px var(--distance,0%))}
+@media(orientation:portrait) and (max-height:700px){
+ #water.duel #hint{top:max(85px,14dvh)}
+ #water.duel .meters{padding:7px 12px 11px}
+ #water.duel #action{height:clamp(56px,9.65dvh,68px)}
+ #water.duel #rig{gap:6px}
+ #water.duel #combo{top:62%}
+}

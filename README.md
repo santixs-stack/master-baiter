@@ -33,3 +33,7 @@ Collect three stars in each lake. Beat the boss for one star, keep all three liv
 The angler follows the fish and raises the rod for the landing. Fish bank, accelerate and glide between tail beats. The four lakes have their own underwater paintings and effects. The catch log links to the stage list.
 
 The audio worker renders four original eight-bar scores and six effects. Both music layers run in sync so the percussion can fade up during a fight. The game can still run without a worker or WebGL. The renderer cuts pixel density and water detail after sustained slow frames.
+
+## Version 8
+
+Watch the gold marks on the distance bar. At a boss warning, stop tapping and follow the swipe arrows. Emberjaw has three single runs, Glacier Fang mixes dives with lateral runs, Thunderbelly has paired swipes and Sunscale finishes with a three-swipe combination. The saved trophy in Catch log shows the angler with that boss and the stars earned on the best scoring win since version 8. Older weight and stage records remain intact.

@@ -102,7 +102,7 @@ const bossZones=['Cinder Falls','Frost Lake','Storm Hollow','Sunrise Peak']
 let chase=false,lives=3,stage=0,choiceLock=null,sceneTime=0,flair=0
 species.push(...bossNames.map((s,i)=>[s,7+i*2,12+i*3]))
 while(save.log.length<10)save.log.push(0)
-save.records??=[0,0,0,0];save.medals??=[0,0,0,0];save.zone??=0;save.rush??=0
+save.photos??=[null,null,null,null];save.records??=[0,0,0,0];save.medals??=[0,0,0,0];save.zone??=0;save.rush??=0
 const chaseText=()=>landed===2?'Tap '+bossNames[stage]+'!':landed?'One more fish to lure '+bossNames[stage]+'!':'Tap a swimming fish!'
 function arcadeHUD(){
  $('#round').textContent='♥'.repeat(lives)
@@ -123,6 +123,7 @@ function pickChase(browse=false){
 function chaseAim(){
  loadLake(stage+1)
  const boss=landed===2
+ if(boss){const print=new Image();print.src='prize'+stage+'.webp'}
  choiceLock=null;sceneTime=0;choice=boss?0:1;power=.73;arcadeHUD()
  const types=[[1,0,4],[2,4,3],[0,3,2],[4,1,3]][stage]
  spots=Array.from({length:boss?1:3},(_,i)=>({i,weight:boss?1:[.45,.78,.32][i],gold:boss,shift:0,id:boss?6+stage:types[(i+cast)%3]}))
@@ -156,18 +157,19 @@ function swimmer(i){
  const vx=Math.cos(lap),turn=1-ease(Math.abs(vx)/.43),heading=vx>=0?-1:1
  const depth=Math.cos(lap+.41*i),stride=Math.sin(2.1*t+i)
  const r=U*(big?(tall?.224:.2):(.107+s.weight*.048)*(tall?1:1.08))*(1+.066*depth)
- const x=W*(xm+Math.sin(lap)*(big?.19:tall?.083:.109))
+ const x=W*(xm+Math.sin(lap)*(big?.175:tall?.078:.089))
  const baseY=H*(ym+.046*depth+.014*stride)
- const age=(t+i*.54+1.6)%(big?3.9:5.45)
+ const age=(t+i*.54+(big?.08:1.6))%(big?3.9:5.45)
  const fraction=clamp01(age/(big?1.04:.89))
- const leap=reduced?0:4*fraction*(1-fraction)*(1-.35*turn)
- const y=baseY+r*(.054*Math.sin(4.1*t)-leap*(big?.74:.91))
+ const leap=reduced?0:4*fraction*(1-fraction)*(1-.32*turn)
+ const y=baseY+r*(.054*Math.sin(4.1*t)-leap*(big?.65:.91))
  const pitch=.14*Math.sin(lap)+.065*stride+.64*(1-2*fraction)*ease(leap*3)
  const tail=t*6.3+.89*Math.sin(2.3*t+i)+.34*Math.sin(t*4)+i*5
- return {x,y,r,leap,heading,baseY,angle:lap,turn,depth,pitch,tail,age}
+ const yaw=PI*(1-ease((.43-vx)/.86))+.09*Math.sin(2*t)*Math.sign(-vx)*(1-turn)
+ return {x,y,r,leap,heading,baseY,angle:lap,turn,depth,pitch,tail,age,yaw}
 }
 function hookMoving(s){
- audio();powerWind=0;flair=0;choice=s.i;choiceLock=swimmer(choice)
+ audio();incomingCam=surfaceCamera();powerWind=0;flair=0;choice=s.i;choiceLock=swimmer(choice)
  const [name,min,max]=species[s.id]
  quality=choiceLock.leap>.35?2:1
  fish={id:s.id,name,kg:+(min+(max-min)*clamp(rand(.1,.29)+.55*s.weight+.12*quality,0,1)).toFixed(2),level:s.gold?.76+.08*stage:.13+.29*s.weight+.07*stage+.1*landed}
@@ -192,12 +194,11 @@ function newTarget(s){
   line('rgba(204,249,248,'+(.54*(1-turn))+')',1.3)
  }
  ctx.save()
- ctx.translate(x,y);ctx.scale(heading,1)
- ctx.rotate(a.pitch)
+ ctx.translate(x,y);ctx.rotate(a.pitch*Math.cos(a.yaw))
  ctx.globalAlpha*=.83+.17*leap
  ctx.shadowColor=s.gold?bossColors[stage]:'#042b42'
  ctx.shadowBlur=s.gold?18:4
- swimImage(s.id,w*2,r*(s.gold?1.33:1.12),a.tail,.18*Math.sin(a.angle)+turn*.34)
+ swimImage(s.id,r*2,r*(s.gold?1.33:1.12),a.tail,a.yaw)
  ctx.restore()
  // Surface refraction follows the local wave, clipped to the body.
  if(leap<.64){
@@ -226,7 +227,7 @@ function newTarget(s){
 function chaseResult(won,titleText,tip){
  phase='result'
  if(!won){
- lives--;note(310,95,.38)
+ lives--;lastTip=tip;note(310,95,.38)
  if(!lives){chaseFinish(false);return}
  show('<div class="kicker">'+lives+' '+(lives===1?'life':'lives')+' left</div><h2>'+titleText+'</h2><p>'+tip+'</p>'+button('again','Try again')+'<button class="plain" id="home">Main menu</button>',{again:nextCast,home:title})
  return
@@ -235,6 +236,7 @@ function chaseResult(won,titleText,tip){
  points+=gain;landed++;save.caught++
  const first=!save.log[fish.id],record=fish.kg>save.log[fish.id]
  save.log[fish.id]=Math.max(save.log[fish.id],fish.kg);save.rush=Math.max(save.rush,points)
+ const newBest=points>save.records[stage]&&save.records[stage]>0
  if(landed===3){
   save.records[stage]=Math.max(save.records[stage],points)
   save.medals[stage]=Math.max(save.medals[stage],1+Number(lives===3)+Number(misses===0))
@@ -242,17 +244,42 @@ function chaseResult(won,titleText,tip){
   loadLake(stage+1)
  }
  persist();jingle([330,440,554,659,880,1109]);fizz(2800,.35)
- if(landed===3){chaseFinish(true);return}
- show('<div class="kicker">'+(first?'Added to catch log':record?'Personal best':'Catch '+landed+' / 2')+'</div><h2>'+fish.name+'</h2><img class="preview" src="f'+fish.id+'.webp" alt=""><h3>'+fish.kg.toFixed(2)+' kg &nbsp; <b>+'+gain+' pts</b></h3><p class="detail">Best chain ×'+bestChain+' · '+turns+(turns===1?' pull':' pulls')+'</p><div class="encounter"><img src="f'+(stage+6)+'.webp" alt=""><strong>'+(landed===1?'One more catch to lure '+bossNames[stage]+'!':bossNames[stage]+' took the bait!')+'</strong></div>'+button('next',landed===2?'Face the boss':'Keep fishing'),{next:nextCast})
+ if(landed===3){chaseFinish(true,newBest);return}
+ show('<div class="kicker">'+(first?'Added to catch log':record?'Personal best':'Catch '+landed+' / 2')+'</div><h2>'+fish.name+'</h2><img class="preview" src="f'+fish.id+'.webp" alt=""><h3>'+fish.kg.toFixed(2)+' kg &nbsp; <b>+'+gain+' pts</b></h3><p class="detail">Best chain ×'+bestChain+' · '+turns+(turns===1?' pull':' pulls')+'</p><div class="encounter"><img src="f'+(stage+6)+'.webp" alt=""><strong>'+(landed===1?'One more catch to lure '+bossNames[stage]+'!':bossNames[stage]+' surfaced!')+'</strong></div>'+button('next',landed===2?'Face the boss':'Keep fishing'),{next:nextCast})
 }
-function chaseFinish(won){
+function awardView(i,kg,total,stars,record=false,archive=false){
+ const completed=[true,stars[1],stars[2]]
+ const starNames=['Boss caught','Full lives','Clean pulls']
+ const name=bossNames[i],header=archive?'Trophy album':i===3?'River champion!':record?'New stage best!':'Boss caught!'
+ return '<div class="photocard"><img src="prize'+i+'.webp" alt="The angler holding '+name+' at '+bossZones[i]+'"><div class="caption">'+bossZones[i]+'</div></div>'+
+ '<div class="receipt"><div class="tagline">'+header+'</div><h2>'+name+'</h2>'+
+ '<div class="weight">'+kg.toFixed(2)+' kg <span>·</span> '+total.toLocaleString()+' pts</div>'+
+ '<div class="badges">'+starNames.map((n,j)=>'<div class="'+(completed[j]?'earned':'')+'"><i>★</i>'+n+'</div>').join('')+'</div>'+
+ '<div class="detail">'+(archive?'Best scoring catch':('Stage best <b>'+save.records[i].toLocaleString()+'</b> · '+turns+' pulls'))+'</div>'+
+ (archive?button('albumBack','Catch log'):button('again',i<3?'Next · '+bossZones[i+1]:'Fish again')+'<button class="textBtn" id="home">Main menu</button>')+'</div>'
+}
+function openAlbum(i){
+ const a=save.photos[i]
+ if(a)show(awardView(i,a.kg,a.points,a.stars,false,true),{albumBack:()=>journal()},()=>journal())
+}
+function chaseFinish(won,record=false){
  phase='summary'
- show('<div class="kicker">'+bossZones[stage]+'</div><h2>'+(won?stage===3?'River champion!':'Boss caught!':'Out of lives')+'</h2><img class="preview" src="f'+(stage+6)+'.webp" alt=""><h3>'+bossNames[stage]+(won?' · '+fish.kg.toFixed(2)+' kg':' escaped!')+'</h3><div class="prize">'+points.toLocaleString()+' pts</div><div class="detail">'+(won?'<b>'+'★'.repeat(1+Number(lives===3)+Number(misses===0))+'</b> · ':'')+'Stage best '+save.records[stage].toLocaleString()+' pts</div><div class="detail">Earn stars for a win, full lives and no missed boss pulls.</div>'+button('again',won&&stage<3?bossZones[stage+1]:'Play again')+'<button class="plain" id="home">Main menu</button>',{again:()=>chaseStart(won?(stage+1)%4:stage),home:title})
+ if(won){
+  const stars=[true,lives===3,misses===0]
+  const a=save.photos[stage]
+  if(!a||points>=a.points)save.photos[stage]={kg:fish.kg,points,stars}
+  persist()
+  show(awardView(stage,fish.kg,points,stars,record),{again:()=>chaseStart((stage+1)%4),home:title})
+  if(save.sound)stars.forEach((on,i)=>{if(on)note(660*2**(i/3),660*2**(i/3),.51,.53+i*.115,.14,'triangle')})
+  return
+ }
+ show('<div class="kicker">'+bossZones[stage]+'</div><h2>Out of lives</h2><img class="preview" src="f'+fish.id+'.webp" alt=""><h3>'+fish.name+' escaped!</h3><div class="prize">'+points.toLocaleString()+' pts</div><div class="detail">Stage best '+save.records[stage].toLocaleString()+' pts</div><p>'+lastTip+'</p>'+button('again','Try again')+'<button class="plain" id="home">Main menu</button>',{again:()=>chaseStart(stage),home:title})
 }
+let lastTip=''
 let phase='menu',paused=false,cast=0,points=0,landed=0,biggest=null,fly=0,choice=0,spots=[],quality=0,power=0,elapsed=0,clock=0,hold=false,fish,dist,stress,lastClick,delay,drift,roundBest,particles=[],jump=0,grace=0
 const show=(html,handlers={},cancel=null)=>{
  paused=true;drag=null;hold=false;act.classList.remove('down')
- overlay.dataset.view=html.includes('catchlist')?'journal':html.includes('id="go0"')?'stages':html.includes('id="resume"')?'pause':html.includes('class="preview"')?'prize':'guide'
+ overlay.dataset.view=html.includes('photocard')?'award':html.includes('catchlist')?'journal':html.includes('id="go0"')?'stages':html.includes('id="resume"')?'pause':html.includes('class="preview"')?'prize':'guide'
  overlay.style.setProperty('--window-art','url('+(phase==='menu'?'river':chase?'lake'+stage:'river')+'.webp)')
  overlay.style.setProperty('--zone',phase!=='menu'&&chase?bossColors[stage]:'#46e7ff')
  panel.innerHTML=(cancel?'<button class="circle" id="close" aria-label="Close">'+icon('cross')+'</button>':'')+html
@@ -265,7 +292,7 @@ function close(){overlay.hidden=true;menu.inert=false;water.inert=false;paused=f
 function title(){clearDuel();close();phase='menu';water.hidden=true;menu.hidden=false;$('#start').focus({preventScroll:true})}
 const button=(id,caption)=>'<button class="gold" id="'+id+'"><span>'+caption+'</span></button>'
 function info(back=close){
- if(chase)return show('<h2>Boss chase</h2><p>Tap a moving fish. Catch two to bring out the boss.</p><p>Tap repeatedly to reel it in. Ease off near red. When the fish runs, swipe in the direction shown.</p><p>Miss two swipes and you lose a life. Beat all four bosses to claim the river.</p>'+button('ok','Got it'),{ok:back},back)
+ if(chase)return show('<h2>Boss chase</h2><p>Tap a moving fish. Catch two to bring out the boss.</p><p>Tap repeatedly to reel it in. Ease off near red. When the fish runs, swipe in the direction shown.</p><p>Watch for a warning before each boss run. Some bosses chain swipes. Miss two pulls in one fight and you lose a life. Beat all four bosses to claim the river.</p>'+button('ok','Got it'),{ok:back},back)
  show('<h2>How to play</h2><p>Five casts. Score points for weight, accurate casting and quick hooks.</p><div class="list">'+[
  ['hook','Pick a ripple','Tap a ring to aim. Tap your fly to switch between bass and trout flies.'],
  ['play','Cast','Hold Cast and release in the gold zone for a bigger catch.'],
@@ -274,7 +301,9 @@ function info(back=close){
  ].map(([i,h,t])=>'<div class="entry">'+icon(i)+'<div><strong>'+h+'</strong><div class="detail">'+t+'</div></div></div>').join('')+'</div>'+button('ok','Got it'),{ok:back},back)
 }
 function journal(back=close){
- show('<h2>Catch log</h2><p><b>'+save.log.filter(Boolean).length+' / 10</b> collected &nbsp; · &nbsp; <b>'+save.caught+'</b> landed</p><div class="list catchlist">'+species.map(([s],i)=>'<div class="entry '+(save.log[i]?'known':'missing')+'"><img class="'+(!save.log[i]?'unknown':'')+'" src="f'+i+'.webp" alt=""><div><strong>'+s+'</strong><div class="detail">'+(save.log[i]?'Best '+save.log[i].toFixed(2)+' kg':i>5?bossZones[i-6]:i===5?'Five casts mode':i===0||i===3?'Try the popper.':'Try the caddis.')+'</div></div></div>').join('')+'</div><p>'+icon('trophy')+' Best round &nbsp;<b>'+save.best.toLocaleString()+' pts</b><br>Best chase &nbsp;<b>'+save.rush.toLocaleString()+' pts</b></p>'+button('map','River bosses'),{map:()=>pickChase(true)},back)
+ const trophies=save.photos.map((a,i)=>a?'<button class="photoButton" id="photo'+i+'" aria-label="View '+bossNames[i]+' trophy"><img alt="" src="prize'+i+'.webp"><span>'+bossNames[i]+'</span></button>':'').join('')
+ const album=Object.fromEntries(save.photos.flatMap((a,i)=>a?[['photo'+i,()=>openAlbum(i)]]:[]))
+ show('<h2>Catch log</h2><p><b>'+save.log.filter(Boolean).length+' / 10</b> collected &nbsp; · &nbsp; <b>'+save.caught+'</b> landed</p>'+(trophies?'<div class="album">'+trophies+'</div>':'')+'<div class="list catchlist">'+species.map(([s],i)=>'<div class="entry '+(save.log[i]?'known':'missing')+'"><img class="'+(!save.log[i]?'unknown':'')+'" src="f'+i+'.webp" alt=""><div><strong>'+s+'</strong><div class="detail">'+(save.log[i]?'Best '+save.log[i].toFixed(2)+' kg':i>5?bossZones[i-6]:i===5?'Five casts mode':i===0||i===3?'Try the popper.':'Try the caddis.')+'</div></div></div>').join('')+'</div><p>'+icon('trophy')+' Best round &nbsp;<b>'+save.best.toLocaleString()+' pts</b><br>Best chase &nbsp;<b>'+save.rush.toLocaleString()+' pts</b></p>'+button('map','River bosses'),{...album,map:()=>pickChase(true)},back)
 }
 function pause(){
  if(phase==='menu'||paused)return
@@ -351,19 +380,29 @@ const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 const commands=[{name:'left',x:-1,y:0},{name:'right',x:1,y:0},{name:'up',x:0,y:-1}]
 let run=null,drag=null,levels=[],streak=0,hot=0,impact=0,bonus=0,bestChain=0,turns=0,misses=0,turn=0,beat=0,glow=0,subtitle='',notice=0,dir=1,shoal=[],bias=0,shake=0,previous=-1
 function clearDuel(){
+ telegraph=null;staging=0;water.classList.remove('warning','bossDuel')
+ $('#marks').innerHTML='';$('#marks').hidden=true
  water.classList.remove('duel','hooked','pulling','tight','landing','opening')
  combo.hidden=strain.hidden=true;run=null;drag=null
  act.style.removeProperty('--turn')
 }
 function beginFight(){
  chaseX=W>H&&H<=550?.335:.5;chaseY=.42;velocity=0
+ deepZoom=1.28;turnPhase=chase&&choiceLock?.heading<0?PI:0
+ dir=turnPhase?-1:1;lineAnchor=chase?clamp(choiceLock.x/W,.15,.85):.38
+ recoilX=recoilY=attackAge=staging=groupStep=runCount=0;telegraph=null
+ mirrored=stage>0&&Math.random()<.5
  fish.quick=!chase&&elapsed<.53
  dist=0;stress=.42;grace=0;lastClick=-1;turn=streak=turns=misses=bonus=hot=impact=glow=bestChain=beat=bias=shake=notice=0
- run=null;drag=null;previous=-1;dir=face=1;finPhase=0;shoal=[]
+ run=null;drag=null;previous=-1;face=dir;finPhase=0;shoal=[]
  levels=fish.id===5?[.19,.4,.61,.82]:fish.level>.52?[.25,.53,.79]:[.32,.72]
- if(chase)levels=fish.id>=6?[[.28,.54,.79],[.18,.4,.62,.84],[.2,.38,.56,.74,.9],[.16,.31,.46,.61,.76,.9]][stage].slice():landed?[.31,.7]:[.48]
- setPhase('fight','Tap to reel','reel','Fish on! Tap to reel.')
- water.classList.add('duel');water.classList.toggle('hooked',fish.id>=5)
+ if(chase)levels=fish.id>=6?bossMarks[stage].slice():landed?[.31,.7]:[.48]
+ const boss=fish.id>=6
+ water.classList.toggle('bossDuel',boss)
+ $('#marks').hidden=false
+ $('#marks').innerHTML=levels.map((v,i)=>'<i style="left:'+v*100+'%">'+(boss&&bossMoves[stage][i].length>1?bossMoves[stage][i].length:'')+'</i>').join('')
+  setPhase('fight','Tap to reel','reel','Fish on! Tap to reel.')
+ water.classList.add('duel');water.classList.toggle('hooked',fish.id===5)
  fightUI();jingle([440,660,880]);cue('dive',.92,.84)||fizz(2600,.75);navigator.vibrate?.(32)
 }
 function flash(text,time=.8){
@@ -371,42 +410,86 @@ function flash(text,time=.8){
  combo.innerHTML=text;combo.hidden=false
  if(!reduced)combo.animate?.([{scale:.85,opacity:.4},{scale:1.1,opacity:1,offset:.4},{scale:1,opacity:1}],{duration:200})
 }
+// Each group is a single run. A follow-up changes the direction without
+// requiring an intervening burst of reel taps.
+const bossMoves=[
+ [[0],[1],[2]],
+ [[2],[0],[2],[1]],
+ [[0,1],[1,0],[2]],
+ [[2],[1,0],[2,0,1]]
+]
+const bossMarks=[[.26,.56,.8],[.17,.4,.62,.83],[.22,.53,.81],[.17,.45,.76]]
+let incomingCam=null,deepZoom=1,telegraph=null,groupStep=0,runCount=0,staging=0,counterSide=0,lineAnchor=.2
+let recoilX=0,recoilY=0,attackAge=0,turnPhase=0,turnFrom=1,mirrored=0
+function nextMove(){
+ const group=bossMoves[stage][runCount]
+ let pick=group[groupStep]
+ if(mirrored&&pick!==2)pick=1-pick
+ return {pick,count:group.length}
+}
+function warnBoss(){
+ water.classList.remove('tight');combo.hidden=true;fightUI()
+ const {pick}=nextMove()
+ telegraph={...commands[pick],time:0,duration:[.58,.74,.43,.47][stage]}
+ water.classList.add('warning')
+ label(waters[stage].move+' coming!')
+ act.firstElementChild.innerHTML='Get ready'
+ note(158,84,.27,0,.13,'triangle')
+ if(!reduced)navigator.vibrate?.(16)
+}
 function pullPrompt(){
- return (fish.id>=6?waters[stage].move:'Fish running')+'! Swipe '+run.name+'!'
+ if(fish.id<6)return 'Fish running! Swipe '+run.name+'!'
+ return waters[stage].move+(run.count>1?' · '+(groupStep+1)+' / '+run.count:'')+'!'
 }
 function unitPull(){
- const pattern=[[0,1,2],[2,0,2,1],[0,1,0,1,2],[2,1,0,2,0,1]]
- const pick=fish.id>=6?pattern[stage][turns]:previous<0?Math.floor(rand(0,2)):(previous+1+Math.floor(rand(0,2)))%3
- previous=pick
- const duration=turns+misses===0?2.65:fish.id>=6?[2.15,1.85,1.55,1.4][stage]:2.3-.6*fish.level
- run={...commands[pick],duration,left:duration,drag:0,wrong:0}
+ const boss=fish.id>=6
+ const {pick,count}=boss?nextMove():{pick:previous<0?Math.floor(rand(0,2)):(previous+1+Math.floor(rand(0,2)))%3,count:1}
+ water.classList.remove('warning')
+ telegraph=null;previous=pick
+ const duration=(turns+misses===0?2.65:boss?[2.15,1.92,1.67,1.51][stage]:2.3-.6*fish.level)+(groupStep?.18:0)
+ run={...commands[pick],duration,left:duration,drag:0,wrong:0,count}
  if(run.x)dir=run.x
+ attackAge=0;staging=0;drag=null;stress=.46;grace=0
  water.classList.add('pulling');water.classList.remove('tight')
  strain.hidden=false;timer.style.transform='scaleX(1)'
  act.firstElementChild.innerHTML='Swipe '+run.name+'!'
  label(pullPrompt())
- flash('Pull '+run.name+'!',duration)
- note(185,650,.39);cue('brake',.93,.92,-run.x*.63)||fizz(2400,.4);navigator.vibrate?.([20,30,20]);shake=1
+ combo.hidden=true
+ note(185,650,.27,0,.13);cue('brake',.93,.78,-run.x*.63)||fizz(2400,.4)
+ navigator.vibrate?.([20,30,20]);shake=.44
 }
 function handlePull(ok){
  if(!run)return
  const perfect=run.left>run.duration*.55
+ const next=ok&&groupStep+1<run.count
+ counterSide=run.x
+ recoilX=run.x*(ok?.066:-.052);recoilY=(run.y||-.15)*(ok?.06:-.05)
  run=drag=null;strain.hidden=true;water.classList.remove('pulling')
  act.firstElementChild.innerHTML=icon('reel')+'Tap to reel'
  lastClick=elapsed;stress=.41;grace=0
  if(ok){
- turns++;levels.shift();dist+=.044;bonus+=perfect?100:50;hot=1.25;impact=1;glow=1;shake=.9
- flash(perfect?'Perfect pull! <b>+100</b>':'Great pull! <b>+50</b>',.8)
- jingle([659,988,1318]);fizz(3100,.36);navigator.vibrate?.(42)
+  turns++;bonus+=perfect?100:50;impact=1;glow=1;shake=.43
+  cue('plop',1.2,.41,counterSide*.48)
+  navigator.vibrate?.(32)
+  if(next){
+   groupStep++;staging=.32
+   flash(perfect?'Perfect! <b>+100</b>':'Great! <b>+50</b>',.31)
+   label('Pull again!');act.firstElementChild.innerHTML='Get ready'
+   jingle([587,880]);fightUI();return
+  }
+  if(fish.id>=6)runCount++
+  groupStep=0;levels.shift();dist+=.044;hot=1.25
+  flash(perfect?'Perfect pull! <b>+100</b>':'Great pull! <b>+50</b>',.8)
+  jingle([659,988,1318])
  }else{
- misses++;streak=0;dist=Math.max(0,dist-.13);shake=1;hot=0
- note(370,98,.35);flash('Lost ground!',.8)
- if(misses>=2){result(false,'It got away!','When the fish runs, swipe in the direction shown. You can start anywhere on the water.');return}
+  misses++;streak=0;dist=Math.max(0,dist-.13);shake=.76;hot=0
+  note(370,98,.35);flash('Lost ground!',.8)
+  if(misses>=2){result(false,'It got away!','Swipe in the arrow’s direction when the fish runs. Start anywhere on the water.');return}
  }
  fightUI()
 }
 function tapReel(){
- if(run||paused||phase!=='fight'||elapsed-lastClick<.072)return
+ if(run||telegraph||staging>0||paused||phase!=='fight'||elapsed-lastClick<.072)return
  if(stress>=.94&&chase&&landed===0){stress=.82;flash('Slow down!',.36);return}
  if(stress>=.94){result(false,'Line snapped!','Slow your taps when the tension marker gets close to red.');return}
  const cadence=elapsed-lastClick
@@ -418,8 +501,8 @@ function tapReel(){
  impact=1
  if(!cue('ratchet',.88+stress*.35+rand(-.04,.04),.92))note(350+stress*600,136,.055,0,.13,'triangle')
  if(streak>0&&streak%5===0){bonus+=25;note(980,1450,.16);flash(streak+' chain! <b>+25</b>',.53)}
- if(stress>.77){navigator.vibrate?.(12);note(150,65,.12)}
- if(levels.length&&dist>=levels[0])unitPull()
+ if(stress>.77){label('Easy! Let the tension drop.');water.classList.add('tight');act.firstElementChild.innerHTML='Ease off';navigator.vibrate?.(12);note(150,65,.12)}
+ if(levels.length&&dist>=levels[0]){if(fish.id>=6)warnBoss();else unitPull()}
  else if(dist>=1){dist=1;fightUI();phase='land';elapsed=0;water.classList.remove('tight');act.disabled=true;act.firstElementChild.innerHTML='Landed!';flash('Fish landed!',.65);label('In the net!');fizz(2900,.51);navigator.vibrate?.([27,25,45])}
 }
 function beginPointer(e){
@@ -435,7 +518,11 @@ function beginPointer(e){
 }
 water.onpointerdown=beginPointer
 water.onpointermove=e=>{
- if(!drag||drag.id!==e.pointerId||paused||!run)return
+ if(!drag||drag.id!==e.pointerId||paused)return
+ if(telegraph&&telegraph.time>telegraph.duration-.16&&Math.hypot(e.clientX-drag.x,e.clientY-drag.y)>28){
+  const held=drag;unitPull();drag=held
+ }
+ if(!run)return
  let dx=e.clientX-drag.x,dy=e.clientY-drag.y
  let target=clamp(U*.135,39,72),along=dx*run.x+dy*run.y,cross=Math.abs(dx*run.y-dy*run.x)
  run.drag=clamp(along/target,0,1)
@@ -452,6 +539,7 @@ document.addEventListener('keydown',e=>{
  if(paused||phase==='menu')return
  if(e.code==='Space'){e.preventDefault();if(!e.repeat)press()}
  if(phase==='aim'&&['1','2','3'].includes(e.key)&&spots[+e.key-1])$('#spot'+(+e.key-1)).click()
+ if(phase==='fight'&&telegraph&&!e.repeat&&e.key.startsWith('Arrow')&&telegraph.time>telegraph.duration-.16)unitPull()
  if(phase==='fight'&&run&&!e.repeat&&e.key.startsWith('Arrow')){
  e.preventDefault()
  if(e.key.toLowerCase()==='arrow'+run.name)handlePull(true)
@@ -471,6 +559,14 @@ function fightStep(dt){
  if(phase!=='fight')return
  if(elapsed>.82)water.classList.remove('hooked')
  if(playing!==stage&&beat<=elapsed)playBeat()
+ recoilX*=Math.exp(-dt*5);recoilY*=Math.exp(-dt*5)
+ if(telegraph){
+  telegraph.time+=dt
+  if(telegraph.time>=telegraph.duration){const held=drag;unitPull();drag=held}
+  return
+ }
+ if(staging>0){staging=Math.max(0,staging-dt);if(staging===0)unitPull();return}
+ attackAge+=dt
  if(run){
  run.left-=dt;run.wrong-=dt
  timer.style.transform='scaleX('+clamp(run.left/run.duration,0,1)+')'
@@ -489,12 +585,13 @@ function fightStep(dt){
  else combo.hidden=true
  }
  const red=stress>.78
+ if(water.classList.contains('tight')!==red)act.firstElementChild.innerHTML=red?'Ease off':icon('reel')+'Tap to reel'
  water.classList.toggle('tight',red)
  label(red?'Easy! Let the tension drop.':stress<.2?'Slack! Tap faster!':hot>0?'Fish stunned! Tap fast!':elapsed<1.5?'Fish on! Tap to reel.':'Keep tapping. Stay in green.')
  fightUI()
 }
 function fightUI(){
- $('.meter i').style.left=clamp(stress*100,0,100)+'%';$('#progress div').style.width=100*dist+'%'
+ $('.meter i').style.left=clamp(stress*100,0,100)+'%';$('#progress div').style.width=100*dist+'%';$('#marks').style.setProperty('--distance',100*dist+'%')
  $('#metric').textContent=(Math.max(0,1-dist)*(9+fish.level*7)).toFixed(1)+' m left'
 }
 function update(dt){
@@ -557,7 +654,7 @@ function fishPos(){
  return{x,y,r}
 }
 function splash(n){
- let {x,y}=fishPos()
+ let {x,y}=chase&&choiceLock?surfaceJaw(choiceLock,fish.id):fishPos()
  for(let i=0;i<n;i++)particles.push({x,y,vx:rand(-.32,.32)*U,vy:rand(-.56,-.14)*U,r:rand(1.1,3.8)*Math.max(1,U/560),life:rand(.28,.72)})
 }
 function ellipse(x,y,a,b,c,width=0,start=0,end=TAU){
@@ -599,27 +696,63 @@ function drawFish(){
  shadow(x+(phase==='drift'?Math.max(0,drift-elapsed)*U*.22:0),y+6,r,3)
 }
 let chaseX=.5,chaseY=.4,velocity=0
+// A burst trails the tail, with elements matched to each water.
+function trailEffect(x,y,w,yaw,slope,force,prep){
+ if(reduced)return
+ const dir=Math.cos(yaw),energy=.24+prep*.54+force*.74+glow*.35
+ const tailX=x+.375*w*dir*Math.cos(slope),tailY=y+.37*w*dir*Math.sin(slope)
+ ctx.save();ctx.globalCompositeOperation='lighter'
+ const bloom=ctx.createRadialGradient(x,y,0,x,y,.67*w)
+ bloom.addColorStop(0,bossColors[stage]+'6b');bloom.addColorStop(1,bossColors[stage]+'00')
+ ctx.globalAlpha=energy;ctx.fillStyle=bloom;ctx.fillRect(x-w,y-w,2*w,2*w)
+ for(let j=0;j<32;j++){
+  const f=(clock*(.65+(j%3)*.13)+j*.618)%1,side=Math.sin(j*53.19)
+  const xx=tailX+w*f*(dir*.46+side*.14),yy=tailY+w*(side*(.081+.23*f)-f*.115)
+  const r=U*(.003+.006*(1-f))
+  ctx.globalAlpha=clamp(energy*(1-f)*1.45,0,1)
+  ctx.beginPath();ctx.moveTo(xx,yy)
+  if(stage===0){
+   ctx.quadraticCurveTo(xx+side*r*3,yy-r,xx+r*dir*2,yy-r*3)
+   line(j%2?'#ffc340':'#f54a0b',r*.83)
+  }else if(stage===1){
+   ctx.lineTo(xx+r,yy-r);ctx.lineTo(xx,yy-r*3);ctx.lineTo(xx-r,yy-r);ctx.closePath()
+   ctx.fillStyle='#81f4ff';ctx.fill()
+  }else if(stage===2){
+   ctx.lineTo(xx+3*r,yy-2*r);ctx.lineTo(xx+r,yy-3*r);ctx.lineTo(xx+4*r,yy-5*r);line('#dab0ff',1.4)
+  }else{
+   ctx.moveTo(xx-r*1.72,yy);ctx.lineTo(xx+r*1.72,yy);ctx.moveTo(xx,yy-2*r);ctx.lineTo(xx,yy+2*r);line('#ffdb71',1.7)
+  }
+ }
+ ctx.restore()
+}
+
 function underwater(dt){
- diveCamera();sunbeams()
+ diveCamera(dt);sunbeams()
  const wide=H<=550&&!tall,finish=phase==='land'
- const pulse=run?1-run.left/run.duration:0,fade=finish?Math.min(1,elapsed/.6):0
- const force=run?Math.min(1,pulse*3)*(1-run.drag):0
+ const pulse=run?1-run.left/run.duration:0,fade=finish?ease(elapsed/.64):0
+ const prep=telegraph?ease(telegraph.time/telegraph.duration):0
+ const amount=run?ease(Math.min(1,attackAge/.48))*(1-.74*run.drag):0
+ const force=amount*(.85+.15*Math.sin(pulse*PI*3))
  const special=fish.id>=6&&!finish
- const pathX=special?[Math.sin(clock*2.8),Math.cos(clock*1.65),Math.sin(clock*4.2),Math.sin(clock*2.6)][stage]:Math.sin(2.3*clock)
- const pathY=special?[.061*Math.cos(clock*2.8),.075*Math.sin(clock*1.65),.041*Math.cos(clock*5.4),.078*Math.sin(clock*5.2)][stage]:.036*Math.sin(clock*3.2)
- const goalX=(wide?.335:.5)+(run?-run.x*(wide?.13:.165)*force:(wide?.07:.09)*pathX)+dir*impact*.018
- const goalY=(wide?.455:.423)+(run?.094*-run.y*force:pathY)-.48*fade*fade
- velocity+=((goalX-chaseX)*94-velocity*14)*dt
- chaseX=clamp(chaseX+velocity*dt,.14,.86)
- chaseY+=(goalY-chaseY)*Math.min(1,dt*12)
+ const drift=clock*(special?[1.73,1.19,2.26,1.96][stage]:1.59)+fish.id*2.37
+ const pathX=Math.sin(drift+.29*Math.sin(drift*1.4))+.17*Math.sin(clock*4.19)
+ const pathY=(special?.049:.037)*Math.sin(1.47*drift+.9)+.013*Math.cos(3.17*drift)
+ const reach=wide?.114:.144
+ const currentX=(wide?.055:.077)*pathX
+ const goalX=(wide?.335:.5)+currentX*(1-force)-(run?.x||0)*reach*force+(telegraph?.x||0)*.047*prep+recoilX
+ const goalY=(wide?.425:.41)+pathY*(1-force)-(run?.y||0)*.079*force+(telegraph?.y||0)*.045*prep-.39*fade+recoilY
+ velocity+=((goalX-chaseX)*90-velocity*13)*dt
+ chaseX=clamp(chaseX+velocity*dt,.135,.865)
+ chaseY+=(goalY-chaseY)*(1-Math.exp(-dt*10.5))
  const x=W*chaseX,y=H*chaseY
- finPhase+=dt*(run?13.4:6.8+impact*4+1.43*Math.sin(clock*3))
- face+=clamp(dir-face,-dt*6,dt*6)
- const heading=face<0?-1:1
- const bank=ease(1-Math.abs(face))
- const fw=U*(tall?.54:.65)*(fish.id>=6?1.1:1)*(1+.28*dist+.024*impact-.12*force+.35*fade)
- const fh=fw*360/627
- const slope=.105+.09*Math.sin(clock*3.4)+.037*Math.sin(finPhase)+.48*fade+.084*impact+.12*bank+(run?run.y*.49*force:0)
+ finPhase+=dt*(run?12.4:5.55+impact*3+1.78*Math.sin(drift*1.1)+prep*4)
+ const desired=finish?0:dir<0?PI:0
+ turnPhase+=clamp(desired-turnPhase,-dt*7.1,dt*7.1)
+ const yaw=turnPhase+Math.cos(turnPhase)*(.13*Math.sin(clock*1.86)+.07*Math.sin(finPhase*.51))
+ const bank=Math.sin(turnPhase)
+ const fw=U*(tall?.542:.618)*(fish.id>=6?1.09:1)*(1+.244*dist+.021*impact-.08*force+.099*fade+.022*Math.sin(drift))
+ const fh=fw*(fish.id>=6?.666:.575)
+ const slope=(.086+.088*Math.sin(drift*2)+.034*Math.sin(finPhase)+.069*impact+.071*bank+(run?run.y*.39*force:0))*Math.cos(yaw)+.59*fade
  ctx.save()
  if(!reduced&&shake>0)ctx.translate(Math.sin(clock*104)*shake*5,Math.sin(clock*95)*shake*6)
  for(let i=0;i<60;i++){
@@ -628,40 +761,24 @@ function underwater(dt){
  const r=(1+i%4)*.49
  ellipse(bx,by,r,r,'#d0ffff65')
  }
- if(run){
+ if(run&&!reduced){
  for(let i=0;i<20;i++){
- let bx=((i*.38+clock*dir*1.1)%1+1)%1*W,by=H*(.27+.35*((i*.61)%1))
- ctx.beginPath();ctx.moveTo(bx,by);ctx.lineTo(bx+dir*U*.09,by-2);line('#adffff58',1.3)
+ let bx=((i*.38+attackAge*run.x*.92)%1+1)%1*W,by=H*(.27+.35*((i*.61+attackAge*-run.y*1.4)%1))
+ ctx.beginPath();ctx.moveTo(bx,by);ctx.lineTo(bx+run.x*U*.09,by+run.y*U*.09-2);line('#adffff58',1.3)
  }
  }
- const lip=fish.id>=6?.443:.455,offset=fish.id===6?.068:0
- const length=fw*(1-.61*bank)
- const mx=x-heading*(length*lip*Math.cos(slope)+fw*offset*Math.sin(slope))
- const my=y+fw*offset*Math.cos(slope)-length*lip*Math.sin(slope)
- if(fish.id>=6){
-  ctx.save()
-  ctx.translate(x,y)
-  ctx.globalCompositeOperation='lighter'
-  for(let i=0;i<27;i++){
-   const u=(i*.47+clock*(run?.95:.44))%1
-   const a=i*2.4+clock*.37
-   ctx.globalAlpha=.67*(1-u)
-   const r=fw*(.3+.43*u),dx=Math.cos(a)*r,dy=Math.sin(a)*r*.62
-   ctx.beginPath();ctx.moveTo(dx,dy)
-   if(stage===2)ctx.lineTo(dx+6,dy-7)
-   ctx.lineTo(dx+(stage===1?3:0),dy-(stage===0?14:stage===2?15:4))
-   line(waters[stage].color,stage===1?4:2.3)
-  }
-  ctx.restore()
- }
- const anchor=run?W*(.5+run.x*.43):W*(.5-dir*.3)
- ctx.beginPath();ctx.moveTo(anchor,-10);ctx.quadraticCurveTo(mx+dir*(1-stress)*U*.08,my*.4,mx,my)
+ const {x:mx,y:my}=jaw(fish.id,x,y,fw,fh,yaw,slope)
+ if(fish.id>=6)trailEffect(x,y,fw,yaw,slope,force,prep)
+ const rodTarget=run?.x?(.5+run.x*.34):.5-.21*Math.cos(yaw)
+ lineAnchor+=(rodTarget-lineAnchor)*(1-Math.exp(-dt*6.9))
+ const anchor=W*lineAnchor
+ ctx.beginPath();ctx.moveTo(anchor,-10);ctx.quadraticCurveTo((mx+anchor)*.5+Math.cos(yaw)*(1-stress)*U*.115,my*.4,mx,my)
  line('#0027448c',3.2);line(stress>.78?'#ff964f':'#fff6bc',1.65)
- ctx.save();ctx.translate(x,y);ctx.scale(heading,1);ctx.rotate(slope)
+ ctx.save();ctx.translate(x,y);ctx.rotate(slope)
  const img=images[fish.id+1]
  if(img.naturalWidth){
  ctx.shadowColor=fish.id>=6?bossColors[stage]:fish.id===5?'#ffd236bb':'#001934bc';ctx.shadowBlur=fish.id>=5?28:12;ctx.shadowOffsetY=7
- swimImage(fish.id,length,fish.id>=6?fw*.666:fh,finPhase,.18*Math.sin(clock*2)+.23*bank)
+ swimImage(fish.id,fw,fh,finPhase,yaw)
  }
  ctx.restore()
  ellipse(mx,my,6,3,flies[fly][2]);ellipse(mx-1,my-3,3,1.6,'#fff1c4')
@@ -672,18 +789,24 @@ function underwater(dt){
  ellipse(bubble.x-bubble.r*.2,bubble.y-bubble.r*.43,bubble.r*.32,bubble.r*.16,'#f4ffff')
  }
  shoal=shoal.filter(b=>b.y>0&&b.age<2.3)
- if(glow>0&&!reduced){ctx.fillStyle='rgba(255,241,153,'+(glow*.32)+')';ctx.fillRect(0,0,W,H)}
+ if((glow>0||prep>0)&&!reduced){
+  const k=glow||prep,rad=U*(glow?.23+.44*(1-glow):.38+.19*(1-prep))
+  ctx.save();ctx.globalAlpha=k*.84;ctx.lineWidth=2
+  ellipse(x,y,rad,rad*.83,glow?'#fff4ac':bossColors[stage],2.3)
+  ctx.globalAlpha=k*.28;ellipse(x,y,rad+9,rad*.83+9,'#c3feff',1.4);ctx.restore()
+ }
  if(run){
- const span=Math.min(U*.21,124),cx=wide?W*.77:W*.5,cy=wide?H*.385:H*(H<700?.56:.62)
- const progress=(clock*1.7)%1
+ const span=Math.min(U*.236,128,H*.135),cx=wide?W*.77:W*.5
+ const cy=wide?H*.365:Math.min(H*.637,H-(H<=700?184:219)-(run.y?span*.68:0))
+ const progress=reduced?.3:ease(clamp((attackAge*1.48)%1/.81,0,1))
  ctx.translate(cx,cy);ctx.rotate(Math.atan2(run.y,run.x))
- ctx.beginPath();ctx.moveTo(-span*.75,0);ctx.lineTo(span*.75,0);line('#031529dc',30);line('#2b6682',24)
- ctx.beginPath();ctx.moveTo(-span*.75,0);ctx.lineTo(span*(run.drag*1.5-.75),0);line('#4cf2fb',22)
+ ctx.beginPath();ctx.moveTo(-span*.75,0);ctx.lineTo(span*.75,0);line('#021124ed',34);line('#75effe',28);line('#0d395f',25)
+ ctx.beginPath();ctx.moveTo(-span*.75,0);ctx.lineTo(span*(run.drag*1.5-.75),0);line('#59e5f4',21)
  for(let i=0;i<3;i++){
  let a=span*(.22*i+.28)
  ctx.beginPath();ctx.moveTo(a-8,-9);ctx.lineTo(a,0);ctx.lineTo(a-8,9);line('#bcffff',3.5)
  }
- let handle=span*(-.75+1.5*(run.drag||progress*.64))
+ let handle=span*(-.75+1.5*(run.drag||progress*.86))
  ellipse(handle,0,17,17,'#062744');ellipse(handle,0,14,14,run.wrong>0?'#ff9658':'#49fafd');ellipse(handle,0,9,9,'#faffff',2)
  }
  ctx.restore()
@@ -706,40 +829,44 @@ function createSchool(){
  attribute vec2 uv;
  varying vec2 tex;
  varying float sunlight;
- uniform float clock, yaw;
+ uniform float clock, yaw, side;
  void main(){
    tex=uv;
-   float along=uv.x;
-   float height=0.5-uv.y;
-   float radius=0.145*sqrt(max(0.0,1.-pow(abs(along-.41)*2.0,2.0)))*sqrt(max(0.,1.-10.5*height*height));
-   vec3 p=vec3(-.5,height,radius);
+   float u=uv.x,h=.5-uv.y;
+   // A paired flank mesh around a flexing central spine. The leading
+   // vertebrae hold steady while the stroke travels out to the tail.
+   float body=smoothstep(.045,.245,u)*(1.-smoothstep(.36,.89,u));
+   float girth=.146*sqrt(body)*sqrt(max(0.,1.-h*h*12.5));
+   vec3 p=vec3(-.5,h,0.);
    float angle=0.;
    for(int k=0;k<12;k++){
      float f=float(k)/12.;
-     angle=yaw+.054*sin(clock)+f*f*1.16*sin(clock-f*4.65);
-     float lengthBone=clamp(along-f,0.,.083333);
-     p+=lengthBone*vec3(cos(angle),(.04*f+.28*f*f)*sin(clock-f*4.15),sin(angle));
+     angle=f*f*1.12*sin(clock-f*4.65);
+     float bone=clamp(u-f,0.,1./12.);
+     p+=bone*vec3(cos(angle),.265*f*f*sin(clock-f*4.15),sin(angle));
    }
-   float gill=exp(-pow(abs(along-.265)*11.,2.));
-   float fin=smoothstep(.14,.32,abs(height))*sin(clock*.73+along*9.);
-   p.y+=.009*gill*sin(clock*.7)+.019*fin;
-   p.x+=.017*fin*along;
-   p.z-=radius*(1.-cos(yaw));
-   p.x-=radius*sin(yaw);
-   float z=1.0-.27*p.z;
-   sunlight=.975+.08*cos(5.*along+angle-1.)+.065*height+.055*sin(11.*along+clock*.4);
-   gl_Position=vec4(p.x*1.67,p.y*1.64,0.,z);
+   float fin=smoothstep(.15,.31,abs(h))*sin(clock*.73+u*9.);
+   p.y+=.008*body*sin(clock*.7)+.019*fin;
+   p.x+=.017*fin*u;
+   p.z+=girth*side;
+   float lateral=p.x*cos(yaw)+p.z*sin(yaw);
+   float depth=-p.x*sin(yaw)+p.z*cos(yaw);
+   float w=1.-.19*depth;
+   sunlight=.94+.08*cos(u*5.+angle-1.)+.065*h+.05*sin(u*11.+clock*.4)
+       +.07*side*cos(yaw)+.09*depth;
+   gl_Position=vec4(lateral*1.666667,p.y*1.63934,-depth,w);
  }`)
  attach(gl.FRAGMENT_SHADER,`
  precision mediump float;
  varying vec2 tex;
  varying float sunlight;
  uniform sampler2D skin;
- void main(){vec4 c=texture2D(skin,tex);gl_FragColor=vec4(c.rgb*sunlight,c.a);}
+ void main(){vec4 c=texture2D(skin,tex);if(c.a<.11)discard;gl_FragColor=vec4(c.rgb*sunlight,c.a);}
  `)
  gl.linkProgram(prog)
  if(!gl.getProgramParameter(prog,gl.LINK_STATUS))return null
- gl.useProgram(prog)
+ gl.useProgram(prog);gl.enable(gl.DEPTH_TEST)
+ const flank=gl.getUniformLocation(prog,'side')
  const verts=[]
  for(let i=0;i<32;i++)for(let j=0;j<14;j++){
  const x=i/32,y=j/14,a=x+1/32,b=y+1/14
@@ -757,29 +884,60 @@ function createSchool(){
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE)
  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,images[id+1])
  }else gl.bindTexture(gl.TEXTURE_2D,skins[id])
- gl.viewport(0,0,640,420);gl.clear(gl.COLOR_BUFFER_BIT)
+ gl.viewport(0,0,640,420);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
  gl.uniform1f(bones,t);gl.uniform1f(angle,yaw)
+ gl.uniform1f(flank,Math.cos(yaw)<0?-1:1)
  gl.drawArrays(gl.TRIANGLES,0,verts.length/2)
+ if(Math.abs(Math.cos(yaw))<.87){
+  gl.uniform1f(flank,Math.cos(yaw)<0?1:-1)
+  gl.drawArrays(gl.TRIANGLES,0,verts.length/2)
+ }
  return screen
  }
 }
 function swimImage(id,w,h,t,yaw){
- if(!images[id+1].naturalWidth)return
+ const img=images[id+1]
+ if(!img.naturalWidth)return
  let model
  try{
- if(reef===undefined)reef=reduced?null:createSchool()
- if(reef&&(!leanMode||phase==='fight'||id>=5))model=reef(id,t,yaw)
+  if(reef===undefined)reef=reduced?null:createSchool()
+  if(reef&&(!leanMode||phase==='fight'||id>=5))model=reef(id,t,yaw)
  }catch{reef=null}
- if(model)ctx.drawImage(model,-w*.6,-h*.61,w*1.2,h*1.22)
- else if(!reduced){
-  const img=images[id+1],n=leanMode?9:17
-  ctx.save();ctx.shadowBlur=0;ctx.shadowOffsetY=0
-  for(let j=0;j<n;j++){
-   const u=j/n,off=h*.085*u*u*Math.sin(t-4.1*u)
-   ctx.drawImage(img,u*img.width,0,img.width/n,img.height,w*(u-.5),off-h/2,w/n+.55,h)
+ if(model){ctx.drawImage(model,-w*.6,-h*.61,w*1.2,h*1.22);return}
+ // No WebGL: project the head and tail from separate overlapping
+ // sections and taper the wake during tight turns.
+ const c=Math.cos(yaw),front=Math.abs(Math.sin(yaw))
+ ctx.save()
+ ctx.scale(c<0?-1:1,1)
+ if(reduced)ctx.drawImage(img,-w*.5,-h*.5,w,h)
+ else{
+  ctx.shadowBlur=0;ctx.shadowOffsetY=0
+  const n=leanMode?12:24
+  for(let j=n-1;j>=0;j--){
+   const u=j/n,k=(j+1)/n
+   const px=v=>(v-.5)*w*Math.abs(c)+w*front*.124*Math.sin(Math.min(1,v*2.5)*PI)
+   const left=px(u),right=px(k),off=h*.073*u*u*Math.sin(t-4.1*u)
+   const scale=1+(.5-u)*front*.18
+   ctx.drawImage(img,u*img.width,0,img.width/n,img.height,Math.min(left,right),off-h*.5*scale,Math.abs(right-left)+.5,h*scale)
+   if(front>.92&&u<.4) {
+    ctx.save();ctx.scale(-1,1)
+    ctx.globalAlpha*=ease((front-.92)/.08)
+    ctx.drawImage(img,u*img.width,0,img.width/n,img.height,Math.min(left,right),off-h*.5*scale,Math.abs(right-left)+.5,h*scale)
+    ctx.restore()
+   }
   }
-  ctx.restore()
- }else ctx.drawImage(images[id+1],-w/2,-h/2,w,h)
+ }
+ ctx.restore()
+}
+// Per-species mouth positions, in normalized side-view coordinates.
+const lips=[[.442,-.056],[.468,.014],[.466,.022],[.462,-.039],[.471,.019],[.474,-.084],[.451,-.016],[.468,.025],[.408,-.057],[.47,-.045]]
+function jaw(id,x,y,w,h,yaw,slope){
+ const [nose,drop]=lips[id],perspective=1-.19*nose*Math.sin(yaw)
+ const a=-nose*w*Math.cos(yaw)/perspective,b=h*drop/perspective
+ return {x:x+a*Math.cos(slope)-b*Math.sin(slope),y:y+a*Math.sin(slope)+b*Math.cos(slope)}
+}
+function surfaceJaw(a,id){
+ return jaw(id,a.x,a.y,a.r*2,a.r*(id>=6?1.33:1.12),a.yaw,a.pitch*Math.cos(a.yaw))
 }
 'use strict'
 // Art coordinates are in the first 397 × 494 cell of caster.webp.
@@ -922,8 +1080,8 @@ function surfaceCamera(){
  if(!reduced){
   if(chase&&phase==='aim'){
    const reveal=(1-ease(sceneTime/1.45))*(cast===1||big?1:0)
-   zoom+=reveal*(big?.4:.09)
-   cy=big?.48:.23
+   zoom+=reveal*(big?.21:.09)
+   cy=big?.44:.23
    cx=big?swimmer(0).x/W:.5
   }else if(castNow){
    const t=clamp01(elapsed/(chase?1.03:1.08)),toFish=ease((t-.37)/.63),s=fishPos()
@@ -934,7 +1092,12 @@ function surfaceCamera(){
    const s=fishPos();cx=s.x/W;cy=s.y/H
   }else if(phase==='land'){zoom+=.11*(1-ease((elapsed-.5)/.9));cy=.66}
  }
- return {zoom,x:W*cx*(1-zoom),y:H*cy*(1-zoom)}
+ const cam={zoom,x:W*cx*(1-zoom),y:H*cy*(1-zoom)}
+ if(castNow&&chase&&incomingCam&&elapsed<.32){
+  const f=ease(elapsed/.32)
+  for(const p of ['zoom','x','y'])cam[p]=incomingCam[p]*(1-f)+cam[p]*f
+ }
+ return cam
 }
 function paintLake(){
  const lake=chase?lakes[stage]:null
@@ -1058,12 +1221,13 @@ function catchArc(){
  const r=U*(fish.id>=5?.316:.246)
  const x=W*(.69-.24*u),y=H*(.64-.235*4*u*(1-u))
  const angle=.73-1.14*u+.06*Math.sin(clock*12)
- return {x,y,r,angle,u,lipX:x-r*.89*Math.cos(angle),lipY:y-r*.89*Math.sin(angle)}
+ const point=jaw(fish.id,x,y,r*2,r*1.22,.23*Math.sin(u*PI),angle)
+ return {x,y,r,angle,u,lipX:point.x,lipY:point.y}
 }
 
 function breach(){
  const {x,y,r,u,angle}=catchArc()
- const burst=ease(u*5)
+ const burst=ease(u*7)
  ctx.save()
  ctx.globalAlpha=burst
  ripples(x,H*.63,r*1.12)
@@ -1076,10 +1240,12 @@ function breach(){
  swimImage(fish.id,r*2,r*1.22,clock*9,.23*Math.sin(u*PI))
  ctx.restore()
 }
-function diveCamera(){
+function diveCamera(dt){
  const x=chaseX-.5,y=chaseY-.42
  const surge=run?ease(1-run.left/run.duration):0
- const z=reduced?1:1.095+.24*(1-ease(elapsed/.86))+.065*dist+.02*impact+.16*surge
+ const target=1.105+.21*(1-ease(elapsed/.86))+.065*dist+.027*impact+.135*surge
+ deepZoom+=(target-deepZoom)*(1-Math.exp(-dt*8))
+ const z=reduced?1:deepZoom
  $('#deep').style.transform='translate('+(-x*6)+'%,'+(-y*5)+'%) scale('+z+')'
  if(!reduced){
   const k=(phase==='land'?ease(elapsed/.5):1-ease(elapsed/.57))
@@ -1107,14 +1273,18 @@ function scene(dt){
  ctx.lineCap='round';ctx.lineJoin='round'
  if(phase==='fight'||(phase==='land'&&elapsed<=.49)){underwater(dt);return}
  if(phase==='result'||phase==='summary')return
- if(chase&&phase==='cast')choiceLock=swimmer(choice)
+ 
  const cam=surfaceCamera()
  ctx.save();ctx.translate(cam.x,cam.y);ctx.scale(cam.zoom,cam.zoom)
  paintLake()
  for(let i=0;i<88;i++){
  let x=(i*.618*W+clock*(5+i%7))%W,y=(.325+(i*.754%1)*.65)*H
- let a=(.5+.5*Math.sin(i+clock*(1+i%5)))**4
- ellipse(x,y,(2+U*.013)*a+.25,.45+a,'rgba(224,255,255,'+a*.89+')')
+ let a=(.5+.5*Math.sin(i+clock*(1+i%5)))**6
+ if(a>.08){
+  const w=(1+U*.012)*a
+  ctx.beginPath();ctx.moveTo(x-w,y);ctx.lineTo(x+w*.37,y-.69);ctx.lineTo(x+w*1.2,y)
+  line('rgba(224,255,255,'+a*.66+')',.5+a)
+ }
  }
  const aiming=phase==='aim'||phase==='power'
  if(aiming){for(let s of spots)if(phase==='aim'||s.i===choice)chase?newTarget(s):target(s)}
@@ -1125,13 +1295,16 @@ function scene(dt){
  if(s.i===choice){newTarget(s);continue}
  if(elapsed<.43){let goal=choiceLock;choiceLock=null;ctx.save();ctx.globalAlpha=1-elapsed/.43;ctx.translate((s.i>choice?1:-1)*elapsed*W*.45,elapsed*elapsed*U);newTarget(s);ctx.restore();choiceLock=goal}
  }
- if(elapsed>.91)ripples(choiceLock.x,choiceLock.y,choiceLock.r*1.45,.5)
+ if(elapsed>.91){
+  const lip=surfaceJaw(choiceLock,fish.id)
+  ripples(lip.x,lip.y,choiceLock.r*1.22,.5)
+ }
  }
  if(phase==='drift'||phase==='strike')drawFish()
  let t=casting?Math.min(1,elapsed/(chase?1.03:1.08)):0
  const pose=castPose(t,casting),{baseX,baseY,angle}=pose
  let length=tall?Math.min(.29*H,.49*W):.326*H
- if(tall&&chase&&aiming)length*=.83
+ if(tall&&chase)length*=.83+.17*(casting?ease(t*3):aiming?0:1)
  let flex=phase==='land'?-.37+.085*Math.sin(clock*12):casting?-.86*Math.sin(t*3*PI):.08+.05*Math.sin(clock*2.7)
  // Integrate the rod along a curve, with increasing flex toward the tip.
  let x=baseX,y=baseY
@@ -1141,7 +1314,7 @@ function scene(dt){
  if(j%5===1)line('#ed9b28',Math.max(1,U*.004))
  x+=dx;y+=dy
  }
- let pos=fishPos(),endX=pos.x,endY=pos.y
+ let pos=casting&&chase?surfaceJaw(choiceLock,fish.id):fishPos(),endX=pos.x,endY=pos.y
  if(aiming){endX=x+U*.056*Math.sin(clock*2.6-.44);endY=y+U*(.204+.012*Math.sin(clock*5))}
  if(phase==='land'){const arc=catchArc();endX=arc.lipX;endY=arc.lipY}
 
