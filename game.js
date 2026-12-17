@@ -836,6 +836,17 @@ function castPose(t,casting){
  const wind=casting?(powerWind||0):0
  const pull=landedNow?ease((elapsed-.49)/.48):0
  const v=active?track(windUp,casting?wind+(1-wind)*t:load|| (landedNow?.78-.48*pull:1)):Array(6).fill(0)
+ if(landedNow){
+  // Keep the wrist ahead of the chest. Transfer the load to the elbow
+  // while the left hand takes up slack during the breach.
+  const recoil=Math.sin(PI*pull)
+  v[0]=.096-.108*pull
+  v[1]=.04-.13*pull
+  v[2]=-.62-.19*pull-.078*recoil
+  v[3]=.08-.66*pull-.055*recoil
+  v[4]=.41-.81*pull-.078*recoil
+  v[5]=.18-.18*pull
+ }
  const idle=active?.2:1,breath=Math.sin(clock*2.7)
  const watch=chase&&phase==='aim'?swimmer(choice).y/H-.45:0
  const strip=Math.max(0,Math.sin(clock*1.83))**4
@@ -921,7 +932,7 @@ function surfaceCamera(){
   }else if(phase==='drift'){
    zoom+=.13*(1-ease(elapsed/.64))
    const s=fishPos();cx=s.x/W;cy=s.y/H
-  }else if(phase==='land'){zoom+=.22*(1-ease((elapsed-.5)/.9));cy=.54}
+  }else if(phase==='land'){zoom+=.11*(1-ease((elapsed-.5)/.9));cy=.66}
  }
  return {zoom,x:W*cx*(1-zoom),y:H*cy*(1-zoom)}
 }
@@ -1120,7 +1131,8 @@ function scene(dt){
  let t=casting?Math.min(1,elapsed/(chase?1.03:1.08)):0
  const pose=castPose(t,casting),{baseX,baseY,angle}=pose
  let length=tall?Math.min(.29*H,.49*W):.326*H
- let flex=phase==='land'?.84+.17*Math.sin(clock*12):casting?-.86*Math.sin(t*3*PI):.08+.05*Math.sin(clock*2.7)
+ if(tall&&chase&&aiming)length*=.83
+ let flex=phase==='land'?-.37+.085*Math.sin(clock*12):casting?-.86*Math.sin(t*3*PI):.08+.05*Math.sin(clock*2.7)
  // Integrate the rod along a curve, with increasing flex toward the tip.
  let x=baseX,y=baseY
  for(let j=0;j<24;j++){
@@ -1139,7 +1151,7 @@ function scene(dt){
  const loop=U*.23*Math.sin(PI*t)
  ctx.bezierCurveTo(x+loop,y-loop*1.5,endX-loop,endY-loop*1.8,endX,endY)
  }
- else{ctx.quadraticCurveTo((x+endX)*.5+U*.02,(y+endY)*.5+(aiming?0:U*.095),endX,endY)}
+ else{ctx.quadraticCurveTo((x+endX)*.5+U*.02,(y+endY)*.5+(aiming?0:phase==='land'?U*.024:U*.095),endX,endY)}
  line('#08243877',3);line('#fff2a1',1.65)
  {
  ctx.save();ctx.translate(endX,endY);ctx.rotate(-.4)

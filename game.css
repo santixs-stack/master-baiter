@@ -316,3 +316,7 @@ article:has(.preview){background:radial-gradient(ellipse at 50% 33%,#17658c,#082
  #overlay .entry{gap:6px}
 }
 @media(prefers-reduced-motion:reduce){#overlay article,#overlay .preview,#overlay .entry img,#overlay .encounter img{animation:none!important}}
+
+#overlay[data-view="prize"] article{background-clip:padding-box,padding-box,padding-box,padding-box,border-box}
+#overlay article .gold:focus-visible{outline:2px solid #fff4b566;outline-offset:2px;border-radius:13px 4px}
+#overlay[data-view="stages"] .entry:not(:disabled){background:linear-gradient(100deg,#03163115 0%,#031730b5 32%,#011227db 72%,#01122794),var(--scenery) center 14%/cover}
