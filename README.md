@@ -1,2 +1,19 @@
-# master-baiter
-A mobile anime fly-fishing game. Five casts, six fish, one golden bass.
+# Master Baiter
+
+[Play the game](https://santixs-stack.github.io/master-baiter/)
+
+An original, single-player fly-fishing arcade game with an illustrated angler and six fish to collect. A round lasts five casts.
+
+## How to play
+
+1. Tap a ripple to aim. Larger shadows mean heavier fish. Tap the fly to change patterns.
+2. Hold the cast button and release in the gold zone.
+3. Wait for STRIKE! Tap Hook while the fish is biting.
+4. Hold Reel to pull the fish in. Release when it runs. Keep tension in green until the distance reaches zero.
+5. Land two fish in one round to attract a golden bass. Look for a crown over the gold ripple.
+
+Use 1, 2 and 3 to aim with a keyboard, Space to cast, hook or reel, and Escape to pause. Records and sound preferences stay in the current browser.
+
+## Run locally
+
+Serve this directory with a static web server such as `python3 -m http.server 8000` and open http://localhost:8000. The game uses Canvas, Web Audio, Pointer Events and local storage. There are no build steps or external libraries.

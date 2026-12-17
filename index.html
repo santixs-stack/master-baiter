@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Master Baiter</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#061d37">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="description" content="Five casts on a mountain river. Can you land the golden bass? A one-thumb anime fly-fishing game.">
+<link rel="icon" href="f5.webp">
+<link rel="stylesheet" href="game.css">
+</head>
+<body>
+<svg style="display:none" xmlns="http://www.w3.org/2000/svg">
+<symbol id="book" viewBox="0 0 24 24"><path d="M3 4Q8 2 12 5Q16 2 21 4V20Q16 18 12 21Q8 18 3 20ZM12 5V21"/></symbol>
+<symbol id="help" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9.5"/><path d="M9 9a3 3 0 1 1 5 2.2c-1 1-2 1-2 3M12 17v.1"/></symbol>
+<symbol id="volume" viewBox="0 0 24 24"><path d="M3 9H7L12 4V20L7 15H3Z" fill="currentColor"/><path d="M16 8Q20 12 16 16M19 5Q26 12 19 19"/></symbol>
+<symbol id="mute" viewBox="0 0 24 24"><path d="M3 9H7L12 4V20L7 15H3Z" fill="currentColor"/><path d="M17 10l5 5m0-5-5 5"/></symbol>
+<symbol id="pause" viewBox="0 0 24 24"><path stroke-width="5" stroke-linecap="butt" d="M8 4V20M16 4V20"/></symbol>
+<symbol id="cross" viewBox="0 0 24 24"><path d="M5 5L19 19M5 19L19 5"/></symbol>
+<symbol id="reel" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="2"/><path stroke-width="3.7" d="M12 6v.1M6 12v.1M12 18v.1M18 12v.1"/></symbol>
+<symbol id="trophy" viewBox="0 0 24 24"><path d="M6 3H18V9C18 17 6 17 6 9ZM6 5H2Q2 12 7 12M18 5H22Q22 12 17 12M12 15V20M7 21H17"/></symbol>
+<symbol id="hook" viewBox="0 0 24 24"><circle cx="16" cy="4" r="2.4"/><path d="M16 6V15A6.5 6.5 0 0 1 3 15V11L7 15"/></symbol>
+<symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" d="M5 3L21 12L5 21Z"/></symbol>
+</svg>
+<main>
+<section id="menu" aria-label="Master Baiter main menu">
+<div class="splash"></div>
+<div class="art"><picture><source media="(max-aspect-ratio: 9/10)" srcset="portrait.webp"><img src="wide.webp" alt="Master Baiter. A grinning fly fisherman in orange reels in a big bass."></picture></div>
+<div id="foam"></div>
+<div class="menuControls">
+<button id="start" class="gold"><span><svg><use href="#play"/></svg>Go fishing</span></button>
+<div class="row">
+<button id="journal"><svg><use href="#book"/></svg>Catch log</button>
+<button id="how"><svg><use href="#help"/></svg>How to play</button>
+</div>
+</div>
+<button class="sound circle" aria-label="Mute audio"></button>
+</section>
+<section id="water" hidden>
+<canvas id="world" aria-label="Mountain river with three fishing spots"></canvas>
+<div id="spots"></div>
+<div class="hud">
+<div class="status"><div>Cast <b id="round">1 / 5</b></div><div>Score <b id="score">0</b></div></div>
+<button id="pauseBtn" class="circle" aria-label="Pause"><svg><use href="#pause"/></svg></button>
+</div>
+<div id="hint" aria-live="polite"></div>
+<div id="rig">
+<button id="fly"></button>
+<div class="meters" hidden>
+<div id="stats"><span id="meterLabel">Accuracy</span><span id="metric"></span></div>
+<div class="meter"><div id="sweet"></div><i></i></div>
+<div id="progress"><div></div></div>
+</div>
+<button class="gold" id="action"><span></span></button>
+</div>
+</section>
+<div id="overlay" hidden><article role="dialog" aria-modal="true" aria-label="Game details"></article></div>
+</main>
+<script src="game.js"></script>
+</body>
+</html>
