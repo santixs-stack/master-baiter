@@ -81,7 +81,7 @@ function scene3(canvas,software=false){
  function egg(x,y,z,w,h,d,k,N=8){
   shape([[-1,.01],[-.58,.82],[.1,1],[.7,.73],[1,.01]].map(([t,r])=>[x,y+t*h,z,w*r,d*r]),N,k)
  }
- function boat(t,p,pump,cast,lean,bend){
+ function boat(t,p,pump,cast,lean,bend,hand,turn,winding,load,coils){
   const oak=0x9e5634,light=0xe9a765,dark=0x452933
   const bob=lift
   function pt(x,y,z){return [x,y+bob+x*roll,z]}
@@ -113,10 +113,10 @@ function scene3(canvas,software=false){
   function person(child){
    const s=child?.755:1,x=child?.486:-.435,y=.54+bob+x*roll,z=child?.039:-.037
    const shirt=child?0xe66f2d:0x27639a,hood=child?0xe58746:0x5184ac
-   const skin=0xc17c50,hair=0x332732,theta=child?-.28-.18*lean:.18+.16*lean
+   const skin=0xc17c50,hair=0x332732,theta=child?-.28+.21*lean:.18+.46*lean
    const breath=.009*sin(t*2.32+(child?2:0))
    function P(a,b,c){
-    return [x+s*(a*cos(theta)+c*sin(theta)+b*.027*sin(t*1.31+(child?.7:0))),y+s*(b+breath),z+s*(c-a*sin(theta)+b*(child?.035*lean:.12*lean-.12*pump))]
+    return [x+s*(a*cos(theta)+c*sin(theta)+b*(.027*sin(t*1.31+(child?.7:0))+(child?.042:.13)*lean)),y+s*(b+breath),z+s*(c-a*sin(theta)+b*(child?.055*p:.105*p-.21*pump-.1*cast))]
    }
    function R(a,b,c,rx,rz,k){return [...P(a,b,c),rx*s,rz*s,k]}
    for(let side of [-1,1]){
@@ -124,14 +124,28 @@ function scene3(canvas,software=false){
     pipe(P(side*.17,.09,.42),P(side*.16,-.345,.52),.11*s,0x363445,.077*s)
    }
    shape([R(0,.025,0,.255,.18),R(0,.16,0,.267,.185),R(0,.29,.02,.234,.157),R(0,.44,.015,.263,.176),R(0,.561,.01,.283,.16),R(0,.635,.01,.184,.129),R(0,.638,.01,0,0)],10,shirt)
-   const grip=P(.317,.413+.17*pump+.21*cast,.41-.32*cast)
+   const grip=P(.317+.087*lean,.413+.225*pump+.21*cast,.41-.32*cast)
+   const aim=[.29-.48*p+.32*bend+.84*lean,1.48+.97*p+.87*cast+.56*pump-.31*abs(lean),.96-1.33*cast]
+   const butt=grip.map((a,i)=>a-aim[i]*.096)
+   const hub=butt.map((a,i)=>a+[-.018,-.067,.025][i])
+   const knob=[hub[0]-.091,hub[1]+.069*cos(turn),hub[2]+.069*sin(turn)]
    for(let side of [-1,1]){
     let action=!child&&side===1
-    let shoulder=P(.23*side,.512,0),elbow=P(side*(.314+(action?.068*cast:0)),.24+(action?.16*pump+.24*cast:0),.109)
-    let hand=action?grip:P(side*.228,.285+(child?.03:.077*pump),.4)
+    let shoulder=P(.23*side,.512,0),elbow=P(side*(.314+(action?.068*cast+.08*lean:child?0:.14*hand)),.24+(action?.2*pump+.24*cast:child?0:.13*winding-.082*hand),.109-(action||child?0:.24*hand))
+    let wrist=action?grip:child?P(side*.228,.315,.4):P(.064-.43*hand,.34-.14*hand,.435-.46*hand).map((v,i)=>lerp(v,knob[i],winding))
+    if(!child&&side===-1&&coils>.003){
+     const guide=grip.map((n,i)=>n+aim[i]*.24)
+     pipe(guide,wrist,.005,0xffe7a2)
+     let tail=wrist
+     for(let n=1;n<=15;n++){
+      const f=n/15
+      const q=wrist.map((v,i)=>lerp(v,hub[i],f)+coils*sin(PI*f)*[.36*sin(t*2)*f,-.71,-.24][i])
+      pipe(tail,q,.005,0xf6da90);tail=q
+     }
+    }
     pipe(shoulder,elbow,.118*s,shirt,.085*s,8);egg(...shoulder,.11*s,.101*s,.118*s,shirt,7)
-    pipe(elbow,hand,.089*s,shirt,.061*s,7);egg(...elbow,.091*s,.093*s,.092*s,shirt,6)
-    egg(...hand,.071*s,.09*s,.064*s,skin,6)
+    pipe(elbow,wrist,.089*s,shirt,.061*s,7);egg(...elbow,.091*s,.093*s,.092*s,shirt,6)
+    egg(...wrist,.071*s,.09*s,.064*s,skin,6)
    }
    pipe(P(0,.58,0),P(0,.82,0),.12*s,skin,.108*s)
    shape([R(0,.394,-.127,.035,.04),R(0,.53,-.13,.202,.102),R(0,.61,-.074,.238,.158),R(0,.674,-.03,.174,.16),R(0,.655,.004,.11,.11)],9,hood)
@@ -154,15 +168,13 @@ function scene3(canvas,software=false){
     shape([R(0,.922,0,.236,.255),R(0,.944,0,.243,.258,0xffda9b),R(0,1.032,0,.247,.26),R(0,1.041,0,.238,.254,0x7796a1)],14,hat)
     egg(...P(0,.949,.218),.262,.033,.224,hat)
     box(...P(0,.982,-.261),.082,.042,.014,0xb9905b)
-    let aim=[.29-.48*p+.36*bend,1.48+1.19*p+1.13*cast+.46*pump,.96-1.33*cast]
     let prev=grip,tip
-    const butt=grip.map((a,i)=>a-aim[i]*.141)
-    pipe(butt,grip,.031,0xcd8e45,.029)
-    const reel=butt.map((a,i)=>a+[.014,-.068,.021][i])
-    pipe(reel,[reel[0]+.05,reel[1],reel[2]],.083,0x1c3341,.083,12)
+    pipe(butt,grip,.032,0xcd8e45,.029)
+    pipe([hub[0]-.039,hub[1],hub[2]],[hub[0]+.04,hub[1],hub[2]],.089,0x1c3341,.089,12)
+    pipe([knob[0]+.056,knob[1],knob[2]],knob,.016,0xc98539)
     for(let i=1;i<=15;i++){
      let q=i/15
-     tip=[grip[0]+aim[0]*q+.36*q*q*bend+.35*p*q*q*q,grip[1]+aim[1]*q-(.32+.61*p)*q*q*q+.024*sin(t*2)*q,grip[2]+aim[2]*q+q*.52]
+     tip=[grip[0]+aim[0]*q+.58*q*q*bend+.35*p*q*q*q-.27*lean*q*q,grip[1]+aim[1]*q-(.32+(.18+load*.89)*p)*q*q*q+.024*sin(t*2)*q,grip[2]+aim[2]*q+q*.52]
      pipe(prev,tip,.015-.009*q,i%4===1?0xd9a659:0x362931,.015-.009*q,5);prev=tip
     }
     mark=screen(tip)
@@ -170,14 +182,14 @@ function scene3(canvas,software=false){
   }
   person(false);person(true)
  }
- return function draw(w,h,time,progress,pump,cast,bend,lean,zoom=1){
+ return function draw(w,h,time,progress,pump,cast,bend,lean,zoom=1,hand=0,turn=0,winding=0,load=.45,coils=0){
   W=w;H=h;Y=.432*h
   const landscape=w>h
   F=min(w*1.54,h*1.46)*zoom
-  camX=progress*.286;camY=2.05+progress*.021;camZ=-3.39+progress*.87
+  camX=progress*.175+lean*.057;camY=2.05+progress*.026;camZ=-3.39+progress*.83
   lift=.027*sin(time*1.55);roll=.027*sin(time*1.12+.5)
   used=0;faces=[]
-  boat(time,progress,pump,cast,lean,bend)
+  boat(time,progress,pump,cast,lean,bend,hand,turn,winding,load,coils)
   if(g){
    g.viewport(0,0,canvas.width,canvas.height)
    g.clear(g.COLOR_BUFFER_BIT|g.DEPTH_BUFFER_BIT)

@@ -73,3 +73,13 @@ footer button{padding:10px 15px;font:bold 18px Georgia,serif;border-radius:3px}
  footer button{font-size:16px;padding:8px 11px}
 }
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}
+#play[data-mode="aim"]{cursor:crosshair}
+#play[data-mode="fight"]{cursor:grab}
+#play[data-mode="fight"]:active{cursor:grabbing}
+#play[data-mode="fight"] #reel[aria-disabled=true]{opacity:1}
+#play[data-mode="bite"] #hint{color:#fff2b8}
+#play[data-mode="aim"] #meters,#play[data-mode="cast"] #meters,#play[data-mode="wait"] #meters{font-size:clamp(28px,5vh,43px)}
+#play[data-mode="aim"] #verb{pointer-events:none}
+#reel[aria-disabled=true]{cursor:inherit}
+#play[data-mode="dock"] #reel{cursor:grab}
+#play #reel:active{cursor:grabbing}
