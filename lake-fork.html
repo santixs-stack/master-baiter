@@ -291,6 +291,11 @@ footer button,#paper[data-view=spread] footer button{font:italic 900 17px/1.1 va
 #startTip b:nth-child(2):before{content:'2';background:#9aeb7a}
 #startTip b:nth-child(3):before{content:'3';background:#ff895c}
 @media(max-width:540px){#startTip b{font-size:clamp(12px,3.5vw,16px);padding:6px 5px}#startTip b:before{display:none}}
+#play[data-cue=switch] #hint{background:#ffda5c;box-shadow:0 3px var(--ink),inset 0 -3px #e58a38}
+#play[data-cue=free] #ease,#play[data-cue=switch] #ease{display:block}
+@media(prefers-reduced-motion:no-preference){
+ #play[data-cue=switch] #hint{animation:strike .21s ease-out}
+}
 </style></head>
 <body>
 <main id="play" data-mode="dock">
@@ -1314,7 +1319,7 @@ function lakeCues(x,y){
  }else if(mode==='bite'||mode==='fight'&&small&&stress<=high){
   directionCue(c,x,y+(stripSet||mode==='fight'?40:-39),stripSet||mode==='fight'?PI/2:-PI/2)
  }else if(mode==='fight'&&run&&loose<=0){
-  directionCue(c,clamp(x-51*run,26,w-26),y,run>0?PI:0,pressure>.1)
+  directionCue(c,clamp(x-51*run,26,w-26),y,run>0?PI:0,-run*steer>.35)
  }
 }
 
@@ -1704,14 +1709,17 @@ function guide(){
   title='Strike!';label='Set hook'
   hint=(badSet>0?'Other way! ':'')+(stripSet?'Strip down now':'Lift the rod now')
  }else if(mode==='fight'){
-  title=max(.1,left).toFixed(1)+' m'
+  title=(fightPlan.trophy?'Trophy · ':'')+max(.1,left).toFixed(1)+' m'
   if(!small&&!runs){hint='Hook set';label='Hold steady'}
   else if(run){
    label=loose>0?'Line clearing':'Let it run'
    hint=brakeTime>0?'Release the handle':loose>0?'Let the line run':run>0?'← Pull left and hold':'Pull right and hold'
    cue='free'
+   if(brakeTime<=0&&hooked-fightPlan.switched<.8){hint=run>0?'Switch! Pull left':'Switch! Pull right';cue='switch'}
   }else if(stress>high){hint=label='Ease off';cue='stop'}
   else if(small){hint='Pull down to strip line';label='Strip down'}
+  else if(fightPlan.warning){hint='Run coming! Let go';label='Let go';cue='stop'}
+  else if(fightPlan.rest>0&&grace>0){hint='Reel now!';label='Tap or rub';cue='wind'}
   else{
    // Give each prompt a margin so it doesn't flash on every tap.
    if(grace>0)reelPace=0
@@ -1725,7 +1733,7 @@ function guide(){
  if(play.dataset.cue!==cue)play.dataset.cue=cue
  if(reel.getAttribute?.('aria-label')!==label){
   reel.setAttribute('aria-label',label)
-  reel.setAttribute('aria-disabled',String(reel.disabled||mode==='fight'&&(small||!!run||!runs)))
+  reel.setAttribute('aria-disabled',String(reel.disabled||mode==='fight'&&(small||!!run||!!fightPlan.warning||!runs)))
  }
  if($('hint').textContent!==hint)$('hint').textContent=hint
  if($('meters').textContent!==title)$('meters').textContent=title
@@ -1774,14 +1782,108 @@ function setHook(direction){
  hand=stripSet?1:0;stroke=stripSet?.16:1;hooked=0;jump=0;tipEcho=1
  stress=.42;start=null
  breach=small?'roll':Math.random()<.24?'head':'leap'
- nextBreak=length*(.51+.14*Math.random());nearBreak=false
+ planFight()
+ nextBreak=small?length*(.51+.14*Math.random()):0;nearBreak=!small
  change('fight');fx('spray',.52)
 }
-function burst(){
- runStart=left;runs++;run=runs===1&&personality<.4?1:fishX>.53?-1:1;runAge=pressure=dragClick=brakeTime=0
- reelFinger=null
- if(runs>1){jump=0;breach='leap'}
- grace=0;target=spin;fx('dive',.39)
+// Runs depend on the distance the angler has won back, never a fight timer.
+// Every run spends stamina. Missed turns cost line, but never reset stamina.
+const trophyKg=5.5
+let fightPlan
+function planFight(){
+ const trophy=!small&&kg>=trophyKg
+ const count=small?0:trophy?7:heavy?5:3
+ const power=small?clamp((kg-.29)/1.11):trophy?clamp((kg-trophyKg)/(6.45-trophyKg)):
+             heavy?clamp((kg-3.6)/(trophyKg-3.6)):clamp((kg-.98)/2.62)
+ const step=small?.238-.047*power:trophy?.055-.006*power:
+            heavy?.067-.007*power:.085-.011*power
+ const push=trophy?1.60:heavy?1.25:.87
+ // Pick one change of direction per pair of later runs on a big fish.
+ const legs=[]
+ for(let i=0;i<count;i++){
+  const fade=i/(count-1)
+  const strength=(.98+.16*power+.08*sin(personality*TAU+i*4.2))*(1-.21*fade)
+  const pair=Math.floor((i-1)/2)
+  const turnHere=(i-1)%2===(sin(personality*TAU+pair*4.2)>0?1:0)
+  legs.push({
+   // Each checkpoint is crossed only once, even after giving back line.
+   at:1-(i+(i?.11*sin(personality*TAU+i*2):0))/count,
+   effort:push*strength,
+   speed:(trophy?1.72:heavy?1.49:1.24)*strength,
+   reverse:i>0&&(heavy?turnHere:i===1&&personality<.42),
+   leap:i===1||i>1&&sin(i*4+TAU*personality)>.23
+  })
+ }
+ fightPlan={legs,step:step*(.96+.08*personality),trophy,direction:personality<.5?1:-1,
+  turned:false,warning:0,switched:-10,rest:0}
+}
+function runLeg(){return fightPlan.legs[runs-1]}
+function beginRun(){
+ const plan=fightPlan
+ runStart=left;runs++
+ run=plan.direction
+ plan.direction=-run
+ plan.turned=false;plan.warning=0
+ runAge=pressure=dragClick=brakeTime=grace=0
+ reelFinger=null;target=spin
+ if(runs>1){
+  jump=0;breach=runLeg().leap?'leap':'head'
+  fx('spray',.39,1.05)
+ }
+ fx('dive',.39)
+}
+function fightStep(dt){
+ const plan=fightPlan,next=plan.legs[runs]
+ if(!small&&!runs&&hooked>.42)beginRun()
+ else if(next&&runs&&!run){
+  // Flash the open hand before the clutch releases, including for a fast rub.
+  if(!plan.warning&&left<=length*next.at+plan.step*2.3)plan.warning=hooked+.43
+  if(plan.warning&&hooked>=plan.warning)beginRun()
+ }
+ if(run){
+  const leg=runLeg()
+  runAge+=dt
+  const resistance=clamp(-run*steer),wrong=clamp(run*steer)
+  const pace=leg.speed*(.85+.15*cos(runAge*4))*(1-.44*resistance+.15*wrong)
+  brakeTime=max(0,brakeTime-dt)
+  const out=brakeTime>0?0:pace*dt,fromHand=min(out,loose),fromReel=out-fromHand
+  loose-=fromHand;left+=out;maxLoss=max(maxLoss,left-runStart)
+  if(fromReel>0){
+   const degrees=fromReel*360/circumference
+   spin-=degrees;target=spin;dragClick+=degrees
+   if(dragClick>96){dragClick%=96;fx('ratchet',.31,.92+.45*pace)}
+   pressure+=dt*resistance
+  }
+  stress=clamp(stress+(.61+.12*wrong+.08*abs(pose)-stress)*dt*2.9,.1,1)
+  if(leg.reverse&&!plan.turned&&pressure>=leg.effort*.5){
+   run=-run;plan.turned=true;plan.switched=hooked;plan.direction=-run
+   tipEcho=1;fx('spray',.53,.92)
+  }
+  if(!brakeTime&&loose<=0&&(pressure>=leg.effort||left-runStart>=2.65||runAge>4.4)){
+   run=0;stress=.40;grace=1.3;slack=0;tipEcho=1;plan.rest=.95
+   if(runs===plan.legs.length)nextBreak=1.22
+   fx('spray',.33)
+  }
+ }else if(small||runs){
+  if(stress>high||stress<low)controlled=false
+  if(grace>0)grace-=dt
+  else{
+   const surge=sin(hooked*2.26+personality*TAU)
+   const drain=small?.147-.045*pose-.037*surge:
+      (heavy?.219:.204)-.034*pose-(heavy?.062:.052)*surge
+   stress=max(0,stress-dt*drain)
+   plan.rest=max(0,plan.rest-dt)
+  }
+  if(small)slack=stress<=0?slack+dt:0
+  else if(stress<.075)slack+=dt
+  else if(stress>.12)slack=max(0,slack-2*dt)
+  if(slack>1.35)lose('Hook slipped',small?'Pull line down in short strips to stay tight.':'Wind in the loose line before the hook slips.')
+ }
+}
+function takeLine(){
+ // Strong fish give ground briefly when turned, then load the rod again.
+ const gain=fightPlan.step*(1+.25*fightPlan.rest+.12*clamp(1-left/length))
+ retrieve(gain*(stress>=low&&stress<=high?1:.2),false)
 }
 function retrieve(metres,manual){
  const gain=min(left,metres)
@@ -1799,14 +1901,14 @@ function retrieve(metres,manual){
  }
  
 }
-const spoolStep={tension:.035,metres:.126,travel:.94,brake:.08}
+const spoolStep={tension:.035,travel:.94,brake:.08}
 let reelPace=0
 function tap(){
  if(paper.open)return
  if(mode==='dock'){aim();return}
  if(mode==='aim'){if(!drawback?.pull)cast();return}
  if(mode==='bite'){setHook(stripSet?1:-1);return}
- if(mode!=='fight'||small||t-lastTap<.074)return
+ if(mode!=='fight'||small||fightPlan.warning||t-lastTap<.074)return
  lastTap=max(t,lastTap+.09)
  if(run||!runs){
   // Grabbing a direct-drive handle during the run stops the slipping clutch.
@@ -1820,13 +1922,13 @@ function tap(){
  // A loose line takes a little less effort to pick up than a loaded one.
  stress+=spoolStep.tension*(stress<low?1.25:1)
  if(stress>=1){lose('Line snapped','Let the needle fall back into green between turns.');return}
- retrieve(spoolStep.metres*(stress>=low&&stress<=high?1:.2),false)
+ takeLine()
 }
 function strip(distance){
  if(!small||mode!=='fight'||t-lastTap<.18)return
- lastTap=t;strips++;grace=0;stress+=.105
+ lastTap=t;strips++;grace=0;stress+=.082
  if(stress>=1){lose('Line snapped','Pause briefly between strips.');return}
- retrieve(.24+.45*clamp(distance/(u*.3)),true)
+ retrieve(fightPlan.step*(.35+.65*clamp(distance/(u*.3))),true)
 }
 // A stroke may reverse or circle. Only motion on the reel takes in line.
 function windStart(e){
@@ -1939,7 +2041,7 @@ function again(){close();aim()}
 function pause(){
  if(mode==='dock'||mode==='landing'||paper.open)return
  release();audio?.suspend()
- modal(waters[log.zone][0],'Paused','<p>Pull left to draw the rod back. The gold marker estimates where a medium flick will land. Hold for green, then flick right and let go. Pull farther or flick faster to reach the far ripple. Tap a ripple for a quick cast.</p><p>Use ↑ for far or ↓ for near, then ← to draw back and → to cast. Follow the arrows on a strike. Let the fish run, then tap or rub the reel.</p>','Resume',resume,'End cast',dock)
+ modal(waters[log.zone][0],'Paused','<p>Pull left to draw the rod back. The gold marker estimates where a medium flick will land. Hold for green, then flick right and let go. Pull farther or flick faster to reach the far ripple. Tap a ripple for a quick cast.</p><p>Use ↑ for far or ↓ for near, then ← to draw back and → to cast. Follow the arrows on a strike. Pull opposite the run. Switch sides when the fish turns. Tap or rub the reel when the fish slows. Lift your finger at the red hand.</p>','Resume',resume,'End cast',dock)
 }
 function resume(){close();soundOn()}
 $('pause').onclick=pause
@@ -1999,43 +2101,8 @@ function update(dt){
   const prior=jump
   jump=min(1,jump+dt/(breach==='leap'?.94:1.13))
   if(prior<.84&&jump>=.84&&breach==='leap'){fx('plop',.48,.89);tipEcho=.76}
-  if(!small&&!runs&&hooked>.42)burst()
-  if(heavy&&runs===1&&!run&&left<length*.39&&spin===target)burst()
-  if(run){
-   runAge+=dt
-   // Pay out the coils in the line hand first. Only then can drag turn the spool.
-   const resistance=clamp(-run*steer),wrong=clamp(run*steer)
-   const pace=(heavy?1.37:1.08)*(.85+.15*cos(runAge*4))*(1-.44*resistance+.15*wrong)
-   brakeTime=max(0,brakeTime-dt)
-   const out=brakeTime>0?0:pace*dt,fromHand=min(out,loose),fromReel=out-fromHand
-   loose-=fromHand;left+=out;maxLoss=max(maxLoss,left-runStart)
-   if(fromReel>0){
-    const degrees=fromReel*360/circumference
-    spin-=degrees;target=spin;dragClick+=degrees
-    if(dragClick>96){dragClick%=96;fx('ratchet',.31,.92+.45*pace)}
-    pressure+=dt*resistance
-   }
-   stress=clamp(stress+(.61+.12*wrong+.08*abs(pose)-stress)*dt*2.9,.1,1)
-   if(!brakeTime&&loose<=0&&(pressure>(heavy?.88:.52)||runAge>(heavy?4.4:3.45))){
-    run=0;stress=.4;grace=1.3;slack=0;tipEcho=1;fx('spray',.33)
-   }
-  }else if(small||runs){
-   if(stress>high||stress<low)controlled=false
-   if(grace>0)grace-=dt
-   else{
-    // Recoveries alternate with shorter, harder surges. Watch the rod and needle.
-    const surge=sin(hooked*2.26+personality*TAU)
-    const drain=small?.123-.051*pose-.036*surge
-     :(heavy?.219:.197)-.034*pose-(heavy?.062:.052)*surge
-    stress=max(0,stress-dt*drain)
-   }
-   // Occasional taps at zero used to reset the loss timer indefinitely.
-   // Give the angler time to recover, then bleed off slack as tension returns.
-   if(small)slack=stress<=0?slack+dt:0
-   else if(stress<.075)slack+=dt
-   else if(stress>.12)slack=max(0,slack-2*dt)
-   if(slack>1.35){lose('Hook slipped',small?'Pull line down in short strips to stay tight.':'Wind in the loose line before the hook slips.');return}
-  }
+  fightStep(dt)
+  if(mode!=='fight')return
   const goal=run?.55+run*.24:.56+.095*sin(t*1.86)+.12*steer
   fishV+=((goal-fishX)*13-fishV*5.5)*dt
   fishX=clamp(fishX+fishV*dt,.16,.84)
@@ -2096,7 +2163,7 @@ function surface(tip,x,y,flick){
   disk(c,i%3?'#fff8ddda':'#c6dae7be',px,py,u*.0065*(1-q)*force)
  }
  if(run&&loose<=0){
-  c.save();c.beginPath();c.arc(x,y,23,-PI/2,-PI/2+TAU*clamp(pressure/(heavy?.88:.52)))
+  c.save();c.beginPath();c.arc(x,y,23,-PI/2,-PI/2+TAU*clamp(pressure/runLeg().effort))
   c.strokeStyle='#caff91';c.lineWidth=3;c.stroke();c.restore()
  }
  if(a&&mode!=='bite')flyMarker(c,x,y-1)
