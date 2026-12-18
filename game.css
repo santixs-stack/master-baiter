@@ -384,3 +384,46 @@ article:has(.preview){background:radial-gradient(ellipse at 50% 33%,#17658c,#082
  #water.duel #rig{gap:6px}
  #water.duel #combo{top:62%}
 }
+/* Instant prints */
+@font-face{font-family:Caveat;src:url(Caveat.ttf) format('truetype');font-weight:400 700;font-display:swap}
+#overlay[data-view=award] article{padding:clamp(14px,2.4dvh,24px) 0 5px;background:linear-gradient(165deg,#17465acc,#06263af5 60%,#03192bee) padding-box,var(--window-art) center/cover padding-box,linear-gradient(160deg,#afdef4b0,#3a6377) border-box;border-width:1px;box-shadow:0 16px 42px #0009}
+#overlay .instant{--tilt:-2deg;margin:0 auto;width:min(85%,49dvh,367px);padding:10px 10px 11px;transform:rotate(var(--tilt));background:linear-gradient(110deg,#f6f2e9,#fffef9 48%,#f2ecdf);color:#10273d;box-shadow:0 2px 0 #bfb9a8,0 8px 20px #0007;border:0;border-radius:2px;grid-column:1;animation:printIn .53s cubic-bezier(.17,.78,.32,1.16) both}
+#overlay .instant.legend{width:min(89%,53dvh,390px);--tilt:1.6deg}
+#overlay .instant img{aspect-ratio:1;max-height:none;object-fit:cover;box-shadow:0 0 0 1px #46372838;animation:develop .93s ease-out both}
+#overlay .legend img{aspect-ratio:1.504}
+#overlay .instant:after{display:none}
+#overlay .instant figcaption{display:flex;flex-wrap:wrap;justify-content:space-evenly;align-items:baseline;column-gap:5px;padding:6px 0 0;font:600 clamp(16px,4.7vw,20px)/1.06 Caveat,"Bradley Hand",cursive;letter-spacing:-.02em}
+#overlay article .instant figcaption h2{font:700 clamp(26px,4.6dvh,34px)/1.12 Caveat,"Bradley Hand",cursive;letter-spacing:-.015em;text-transform:none;transform:none;text-shadow:none;color:#132236;margin:0;width:100%;padding:0;-webkit-text-stroke:0}
+.instant time{white-space:nowrap;color:#33485c}
+#overlay .receipt{padding:clamp(14px,2.3dvh,23px) 6% 6px;min-width:0}
+.receipt .weight{margin:4px 0}
+#overlay .receipt .detail{font-size:.86rem}
+.receipt .encounter{margin-top:8px;font-size:.87rem}
+.receipt .encounter img{max-height:44px;object-fit:contain}
+.roll{margin:8px auto 16px;font-size:1.07rem;gap:14px}
+.roll img{height:51px;aspect-ratio:1;object-fit:cover;border:3px solid ivory;border-bottom-width:8px;transform:rotate(-6deg);box-shadow:0 2px 6px #0007}
+.printNav{display:flex;align-items:center;justify-content:space-between;color:#b9d9e9;font-weight:600}
+.printNav button{color:white;min-width:70px}
+.printNav button:disabled{opacity:.32}
+@keyframes printIn{from{transform:translateY(-18px) rotate(4deg) scale(.93);opacity:.2}}
+@keyframes develop{from{filter:brightness(2) saturate(.22);opacity:.12}to{filter:none;opacity:1}}
+@media(orientation:landscape) and (max-height:650px){
+ #overlay[data-view=award] article{width:min(96%,810px);display:grid;grid-template-columns:48% 52%;align-items:center;padding:12px 8px}
+ #overlay .instant,#overlay .instant.legend{width:min(91%,64dvh);padding:7px}
+ #overlay .instant.legend{width:min(89%,78dvh)}
+ #overlay .instant figcaption{font-size:16px}
+ #overlay article .instant figcaption h2{font-size:23px}
+ #overlay .receipt{grid-column:2;padding:6px 5%}
+ .receipt .encounter{margin-top:4px}
+ #overlay article:has(#close) .receipt{padding-top:23px}
+}
+@media(max-height:620px) and (orientation:portrait){
+ #overlay .instant{width:min(87%,44dvh);padding:7px}
+ #overlay .receipt{padding:11px 5% 3px}
+ .receipt .encounter img{max-height:32px}
+ #overlay .instant figcaption{font-size:16px}
+}
+@media(prefers-reduced-motion:reduce){#overlay .instant,#overlay .instant img{animation:none}}
+
+#overlay .wild img{aspect-ratio:1.18;object-fit:contain;background:linear-gradient(transparent 18%,#07233833 45%,#07233887 95%),var(--water) center 60%/cover;padding:13% 4% 0}
+.roll img{object-fit:contain;background:var(--window-art) center/cover}

@@ -37,3 +37,22 @@ The audio worker renders four original eight-bar scores and six effects. Both mu
 ## Version 8
 
 Watch the gold marks on the distance bar. At a boss warning, stop tapping and follow the swipe arrows. Emberjaw has three single runs, Glacier Fang mixes dives with lateral runs, Thunderbelly has paired swipes and Sunscale finishes with a three-swipe combination. The saved trophy in Catch log shows the angler with that boss and the stars earned on the best scoring win since version 8. Older weight and stage records remain intact.
+
+## Version 8.2
+
+The tension bar awards full progress between 28% and 70%. This is 25% narrower than the original scoring range. The cast timing and snap threshold are unchanged.
+
+The four instrumental themes were generated with Google Lyria in Gemini. Only the current lake's audio loads. The track loops with a short crossfade, dips for swipe cues and softens on pause. The synthesized score remains available if the browser cannot load or decode AAC.
+
+| Lake | Track |
+| --- | --- |
+| Cinder Falls and Five Casts | Red Maple Cast |
+| Frost Lake | Beneath Frozen Arches |
+| Storm Hollow | Tighten the Drag |
+| Sunrise Peak | Strike at the Azure Summit |
+
+## Version 8.3
+
+Every new catch adds an instant print to the Catch Log. The last 30 prints stay on this device, with local catch time, in-game water, weight and points. High-scoring boss trophies are saved separately. Regular fish appear against the water where they were caught. Old trophies without timestamps keep their original records.
+
+Sound effects from [ElevenLabs](https://elevenlabs.io/sound-effects) include the cast, lure, reel, drag, strike, landing, snap and shutter. The original synthesized effects remain as fallbacks. The bundled Caveat font is licensed under the SIL Open Font License in Caveat-OFL.txt.

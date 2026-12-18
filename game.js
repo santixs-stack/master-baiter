@@ -11,9 +11,28 @@ const flyArt=i=>'<svg viewBox="0 0 56 36" style="width:46px;height:32px"><path s
 let save={best:0,caught:0,log:[0,0,0,0,0,0],sound:true}
 try{Object.assign(save,JSON.parse(localStorage.getItem('mb-river-1')))}catch{}
 function persist(){try{localStorage.setItem('mb-river-1',JSON.stringify(save))}catch{}}
-// Two synchronized stems. A stage change replaces the old score without
-// restarting the audio context or accumulating looping sources.
-let studio,requested=-1,playing=-1,stems=[],samples={},lastMix=''
+// Original Google Lyria tracks, one per lake. Decode only the current lake.
+// The worker provides reel and water effects, plus music if AAC is unavailable.
+let studio,requested=-1,playing=-1,stems=[],samples={},lastMix='',songRequest
+// ElevenLabs effects are packed as a single mono file. Source offsets
+// use 32 kHz frames. AudioContext may decode to a different sample rate.
+const cueFrames={"whip":[0,22560],"plop":[22560,20480],"ratchet":[43040,4320],"brake":[47360,41600],"dive":[88960,42080],"spray":[131040,41536],"snap":[172576,11712],"camera":[184288,48960]}
+let tackleReady=false
+async function loadTackle(){
+ try{
+  const response=await fetch('tackle.wav?v=8.3')
+  if(!response.ok)throw Error('No tackle audio')
+  const bank=await ac.decodeAudioData(await response.arrayBuffer())
+  const data=bank.getChannelData(0),scale=bank.sampleRate/32000
+  const clips={}
+  for(const [id,[start,length]] of Object.entries(cueFrames)){
+   const part=data.subarray(Math.round(start*scale),Math.round((start+length)*scale))
+   const clip=ac.createBuffer(1,part.length,bank.sampleRate)
+   clip.getChannelData(0).set(part);clips[id]=clip
+  }
+  Object.assign(samples,clips);tackleReady=true
+ }catch{/* The worker supplies effects offline. */}
+}
 function cue(id,rate=1,gain=.64,pan=0){
  if(!ac||!save.sound||!samples[id])return false
  const source=ac.createBufferSource(),level=ac.createGain()
@@ -26,17 +45,55 @@ function cue(id,rate=1,gain=.64,pan=0){
 }
 function mix(){
  if(!ac||!stems.length)return
- const fight=phase==='fight',key=[phase,paused,!!run,save.sound,fish?.id>=6,playing===stage].join('/')
+ const fight=phase==='fight',warning=!!run||!!telegraph||staging>0
+ const key=[phase,paused,warning,save.sound,fish?.id>=6,playing===stage].join('/')
  if(key===lastMix)return
  lastMix=key
  const quiet=!save.sound||phase==='menu'||playing!==stage
- const gains=quiet?[0,0]:paused?[.19,0]:fight?[.52,run?.38:fish.id>=6?.71:.54]:[.65,.0]
- stems.forEach(({amp},i)=>amp.gain.setTargetAtTime(gains[i],ac.currentTime,.11))
+ const gains=stems.length===1
+  ?[quiet?0:paused?.08:warning?.18:fight?(fish.id>=6?.41:.34):.27]
+  :quiet?[0,0]:paused?[.19,0]:fight?[.52,warning?.38:fish.id>=6?.71:.54]:[.65,0]
+ stems.forEach(({amp},i)=>amp.gain.setTargetAtTime(gains[i],ac.currentTime,warning?.035:.12))
 }
-function score(){
- if(!ac||!save.sound||!window.Worker||requested===stage)return
- try{
-  if(!studio){
+function playScore(zone,buffers,start=0,loopStart=0,end=0){
+ if(zone!==requested)return
+ const t=ac.currentTime+.025
+ stems.forEach(({src,amp})=>{amp.gain.setTargetAtTime(0,t,.05);src.stop(t+.3)})
+ stems=buffers.map(buffer=>{
+  const src=ac.createBufferSource(),amp=ac.createGain()
+  src.buffer=buffer;src.loop=true;src.loopStart=loopStart;src.loopEnd=end||buffer.duration
+  src.connect(amp).connect(bus);amp.gain.value=0;src.start(t,start);return {src,amp}
+ })
+ playing=zone;lastMix='';mix()
+}
+function loopSong(zone,buffer){
+ const hz=buffer.sampleRate,mono=buffer.getChannelData(0)
+ let start=0,end=mono.length
+ while(start<end&&Math.abs(mono[start])<.008)start++
+ while(end>start&&Math.abs(mono[end-1])<.008)end--
+ if(end-start<4*hz)throw Error('Missing music')
+ start=Math.max(0,start-Math.round(.01*hz))
+ // Crossfade the last phrase into the opening. The first play preserves
+ // the full attack. Subsequent loops skip the already mixed first phrase.
+ const n=Math.floor(.65*hz)
+ for(let c=0;c<buffer.numberOfChannels;c++){
+  const channel=buffer.getChannelData(c)
+  for(let i=0;i<n;i++){
+   const angle=i/(n-1)*Math.PI/2
+   channel[end-n+i]=channel[end-n+i]*Math.cos(angle)+channel[start+i]*Math.sin(angle)
+  }
+ }
+ playScore(zone,[buffer],start/hz,(start+n)/hz,end/hz)
+}
+async function score(){
+ if(!ac||!save.sound||requested===stage)return
+ const zone=stage
+ requested=zone
+ songRequest?.abort();songRequest=null
+ if(playing===zone){mix();return}
+ const controller=songRequest=new AbortController()
+ if(!studio&&window.Worker){
+  try{
    studio=new Worker('score.js?v=7')
    studio.onmessage=({data:{name,tracks,zone,rate}})=>{
     function clip(data){
@@ -44,21 +101,21 @@ function score(){
      data.forEach((v,i)=>a.getChannelData(i).set(v))
      return a
     }
-    if(name!=='score'){samples[name]=clip(tracks);return}
-    if(zone!==requested)return
-    const t=ac.currentTime+.025
-    stems.forEach(({src,amp})=>{amp.gain.setTargetAtTime(0,t,.04);src.stop(t+.2)})
-    stems=[0,2].map(i=>{
-     const src=ac.createBufferSource(),amp=ac.createGain()
-     src.buffer=clip(tracks.slice(i,i+2));src.loop=true;src.connect(amp).connect(bus)
-     amp.gain.value=0;src.start(t);return {src,amp}
-    })
-    playing=zone;lastMix='';mix()
+    if(name!=='score'){if(!tackleReady)samples[name]=clip(tracks);return}
+    if(zone===requested&&playing!==zone)playScore(zone,[clip(tracks.slice(0,2)),clip(tracks.slice(2))])
    }
    studio.postMessage('effects')
-  }
-  requested=stage;studio.postMessage(stage)
- }catch{}
+  }catch{studio=null}
+ }
+ const deadline=setTimeout(()=>controller.abort(),12000)
+ try{
+  const response=await fetch('lake'+zone+'.m4a?v=8.2',{signal:controller.signal})
+  if(!response.ok)throw Error('Missing track')
+  const buffer=await ac.decodeAudioData(await response.arrayBuffer())
+  if(controller===songRequest)loopSong(zone,buffer)
+ }catch{
+  if(controller===songRequest){songRequest=null;studio?.postMessage(zone)}
+ }finally{clearTimeout(deadline)}
 }
 
 let ac,bus,noise
@@ -68,6 +125,7 @@ function audio(){
  if(!ac){
  ac=new(window.AudioContext||window.webkitAudioContext)()
  bus=ac.createGain()
+ loadTackle()
  const limiter=ac.createDynamicsCompressor()
  limiter.threshold.value=-12;limiter.ratio.value=5;limiter.attack.value=.005;limiter.release.value=.16
  bus.connect(limiter).connect(ac.destination);bus.gain.value=.63
@@ -228,6 +286,33 @@ function newTarget(s){
  }
  ctx.restore()
 }
+
+// Store the wall-clock time where the catch happened, even after travel.
+if(!Array.isArray(save.prints))save.prints=[]
+function takePrint(gain){
+ const now=new Date()
+ const entry={id:fish.id,kg:fish.kg,gain,zone:chase?stage:-1,when:now.getTime()-now.getTimezoneOffset()*60000}
+ save.prints.unshift(entry)
+ save.prints.length=Math.min(save.prints.length,30)
+ cue('camera',1,.92)
+}
+function printView(entry){
+ const {id,zone,when}=entry, name=species[id][0],boss=id>=6
+ const place=zone<0?'Mountain River':bossZones[zone]
+ const date=new Date(when)
+ const stamp=Number.isFinite(when)?date.toLocaleDateString('en-US',{timeZone:'UTC',month:'short',day:'numeric',year:'numeric'})+' · '+date.toLocaleTimeString('en-US',{timeZone:'UTC',hour:'numeric',minute:'2-digit'}):''
+ const img=boss?'prize'+(id-6)+'.webp':'f'+id+'.webp'
+ const scenery=zone<0?'river.webp':'lake'+zone+'.webp'
+ return '<figure class="photocard instant '+(boss?'legend':'wild')+'" style="--water:url('+scenery+')"><img src="'+img+'" alt="'+name+' catch at '+place+'"><figcaption><h2>'+name+'</h2><span>'+place+'</span>'+(stamp?'<time>'+stamp+'</time>':'')+'</figcaption></figure>'
+}
+function receipt(entry,heading,extra,buttons){
+ return printView(entry)+'<div class="receipt"><div class="tagline">'+heading+'</div><div class="weight">'+entry.kg.toFixed(2)+' kg <span>·</span> +'+entry.gain.toLocaleString()+' pts</div>'+extra+buttons+'</div>'
+}
+function viewPrint(n){
+ const list=save.prints
+ const nav='<div class="printNav"><button id="newer" '+(n===0?'disabled':'')+'>‹ Newer</button><span>'+(n+1)+' / '+list.length+'</span><button id="older" '+(n===list.length-1?'disabled':'')+'>Older ›</button></div>'
+ show(receipt(list[n],'Catch album',nav,button('albumBack','Catch log')),{newer:()=>viewPrint(n-1),older:()=>viewPrint(n+1),albumBack:()=>journal()},()=>journal())
+}
 function chaseResult(won,titleText,tip){
  phase='result'
  if(!won){
@@ -237,7 +322,7 @@ function chaseResult(won,titleText,tip){
  return
  }
  const gain=Math.round(fish.kg*100)+quality*75+bonus+(fish.id>=6?500:0)
- points+=gain;landed++;save.caught++
+ points+=gain;landed++;save.caught++;takePrint(gain)
  const first=!save.log[fish.id],record=fish.kg>save.log[fish.id]
  save.log[fish.id]=Math.max(save.log[fish.id],fish.kg);save.rush=Math.max(save.rush,points)
  const newBest=points>save.records[stage]&&save.records[stage]>0
@@ -247,16 +332,17 @@ function chaseResult(won,titleText,tip){
   save.zone=Math.max(save.zone,Math.min(3,stage+1))
   loadLake(stage+1)
  }
- persist();jingle([330,440,554,659,880,1109]);fizz(2800,.35)
+ persist();jingle([554,659,880])
  if(landed===3){chaseFinish(true,newBest);return}
- show('<div class="kicker">'+(first?'Added to catch log':record?'Personal best':'Catch '+landed+' / 2')+'</div><h2>'+fish.name+'</h2><img class="preview" src="f'+fish.id+'.webp" alt=""><h3>'+fish.kg.toFixed(2)+' kg &nbsp; <b>+'+gain+' pts</b></h3><p class="detail">Best chain ×'+bestChain+' · '+turns+(turns===1?' pull':' pulls')+'</p><div class="encounter"><img src="f'+(stage+6)+'.webp" alt=""><strong>'+(landed===1?'One more catch to lure '+bossNames[stage]+'!':bossNames[stage]+' surfaced!')+'</strong></div>'+button('next',landed===2?'Face the boss':'Keep fishing'),{next:nextCast})
+ const extra='<div class="detail">Best chain ×'+bestChain+' · '+turns+(turns===1?' pull':' pulls')+'</div><div class="encounter"><img src="f'+(stage+6)+'.webp" alt=""><strong>'+(landed===1?'One more catch to lure '+bossNames[stage]+'!':bossNames[stage]+' surfaced!')+'</strong></div>'
+ show(receipt(save.prints[0],first?'Added to catch log':record?'Personal best':'Catch '+landed+' / 2',extra,button('next',landed===2?'Face the boss':'Keep fishing')),{next:nextCast})
 }
 function awardView(i,kg,total,stars,record=false,archive=false){
  const completed=[true,stars[1],stars[2]]
  const starNames=['Boss caught','Full lives','Clean pulls']
  const name=bossNames[i],header=archive?'Trophy album':i===3?'River champion!':record?'New stage best!':'Boss caught!'
- return '<div class="photocard"><img src="prize'+i+'.webp" alt="The angler holding '+name+' at '+bossZones[i]+'"><div class="caption">'+bossZones[i]+'</div></div>'+
- '<div class="receipt"><div class="tagline">'+header+'</div><h2>'+name+'</h2>'+
+ return printView({id:i+6,zone:i,when:archive?save.photos[i]?.when:save.prints[0]?.when})+
+ '<div class="receipt"><div class="tagline">'+header+'</div>'+
  '<div class="weight">'+kg.toFixed(2)+' kg <span>·</span> '+total.toLocaleString()+' pts</div>'+
  '<div class="badges">'+starNames.map((n,j)=>'<div class="'+(completed[j]?'earned':'')+'"><i>★</i>'+n+'</div>').join('')+'</div>'+
  '<div class="detail">'+(archive?'Best scoring catch':('Stage best <b>'+save.records[i].toLocaleString()+'</b> · '+turns+' pulls'))+'</div>'+
@@ -271,7 +357,7 @@ function chaseFinish(won,record=false){
  if(won){
   const stars=[true,lives===3,misses===0]
   const a=save.photos[stage]
-  if(!a||points>=a.points)save.photos[stage]={kg:fish.kg,points,stars}
+  if(!a||points>=a.points)save.photos[stage]={kg:fish.kg,points,stars,when:save.prints[0].when}
   persist()
   show(awardView(stage,fish.kg,points,stars,record),{again:()=>chaseStart((stage+1)%4),home:title})
   if(save.sound)stars.forEach((on,i)=>{if(on)note(660*2**(i/3),660*2**(i/3),.51,.53+i*.115,.14,'triangle')})
@@ -307,12 +393,15 @@ function info(back=close){
 function journal(back=close){
  const trophies=save.photos.map((a,i)=>a?'<button class="photoButton" id="photo'+i+'" aria-label="View '+bossNames[i]+' trophy"><img alt="" src="prize'+i+'.webp"><span>'+bossNames[i]+'</span></button>':'').join('')
  const album=Object.fromEntries(save.photos.flatMap((a,i)=>a?[['photo'+i,()=>openAlbum(i)]]:[]))
- show('<h2>Catch log</h2><p><b>'+save.log.filter(Boolean).length+' / 10</b> collected &nbsp; · &nbsp; <b>'+save.caught+'</b> landed</p>'+(trophies?'<div class="album">'+trophies+'</div>':'')+'<div class="list catchlist">'+species.map(([s],i)=>'<div class="entry '+(save.log[i]?'known':'missing')+'"><img class="'+(!save.log[i]?'unknown':'')+'" src="f'+i+'.webp" alt=""><div><strong>'+s+'</strong><div class="detail">'+(save.log[i]?'Best '+save.log[i].toFixed(2)+' kg':i>5?bossZones[i-6]:i===5?'Five casts mode':i===0||i===3?'Try the popper.':'Try the caddis.')+'</div></div></div>').join('')+'</div><p>'+icon('trophy')+' Best round &nbsp;<b>'+save.best.toLocaleString()+' pts</b><br>Best chase &nbsp;<b>'+save.rush.toLocaleString()+' pts</b></p>'+button('map','River bosses'),{...album,map:()=>pickChase(true)},back)
+ const roll=save.prints.length?'<button class="roll" id="roll"><img src="'+(save.prints[0].id>=6?'prize'+(save.prints[0].id-6)+'.webp':'f'+save.prints[0].id+'.webp')+'" alt="">Catch album · '+save.prints.length+' ›</button>':''
+ if(roll)album.roll=()=>viewPrint(0)
+ show('<h2>Catch log</h2><p><b>'+save.log.filter(Boolean).length+' / 10</b> collected &nbsp; · &nbsp; <b>'+save.caught+'</b> landed</p>'+roll+(trophies?'<div class="album">'+trophies+'</div>':'')+'<div class="list catchlist">'+species.map(([s],i)=>'<div class="entry '+(save.log[i]?'known':'missing')+'"><img class="'+(!save.log[i]?'unknown':'')+'" src="f'+i+'.webp" alt=""><div><strong>'+s+'</strong><div class="detail">'+(save.log[i]?'Best '+save.log[i].toFixed(2)+' kg':i>5?bossZones[i-6]:i===5?'Five casts mode':i===0||i===3?'Try the popper.':'Try the caddis.')+'</div></div></div>').join('')+'</div><p>'+icon('trophy')+' Best round &nbsp;<b>'+save.best.toLocaleString()+' pts</b><br>Best chase &nbsp;<b>'+save.rush.toLocaleString()+' pts</b></p>'+button('map','River bosses'),{...album,map:()=>pickChase(true)},back)
 }
+const songTitles=['Red Maple Cast','Beneath Frozen Arches','Tighten the Drag','Strike at the Azure Summit']
 function pause(){
  if(phase==='menu'||paused)return
  if(phase==='power')setPhase('aim','Hold to cast','hook','Hold Cast, then release in gold.')
- show('<h2>Paused</h2><p>'+(chase?bossZones[stage]:'Cast '+cast+' of 5')+' &nbsp; · &nbsp; '+points+' pts</p>'+button('resume','Resume')+'<button class="plain sound"></button><button class="plain" id="guide">How to play</button><button class="plain" id="exit">End round</button>',{resume:close,guide:()=>info(()=>{close();pause()}),exit:()=>chase?title():finish(true)},close)
+ show('<h2>Paused</h2><p>'+(chase?bossZones[stage]:'Cast '+cast+' of 5')+' &nbsp; · &nbsp; '+points+' pts</p>'+(playing===stage&&stems.length===1?'<div class="detail">♫ '+songTitles[stage]+'</div>':'')+button('resume','Resume')+'<button class="plain sound"></button><button class="plain" id="guide">How to play</button><button class="plain" id="exit">End round</button>',{resume:close,guide:()=>info(()=>{close();pause()}),exit:()=>chase?title():finish(true)},close)
  soundUI()
 }
 function pickFly(){
@@ -391,6 +480,8 @@ function clearDuel(){
  act.style.removeProperty('--turn')
 }
 function beginFight(){
+ const shot=new Image()
+ shot.src=fish.id<6?'f'+fish.id+'.webp':'prize'+(fish.id-6)+'.webp'
  chaseX=W>H&&H<=550?.335:.5;chaseY=.42;velocity=0
  deepZoom=1.28;turnPhase=chase&&choiceLock?.heading<0?PI:0
  dir=turnPhase?-1:1;lineAnchor=chase?clamp(choiceLock.x/W,.15,.85):.38
@@ -495,7 +586,7 @@ function handlePull(ok){
 function tapReel(){
  if(run||telegraph||staging>0||paused||phase!=='fight'||elapsed-lastClick<.072)return
  if(stress>=.94&&chase&&landed===0){stress=.82;flash('Slow down!',.36);return}
- if(stress>=.94){result(false,'Line snapped!','Slow your taps when the tension marker gets close to red.');return}
+ if(stress>=.94){cue('snap');result(false,'Line snapped!','Slow your taps when the tension marker gets close to red.');return}
  const cadence=elapsed-lastClick
  lastClick=elapsed;turn+=104;act.style.setProperty('--turn',turn+'deg')
  const inGreen=stress>=greenLow&&stress<=greenHigh
@@ -505,9 +596,9 @@ function tapReel(){
  impact=1
  if(!cue('ratchet',.88+stress*.35+rand(-.04,.04),.92))note(350+stress*600,136,.055,0,.13,'triangle')
  if(streak>0&&streak%5===0){bonus+=25;note(980,1450,.16);flash(streak+' chain! <b>+25</b>',.53)}
- if(stress>greenHigh){label('Easy! Let the tension drop.');water.classList.add('tight');act.firstElementChild.innerHTML='Ease off';navigator.vibrate?.(12);note(150,65,.12)}
+ if(stress>greenHigh){label('Easy! Let the tension drop.');water.classList.add('tight');act.firstElementChild.innerHTML='Ease off';navigator.vibrate?.(12);note(150,65,.12,0,.095)}
  if(levels.length&&dist>=levels[0]){if(fish.id>=6)warnBoss();else unitPull()}
- else if(dist>=1){dist=1;fightUI();phase='land';elapsed=0;water.classList.remove('tight');act.disabled=true;act.firstElementChild.innerHTML='Landed!';flash('Fish landed!',.65);label('In the net!');fizz(2900,.51);navigator.vibrate?.([27,25,45])}
+ else if(dist>=1){dist=1;fightUI();phase='land';elapsed=0;water.classList.remove('tight');act.disabled=true;act.firstElementChild.innerHTML='Landed!';flash('Fish landed!',.65);label('In the net!');navigator.vibrate?.([27,25,45])}
 }
 function beginPointer(e){
  if(paused||e.button!==0||!e.isPrimary||e.target.closest('#pauseBtn'))return
@@ -562,7 +653,7 @@ function fightStep(dt){
  }
  if(phase!=='fight')return
  if(elapsed>.82)water.classList.remove('hooked')
- if(playing!==stage&&beat<=elapsed)playBeat()
+ if(playing!==stage&&beat<=elapsed&&!songRequest)playBeat()
  recoilX*=Math.exp(-dt*5);recoilY*=Math.exp(-dt*5)
  if(telegraph){
   telegraph.time+=dt
@@ -607,7 +698,7 @@ function update(dt){
  if(chase&&phase==='cast'&&elapsed>1.03){beginFight();return}
  if(phase==='power')powerUI()
  if(!chase&&phase==='cast'&&elapsed>=1.08){setPhase('drift','Waiting…','','Watch the fly. Wait for the strike.',true);splash(11);cue('plop')||fizz(1400,.42);note(490,150,.2)}
- if(phase==='drift'&&elapsed>drift){setPhase('strike','Hook!','hook','STRIKE!');splash(32);fizz(3500,.5);jingle([740,1109,1480]);navigator.vibrate?.([50,45,55])}
+ if(phase==='drift'&&elapsed>drift){setPhase('strike','Hook!','hook','STRIKE!');splash(32);cue('plop',.78,.85)||fizz(3500,.5);jingle([740,1109,1480]);navigator.vibrate?.([50,45,55])}
  if(phase==='strike'&&elapsed>delay){result(false,'Missed bite','Tap Hook as soon as STRIKE appears.')}
  if(phase==='fight'||phase==='land')fightStep(dt)
 }
@@ -618,15 +709,16 @@ function result(won,titleText,tip){
  let body=''
  if(won){
  const gain=Math.round(fish.kg*100)+quality*75+(fish.quick?100:0)+(fish.id===5?300:0)+bonus
- points+=gain;landed++;save.caught++
+ points+=gain;landed++;save.caught++;takePrint(gain)
  let record=fish.kg>save.log[fish.id],first=!save.log[fish.id]
  if(record)save.log[fish.id]=fish.kg
  if(!biggest||biggest.kg<fish.kg)biggest=fish
  save.best=Math.max(points,save.best);persist();$('#score').textContent=points.toLocaleString()
- jingle([392,494,587,784,988,1175]);fizz(1700,.48)
- body='<div class="kicker">'+(first?'New in your catch log':record?'New personal best':'Catch & release')+'</div><h2>'+fish.name+'</h2><img class="preview" src="f'+fish.id+'.webp" alt="'+fish.name+'"><h3>'+fish.kg.toFixed(2)+' kg</h3><div class="prize">+'+gain+' pts</div><div class="detail">'+[bonus?'Pulls & chains +'+bonus:'',quality===2?'Perfect cast +150':quality?'Good cast +75':'',fish.quick?'Fast hook +100':'',fish.id===5?'Golden bass +300':''].filter(Boolean).join(' · ')+'</div>'
+ jingle([587,784,988])
+ const details=[bonus?'Pulls & chains +'+bonus:'',quality===2?'Perfect cast +150':quality?'Good cast +75':'',fish.quick?'Fast hook +100':'',fish.id===5?'Golden bass +300':''].filter(Boolean).join(' · ')
+ body=receipt(save.prints[0],first?'New in your catch log':record?'New personal best':'Catch & release','<div class="detail">'+details+'</div>',button('next',cast===5?'See results':'Next cast'))
  }else{note(360,110,.45);body='<div class="kicker">Cast '+cast+' / 5</div><h2>'+titleText+'</h2><p>'+tip+'</p>'}
- show(body+button('next',cast===5?'See results':'Next cast'),{next:()=>cast===5?finish():nextCast()})
+ show(won?body:body+button('next',cast===5?'See results':'Next cast'),{next:()=>cast===5?finish():nextCast()})
 }
 function finish(early=false){
  clearDuel()
