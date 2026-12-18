@@ -1,7 +1,7 @@
 'use strict'
-const prefix='master-baiter-dawn-',version=prefix+'04'
+const prefix='master-baiter-dawn-',version=prefix+'05'
 const url=name=>new URL(name,self.registration.scope).href
-const files=['./','play.html','fly.html','index.html','manifest.webmanifest','style.css','game.js','lake.js','boat.js','icon.png','../Caveat.ttf','../tackle.wav',
+const files=['./','play.html','fly.html','net.html','trip.html','album.js','../score.js','../cast0.jpg','../cast3.jpg','../cast5.jpg','motion.js','index.html','manifest.webmanifest','style.css','game.js','lake.js','boat.js','icon.png','../Caveat.ttf','../tackle.wav',
  ...Array.from({length:10},(_,i)=>'../f'+i+'.webp'),
  ...Array.from({length:4},(_,i)=>'../lake'+i+'.m4a')].map(url)
 self.addEventListener('install',ev=>ev.waitUntil(caches.open(version).then(c=>c.addAll(files.map(path=>new Request(path,{cache:'reload'}))))))

@@ -3,10 +3,10 @@ const TAU=Math.PI*2,{sin,cos,abs,min,max,sqrt,PI}=Math
 const clamp=(n,a=0,b=1)=>min(b,max(a,n)),lerp=(a,b,p)=>a+(b-a)*p
 function randomFor(n){return ()=>((n=Math.imul(1664525,n)+1013904223>>>0)/4294967296)}
 const waters=[
- ['Cinder Falls','#344965','#dc9290','#ffdc99','#ffe29c','#a17180','#544461','#292f45','#22273a','#c05f34','#983e26'],
- ['Frost Lake','#233f69','#91badd','#fff3da','#ffeeca','#91a8be','#536c8c','#243c59','#183144','#a7c7ca','#336481'],
- ['Storm Hollow','#1c2345','#9c81a4','#ffb699','#f2a590','#75628a','#484665','#2c2949','#171d33','#574466','#313956'],
- ['Sunrise Peak','#325766','#87b5a8','#ffedb3','#ffc661','#9aa98e','#48747a','#224851','#142f39','#d98a39','#407469']
+ ['Lake Fork, TX','#405273','#e49c85','#ffdc99','#ffe7ab','#967977','#637276','#364a48','#1e3439','#9f993e','#444f38'],
+ ['Amistad Reservoir, TX','#235381','#7fc3de','#fff2cc','#ffdf9e','#b49687','#58878a','#386573','#183c4c','#c48250','#994e39'],
+ ['Lake Okeechobee, FL','#483c6d','#eb8d86','#ffc688','#ffd783','#a58070','#816775','#4e5159','#272d44','#988044','#5c5835'],
+ ['Lake Ida, FL','#1b597d','#69c6d5','#ffe6b0','#ffdd8c','#9ba990','#538c82','#265551','#102f42','#82aa58','#42704c']
 ]
 function poly(ctx,color,...a){
  ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(a[0],a[1]);for(let i=2;i<a.length;i+=2)ctx.lineTo(a[i],a[i+1]);ctx.closePath();ctx.fill()
@@ -39,54 +39,79 @@ function buildLake(w,h,d,zone){
   poly(c,i%3?'#fff2c537':haze+'30',x-a,y,x-a*.3,y-a*.038,x+a*.28,y-a*.031,x+a,y+a*.021,x+a*.18,y+a*.022)
  }
  disk(c,'#fff8cd',sx,sy,u*.057)
- // Compressed mountain faces and exposed ridgelines, with an open pass under the sun.
- for(let j=0;j<4;j++){
-  let top=[],dx=max(1,w/256,u*[.19,.124,.105,.068][j])
-  const col=[haze,mid,bank,pine][j],y0=horizon+u*(j-3)*.004
-  for(let x=-dx;x<w+dx*1.5;x+=dx){
-   let t=abs(x-sx)/u
-   let b=(.6+R()*.65)*min(.5,t)*[.37,.30,.22,.1][j]+[.065,.039,.024,.006][j]
-   if(j>=2)b*=clamp((t-.09)/.24,.09,1)
-   top.push([x,y0-u*b])
-  }
-  for(let i=1;i<top.length;i++){
-   let [x,y]=top[i-1],[xx,yy]=top[i],k=x+(xx-x)*R()
-   poly(c,col,x,y,xx,yy,xx,y0,x,y0)
-   poly(c,(yy<y)===(x<sx)?'#201d4029':'#ffcb9e25',x,y,xx,yy,k,y0,x,y0)
-   poly(c,'#ffdfba13',xx,yy,k,y0,xx,y0)
-   if((j===0&&y<yy&&y<y0-u*.125)||zone===1&&j===1&&y<yy)poly(c,'#fff3de90',x,y,x+dx*.42,lerp(y,yy,.42),x+dx*.12,y+u*.032,x+dx*.045,y+u*.016,x-dx*.22,lerp(y,top[max(i-2,0)][1],.22))
+ // Profile the shoreline in layers. Keep a channel open under the sun.
+ function canopy(x,y,r,col){
+  const k=.8+R()*.6
+  poly(c,col,x-r*k,y,x-r*k*.7,y-r*.68,x-r*.15,y-r,x+r*.82,y-r*.7,x+r*k,y,x,y+r*.3)
+  poly(c,'#ffdb8528',x-r*.15,y-r,x+r*.82,y-r*.7,x+r*.26,y-r*.36,x-r*.7,y-r*.68)
+ }
+ function palm(x,y,a){
+  const lean=(R()-.5)*a*.49
+  poly(c,pine,x-a*.033,y,x+lean-a*.015,y-a,x+lean+a*.015,y-a,x+a*.033,y)
+  x+=lean;y-=a
+  for(let j=-5;j<=5;j++){
+   let b=a*j*.096,d=a*(.11-.016*j*j+.16*R())
+   poly(c,j%2?shadow:pine,x,y,x+b*.4,y-d*.5-a*.136,x+b*.85,y-d*.85-a*.081,x+b,y-d+a*.099,x+b*.58,y-d*.6-a*.052)
   }
  }
- function fir(x,y,r,col){
-  c.fillStyle=col;c.fillRect(x-r*.018,y-r*.62,r*.04,r*.7)
-  for(let i=0;i<3;i++){
-   let a=r*(.097+.037*i),b=y-r*(1-.215*i)
-   poly(c,col,x,b,x+a,b+r*.426,x-a,b+r*.395)
-   poly(c,'#ffd89c25',x,b,x+(x<sx?a:-a),b+r*.413,x,b+r*.39)
-  }
- }
- for(let side of [1,-1]){
-  const len=(side===1?.43:.249)*w
-  for(let n=0;n<2;n++){
-   let y=horizon+u*(.006+n*.044)
-   let l=len*(1-n*.35)
-   for(let i=0;i<l+2;i+=max(1,w/768,u*.006)){
-    let t=1-i/l,x=side===1?i:w-i
-    const bottom=y+u*t*.026,high=horizon-u*(.006+t*(.066+.015*n))
-    c.fillStyle=n?pine:bank;c.fillRect(x,high,u*.007+2,bottom-high)
-    let size=u*(.009+R()**2*t*(.113+.157*n))
-    if(n&&R()<.52){
-     const a=size*.5,cy=high-a*.25
-     poly(c,R()<.48?leaf:shadow,x-a,cy,x-a*.27,cy-a*1.15,x+a*.59,cy-a*.64,x+a,cy,x,cy+a)
-     poly(c,'#ffbe6f43',x-a,cy,x-a*.27,cy-a*1.15,x+a*.59,cy-a*.64)
-    }else fir(x,high+size*.1,size,n?pine:bank)
-    if(R()<.37){
-     let a=u*(.002+t*.019*R())
-     poly(c,'#523e4c',x-a,bottom,x-a*.67,bottom-a*.83,x+.1*a,bottom-a,x+a,bottom)
-     poly(c,'#edab795c',x-a*.67,bottom-a*.83,x+.1*a,bottom-a,x+a,bottom)
+ for(let row=0;row<3;row++){
+  const col=[haze,bank,pine][row]
+  const step=max(1,w/360,u*.014)
+  for(let x=-step;x<w+step;x+=step){
+   const t=abs(x/w-.56),reach=clamp((t-row*.09)*3)
+   const r=u*(.016+R()*.017)*(.4+reach),y=horizon-u*(.007+.019*reach+.008*(2-row))
+   c.fillStyle=col;c.fillRect(x,y,step+1,horizon-y+1)
+   if(zone===1){
+    const cliff=clamp((abs(x/w-.61)-.072*row)*4.1,0,1)
+    const height=u*(.035+(2-row)*.035+cliff*.048+.024*sin(18*x/w+row)*cliff)*(.32+.68*cliff)*(x/w<.61?1.05:.71)
+    const cap=y-height+u*R()*.007
+    c.fillStyle=[haze,'#cc905e','#a96145'][row];c.fillRect(x,cap,step+1,height+u*.012)
+    for(let i=0;i<4;i++){
+     c.fillStyle=i===0?'#ffe2a580':'#6c443557'
+     c.fillRect(x,cap+i*height*.23,step+1,height*.065)
     }
+    poly(c,R()>.4?'#f0c08355':'#451c3a46',x,cap,x+step*.8,cap,x+step*1.3,y,x,y)
+    if(R()<.72)canopy(x,cap,r*.21,shadow)
+   }else if(zone===2){
+    if(R()<.14)canopy(x,y,r*.43,col)
+   }else canopy(x,y,r*(zone===0?1.32:.97),col)
+  }
+ }
+ for(const side of [1,-1]){
+  const len=(side===1?.43:.249)*w
+  for(let i=0;i<len;i+=max(1,w/510,u*.005)){
+   const a=1-i/len,x=side===1?i:w-i,y=horizon+u*(side===1?.088:.094)*a**.8
+   const size=u*(.01+R()*.12*a)
+   c.fillStyle=zone===1?shadow:pine;c.fillRect(x,horizon-1,max(w/510,u*.005)+2,y-horizon+3)
+   if(zone===1){
+    poly(c,R()>.55?'#c19267':'#965237',x-size*.42,y,x-size*.35,y-size*.38,x,y-size*.48,x+size*.34,y)
+    poly(c,'#f0d19399',x-size*.35,y-size*.38,x,y-size*.48,x+size*.14,y-size*.27)
+    if(R()<.13)canopy(x,y-size*.38,size*.3,'#5c593f')
+   }else if(zone===2){
+    for(let j=-2;j<=2;j++){
+     const v=size*R()
+     poly(c,j%2?shadow:leaf,x-2,y,x+j*v*.22,y-v,x+1,y)
+    }
+   }else if(zone===3){
+    canopy(x,y-size*.12,size*.4,R()>.5?shadow:leaf)
+    if(i>len*.2&&R()<.04)palm(x,y-u*.012,size+u*.075)
+   }else{
+    if(R()<.25){
+     c.fillStyle=pine;c.fillRect(x,y-size,2,size)
+     canopy(x,y-size,size*.63,R()<.5?bank:shadow)
+    }
+    canopy(x,y-size*.07,size*.36,R()<.6?shadow:leaf)
    }
   }
+ }
+ if(zone===0){
+  // Low boathouse, jetty and flooded timber at Lake Fork.
+  const x=w*.18,y=horizon+.026*u,r=u*.095
+  c.fillStyle='#472e34'
+  for(let j=0;j<7;j++)c.fillRect(x+r*(j*.26-.37),y-r*(j<4?.42:.02),r*.047,r*(j<4?.56:.19))
+  c.fillRect(x-r*.48,y-r*.07,r*1.86,r*.09)
+  poly(c,'#813e2b',x-r*.6,y-r*.39,x-r*.24,y-r*.65,x+r*.34,y-r*.65,x+r*.61,y-r*.39)
+  poly(c,'#402b33',x-r*.6,y-r*.39,x-r*.24,y-r*.65,x+r*.06,y-r*.39)
  }
  // Only the sky and distant ridge layer reflect into the main water plane.
  light(.27,'59')
@@ -95,7 +120,7 @@ function buildLake(w,h,d,zone){
  const rc=reflection.getContext('2d')
  rc.translate(0,2*horizon*d);rc.scale(1,-1);rc.drawImage(bg,0,0)
  const tint=c.createLinearGradient(0,horizon,0,h)
- tint.addColorStop(0,rose);tint.addColorStop(.45,mid);tint.addColorStop(1,pine)
+ tint.addColorStop(0,mid);tint.addColorStop(.45,mid);tint.addColorStop(1,pine)
  c.fillStyle=tint;c.fillRect(0,horizon,w,h)
  c.save();c.beginPath();c.moveTo(0,horizon+.077*u);c.lineTo(w*.28,horizon+.05*u);c.lineTo(w*.43,horizon+2);c.lineTo(w*.751,horizon+2);c.lineTo(w*.838,horizon+.05*u);c.lineTo(w,horizon+.077*u);c.lineTo(w,0);c.lineTo(0,0);c.clip()
  c.translate(0,horizon*2);c.scale(1,-1);c.drawImage(reflection,0,0,w,h);c.restore()
@@ -133,9 +158,19 @@ function buildLake(w,h,d,zone){
    let a=u*(.006+i*.001),v=sin(t*3+i)*a*.4
    poly(ctx,'#403452be',x-a,y-v,x,y+1,x+a,y-v,x,y-v*.32)
   }
-  if(zone===1||zone===2){
-   ctx.fillStyle='#fff9'
-   for(let i=0;i<90;i++)ctx.fillRect((i*157+sin(t+i)*12)%w,(i*43+t*(zone===1?19:290))%h,1,zone===1?2:8)
+  const seed=randomFor(729)
+  if(zone===0)for(let i=0;i<15;i++){
+   const x=(i%2?.13:.88)*w+u*(seed()-.5)*.2,y=horizon+u*(.079+seed()*.15),r=u*(.028+seed()*.114)
+   poly(ctx,'#392b32',x-r*.052,y,x-r*.14,y-r,x-r*.06,y-r*.97,x+r*.054,y)
+   poly(ctx,'#392b32',x,y-r*.43,x+r*.24,y-r*.73,x-r*.03,y-r*.31)
+   poly(ctx,'#42353f88',x-r*.04,y,x+r*.04,y,x+r*.16,y+r*.63)
+  }
+  if(zone===2||zone===3)for(let i=0;i<82;i++){
+   const x=(i%2?.045:.951)*w+u*(seed()-.5)*.22,y=horizon+u*(.085+seed()*.34)+1.1*sin(t+i)
+   const r=u*(.008+seed()*.026)
+   ctx.fillStyle=i%3?shadow:leaf
+   ctx.beginPath();ctx.ellipse(x,y,r,r*.31,0,.3,6.18);ctx.lineTo(x,y);ctx.fill()
+   if(i%16===0)disk(ctx,'#fff5c9',x,y-r*.3,r*.29)
   }
  }
  lake.release=()=>{bg.width=reflection.width=0;bg.height=reflection.height=0}
