@@ -1,5 +1,5 @@
 'use strict'
-const prefix='master-baiter-dawn-',version=prefix+'01'
+const prefix='master-baiter-dawn-',version=prefix+'02'
 const url=name=>new URL(name,self.registration.scope).href
 const files=['./','index.html','manifest.webmanifest','style.css','game.js','lake.js','boat.js','icon.png','../Caveat.ttf','../tackle.wav',
  ...Array.from({length:10},(_,i)=>'../f'+i+'.webp'),

@@ -30,6 +30,8 @@ main:not([data-mode="dock"]) #sound{top:calc(var(--top) + 49px)}
 #reel:active{transform:scale(.97)}
 #reel:disabled{opacity:1;cursor:default}
 main:not([data-mode="fight"]) #gauge{display:none}
+#reel[aria-disabled=true]{opacity:.62}
+#reel{transition:opacity .18s}
 #paper{width:min(88vw,374px);max-height:90dvh;overflow:auto;touch-action:pan-y;border:none;border-radius:3px;padding:32px 24px 21px;text-align:center;color:var(--ink);background:repeating-linear-gradient(15deg,#5a361006 0 1px,transparent 1px 4px),linear-gradient(125deg,#fffae6,#eddbb7);box-shadow:0 18px 50px #170f217a,inset 0 0 30px #94551716;outline:1px solid #77553070;outline-offset:-7px}
 #paper[open]{animation:paper .29s ease-out}
 #paper::backdrop{background:#101a29a3;backdrop-filter:blur(4px)}
@@ -52,7 +54,8 @@ footer button{padding:10px 15px;font:bold 18px Georgia,serif;border-radius:3px}
  :root{--rim:clamp(113px,34vh,207px);--edge:max(4vw,env(safe-area-inset-right))}
  header{padding-top:1.5vh}
  h1{font-size:10vh}
- nav{margin:0}
+ nav{margin:0;text-shadow:0 1px 4px #171022,0 1px 6px #171022}
+ nav button{text-shadow:inherit}
  #book{left:max(4vw,env(safe-area-inset-left))}
  #verb,#book{font-size:20px}
  #hud{text-align:left;left:max(4vw,env(safe-area-inset-left))}
@@ -61,9 +64,10 @@ footer button{padding:10px 15px;font:bold 18px Georgia,serif;border-radius:3px}
 }
 @media(max-height:520px){
  #paper{width:min(84vw,546px);padding:19px 25px 16px}
- #paper:has(figure){padding-left:min(43vw,276px)}
- figure{position:absolute;top:9%;left:4%;width:44%;margin:0}
+ #paper:has(figure){padding-left:min(43vw,276px);min-height:calc(32vh + 126px);padding-top:39px}
+ figure{position:absolute;top:20px;left:4%;width:44%;margin:0}
  figure img{height:32vh}
+ figcaption{font-size:20px}figcaption span{font-size:17px}
  h2{font-size:28px}
  #detail{font-size:16px}
  footer button{font-size:16px;padding:8px 11px}

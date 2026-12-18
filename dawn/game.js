@@ -82,6 +82,7 @@ function change(next){
  let home=mode==='dock'
  $('home').hidden=$('book').hidden=!home;$('hud').hidden=home
  reel.disabled=mode==='cast'
+ reel.setAttribute('aria-disabled',String(reel.disabled))
  $('verb').textContent=home?'Cast a line':mode==='cast'?'Casting…':'Tap to reel'
  reel.setAttribute('aria-label',$('verb').textContent)
 }
@@ -104,7 +105,7 @@ function tap(){
  if(stress>=1){lose('Line snapped','Give the reel a rest when the needle passes the green.');return}
  let good=stress>=low&&stress<=high
  left=max(0,left-(good?.46:.115))
- if(!left){land();return}
+ if(!left){$('meters').textContent='0.0 m';land();return}
  if((runs===0&&left<length*.61)||(boss&&runs===1&&left<length*.29)){
   runs++;run=Math.random()<.5?-1:1;jump=0;fx('brake',.48)
  }else if(good&&Math.random()<.16&&jump>=1){jump=0;fx('spray',.3)}
@@ -197,7 +198,13 @@ function update(dt){
  if(mode==='fight'||mode==='cast'){
   const hint=mode==='cast'?(age<.9?'Casting…':'Watch the fly'):run?(run<0?'← Swipe left':'Swipe right →'):
     stress>high?'Ease off':stress<low?'Tap faster':grace>0?'Tap the reel':'Keep it in the green'
-  const distance=mode==='cast'?'':left.toFixed(1)+' m'
+  if(mode==='fight'){
+   const label=run?(run<0?'← Swipe left':'Swipe right →'):'Tap to reel'
+   if($('verb').textContent!==label){
+    $('verb').textContent=label;reel.setAttribute('aria-label',label);reel.setAttribute('aria-disabled',String(!!run))
+   }
+  }
+  const distance=mode==='cast'?'':max(.1,left).toFixed(1)+' m'
   if($('hint').textContent!==hint)$('hint').textContent=hint
   if($('meters').textContent!==distance)$('meters').textContent=distance
  }
@@ -226,8 +233,11 @@ function surface(tip,x,y,flick){
  }
  if(!a){
   c.save()
-  c.translate(x,y+2);c.rotate(.07*sin(t*5));c.fillStyle='#17273786'
-  c.beginPath();c.ellipse(0,0,sz*.41,sz*.07,0,0,TAU);c.fill()
+  c.translate(x,y+3);c.rotate(.07*sin(t*5))
+  c.globalAlpha=.59-.46*leap
+  let tail=sz*.066*sin(t*11),r=sz*.40
+  c.scale(cos(t*1.67)>0?-1:1,1)
+  poly(c,'#163340',-r,0,-r*.62,-r*.125,-r*.16,-r*.17,r*.64,tail*.6-r*.04,r,tail-r*.17,r*.95,tail+r*.17,r*.64,tail*.6+r*.04,-r*.16,r*.17,-r*.66,r*.11)
   c.restore()
  }
  if(leap>0&&art[id].naturalWidth){
