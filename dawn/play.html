@@ -31,10 +31,9 @@ nav span{min-width:142px}
 main:not([data-mode="dock"]) #sound{top:calc(var(--top) + 49px)}
 #meters{display:block;font:italic bold clamp(34px,6vh,56px) Georgia,serif;letter-spacing:-.045em;margin-top:8px}
 #hint{font:bold clamp(16px,2.7vh,24px)/1.35 -apple-system,Arial,sans-serif;margin:6px auto 0;max-width:70vw}
-#book,#verb{position:absolute;bottom:var(--bottom);font:italic bold clamp(19px,5vw,25px) Georgia,serif;text-align:center;text-shadow:0 1px 4px #0b1524}
+#book{position:absolute;bottom:var(--bottom);font:italic bold clamp(19px,5vw,25px) Georgia,serif;text-align:center;text-shadow:0 1px 4px #0b1524}
 #book{left:max(22px,env(safe-area-inset-left));gap:10px;padding:5px 2px 0}
 #book svg{width:46px;filter:drop-shadow(0 2px 3px #121921)}
-#verb{right:var(--edge);width:var(--rim);pointer-events:none}
 #reel{position:absolute;right:var(--edge);bottom:calc(var(--bottom) + 29px);border-radius:50%;width:var(--rim);height:var(--rim);touch-action:none;filter:drop-shadow(0 6px 6px #0e0d13ab)}
 #reel svg{width:100%;height:100%;stroke:none;stroke-linecap:butt;stroke-linejoin:round}
 #reel:active{transform:scale(.97)}
@@ -67,9 +66,8 @@ footer button{padding:10px 15px;font:bold 18px Georgia,serif;border-radius:3px}
  nav{margin:0;text-shadow:0 1px 4px #171022,0 1px 6px #171022}
  nav button{text-shadow:inherit}
  #book{left:max(4vw,env(safe-area-inset-left))}
- #verb,#book{font-size:20px}
- #hud{text-align:left;left:max(4vw,env(safe-area-inset-left))}
- #hint{font-size:19px;margin:2px 0}
+ #book{font-size:20px}
+ #hint{font-size:19px;margin:2px auto}
  #meters{margin:0}
 }
 @media(max-height:520px){
@@ -89,13 +87,12 @@ footer button{padding:10px 15px;font:bold 18px Georgia,serif;border-radius:3px}
 #play[data-mode="fight"] #reel[aria-disabled=true]{opacity:1}
 #play[data-mode="bite"] #hint{color:#fff2b8}
 #play[data-mode="aim"] #meters,#play[data-mode="cast"] #meters,#play[data-mode="wait"] #meters{font-size:clamp(28px,5vh,43px)}
-#play[data-mode="aim"] #verb{pointer-events:none}
 #reel[aria-disabled=true]{cursor:inherit}
 #play[data-mode="dock"] #reel{cursor:grab}
 #play #reel:active{cursor:grabbing}
 
 
-#play[data-mode="landing"] :is(#reel,#verb,#sound){opacity:0;pointer-events:none;transition:opacity .18s}
+#play[data-mode="landing"] :is(#reel,#sound){opacity:0;pointer-events:none;transition:opacity .18s}
 #play[data-mode="fight"] #reel{cursor:grab}
 #play[data-mode="fight"] #reel:active{cursor:grabbing}
 #play[data-mode="cast"] #hint{display:none}
@@ -134,6 +131,31 @@ footer button{padding:10px 15px;font:bold 18px Georgia,serif;border-radius:3px}
  #paper[data-view=spread] footer{margin:0}
  #paper[data-view=spread] h2{font-size:23px}
  #tripStatus{font-size:14px}
+}
+
+#mission{font:600 clamp(13px,1.8vh,17px)/1.3 -apple-system,Arial,sans-serif;margin:9px auto;color:#fff7d9;text-shadow:0 1px 5px #15293c,0 1px 2px #142d36}
+#mission:before{content:'TODAY';font-size:.74em;letter-spacing:.16em;margin-right:8px}
+#mission[data-won=true]{color:#d7ffbb}
+#hud{pointer-events:none;text-align:center;left:0;right:0}
+#pause{pointer-events:auto}
+#hint,#meters{max-width:calc(100% - 128px);margin-inline:auto;text-shadow:0 2px 7px #152638ae,0 1px 3px #1526387d}
+#play[data-mode=cast] #meters{font-size:clamp(21px,4vh,32px)}
+#play[data-mode=aim] #reel,#play[data-mode=cast] #reel,#play[data-mode=wait] #reel{opacity:.52}
+#play[data-mode=cast] #reel{opacity:.17}
+#reel{bottom:calc(var(--bottom) + 8px)}
+#prompt>*{display:none}
+[data-cue=ready] #readyRing,[data-cue=wind] #windArrow,[data-cue=stop] #ease{display:block}
+#readyRing{animation:signal 1.85s ease-out infinite}
+#windArrow{animation:windHint 1.7s ease-in-out infinite}
+@keyframes signal{from{r:86;opacity:.9}to{r:99;opacity:0}}
+@keyframes windHint{0%,16%{transform:rotate(-28deg)}78%,100%{transform:rotate(332deg)}}
+@media(max-height:520px){
+ #mission{margin:2px auto;font-size:12px}
+ #meters{font-size:clamp(23px,8vh,35px)}
+ #hint{font-size:16px}
+ header{padding-top:0}nav{height:35px}
+ #tripStatus{font-size:13px}
+ #home{pointer-events:none}#home nav button{pointer-events:auto}
 }</style></head>
 <body>
 <main id="play" data-mode="dock">
@@ -141,7 +163,7 @@ footer button{padding:10px 15px;font:bold 18px Georgia,serif;border-radius:3px}
 <div id="shade"></div>
 <header id="home">
 <h1>Master Baiter</h1>
-<nav><button id="prev" aria-label="Previous lake">‹</button><span id="location"></span><button id="next" aria-label="Next lake">›</button></nav><div id="tripStatus"></div>
+<nav><button id="prev" aria-label="Previous lake">‹</button><span id="location"></span><button id="next" aria-label="Next lake">›</button></nav><div id="tripStatus"></div><div id="mission"></div>
 </header>
 <div id="hud" hidden>
 <strong id="meters"></strong>
@@ -179,8 +201,13 @@ footer button{padding:10px 15px;font:bold 18px Georgia,serif;border-radius:3px}
 <path id="green" stroke="#92d070" stroke-width="12"/>
 <path id="danger" stroke="#d97648" stroke-width="12"/>
 <path id="needle" d="M-4 -97H4L2 -70L0 -66L-2 -70Z" stroke="#3e271a" stroke-width="2" fill="#ff7137"/>
-</g></svg></button>
-<div id="verb">Aim cast</div>
+</g>
+<g id="prompt" stroke-linecap="round" stroke-linejoin="round">
+<circle id="readyRing" r="90" fill="none" stroke="#ffe9ad" stroke-width="3"/>
+<g id="windArrow" fill="none" stroke="#fff5cc" stroke-width="5"><circle r="29" fill="#193237" stroke="#f6daa3" stroke-width="2"/>
+<path d="M-15 1A15 15 0 1 1 -8 14M-22 -6L-15 3L-6 -4"/></g>
+<g id="ease" fill="#ffeed3"><circle r="26" fill="#793522" stroke="#fdd496" stroke-width="2"/><path d="M-10 -11h7v22h-7zM3 -11h7v22H3z"/></g></g>
+</svg></button>
 </main>
 <dialog id="paper" aria-labelledby="heading">
 <button id="close" aria-label="Close">×</button>
@@ -378,7 +405,7 @@ function rgb(hex){
 }
 function scene3(canvas,software=false){
  const g=!software&&canvas.getContext('webgl',{alpha:true,antialias:true,premultipliedAlpha:false,powerPreference:'low-power'})
- let rodMotion,place
+ let rodMotion,place,reaction,headPose,viewAngle,viewCos,viewSin
  let vbo,loc,ctx,v=new Float32Array(180000),used,camX,camY,camZ,F,Y,W,H,faces=[],lift,roll,mark
  if(g){
   let program=g.createProgram()
@@ -397,8 +424,10 @@ function scene3(canvas,software=false){
   g.enable(g.DEPTH_TEST);g.depthFunc(g.LEQUAL);g.clearColor(0,0,0,0)
  }else ctx=canvas.getContext('2d')
  function tri(a,b,c,color,light=1){
+  if(headPose){a=headPose(a);b=headPose(b);c=headPose(c)}
   let [r,m,n]=rgb(color)
   const x=light,y=.18+light*.82,z=.39+light*.61
+  if(viewAngle){a=orbit(a);b=orbit(b);c=orbit(c)}
   if(!g){
    const A=screen(a),B=screen(b),C=screen(c)
    if(min(A[2],B[2],C[2])>.1)faces.push([(A[2]+B[2]+C[2])/3,A,B,C,'rgb('+Math.round(x*r)+','+Math.round(y*m)+','+Math.round(z*n)+')'])
@@ -408,6 +437,9 @@ function scene3(canvas,software=false){
    v[used++]=p[0]-camX;v[used++]=p[1]-camY;v[used++]=p[2]-camZ
    v[used++]=r*x;v[used++]=m*y;v[used++]=n*z
   }
+ }
+ function orbit(p){
+  return [(p[0]+.28)*viewCos+p[2]*viewSin-.28,p[1],p[2]*viewCos-(p[0]+.28)*viewSin]
  }
  function screen(p){const z=p[2]-camZ;return [W*.5+F*(p[0]-camX)/z,Y-F*(p[1]-camY)/z,z]}
  function quad(a,b,c,d,k,l=1){tri(a,b,c,k,l);tri(a,c,d,k,l*.97)}
@@ -512,12 +544,24 @@ function scene3(canvas,software=false){
   box(.09,.455+bob,-.68,.21,.03,.055,dark)
   for(let x of [0,.18]){box(x,.42+bob,-.68,.03,.07,.05,dark);box(x,.31+bob,-.86,.047,.11,.018,0xeeb373)}
   function person(child){
-   const s=child?.755:1,x=child?.486:-.435,y=(shore?(child?.61:.75):.54)+bob+x*roll,z=child?.039:-.037
+   const {look,reach,cheer,track,pop}=reaction
+   const s=child?.755:1,x=child?.486+.055*(rodMotion?.view||0):-.435,y=(shore?(child?.61:.75):.54)+bob+x*roll,z=child?.039:-.037
    const shirt=child?0xe66f2d:0x27639a,hood=child?0xe58746:0x5184ac
-   const skin=0xc17c50,hair=0x332732,theta=child?-.28+.21*lean:.18+.31*lean
+   const armPose=!child&&rodMotion&&!rodMotion.portrait?rodMotion:null
+   const torque=armPose?.twist||0,forward=armPose?.reach||0,raise=armPose?.shoulder||0
+   const skin=0xc17c50,hair=0x332732,theta=child?-.18-.51*look-.3*reach+.21*track:.18+.31*lean+.36*torque
    const breath=.009*sin(t*2.32+(child?2:0))
    function P(a,b,c){
-    return [x+s*(a*cos(theta)+c*sin(theta)+b*(.027*sin(t*1.31+(child?.7:0))+(child?.042:.13)*lean)),y+s*(b+breath),z+s*(c-a*sin(theta)+b*(child?.055*p:.105*p-.21*pump-.1*cast))]
+    if(child){
+     const upper=clamp(b*2)
+     const aa=a*cos(theta)+c*sin(theta),zz=c*cos(theta)-a*sin(theta)
+     return [x+s*(aa-upper*(.103*look+.115*reach)+b*.018*sin(t*1.31)),y+s*(b+breath+pop*.098*upper),z+s*(zz+b*(.04*p+.13*reach-.043*cheer))]
+    }
+    const upper=clamp(b/.56),yaw=theta*(.30+.70*upper)
+    const pitch=-.145*raise+.226*forward-.21*pump+.105*p
+    return [x+a*cos(yaw)+c*sin(yaw)+b*(.027*sin(t*1.31)+.13*lean+.064*torque),
+            y+b*cos(pitch)+breath+upper*(.038*raise-.036*forward)+a*.125*torque,
+            z+c*cos(yaw)-a*sin(yaw)+b*sin(pitch)]
    }
    function R(a,b,c,rx,rz,k){return [...P(a,b,c),rx*s,rz*s,k]}
    for(let side of [-1,1]){
@@ -530,13 +574,13 @@ function scene3(canvas,software=false){
     pipe(P(side*.17,.09,.42),P(side*.16,-.345,.52),.11*s,0x363445,.077*s)
    }
    shape([R(0,.025,0,.255,.18),R(0,.16,0,.267,.185),R(0,.29,.02,.234,.157),R(0,.44,.015,.263,.176),R(0,.561,.01,.283,.16),R(0,.635,.01,.184,.129),R(0,.638,.01,0,0)],10,shirt)
-   const grip=P(.317+.052*lean+.055*p,.413+.225*pump+.295*cast,.41-.32*cast)
+   const grip=armPose?P(.342+.154*raise+.032*lean,.418+.422*cast+.068*forward,.402-.31*raise+.206*forward):P(.317+.052*lean+.055*p,.413+.225*pump,.41)
    const aim=[.29-.48*p+.32*bend+.41*lean,1.48+.72*p+.87*cast+.56*pump-.31*abs(lean),.96-1.33*cast+p*.65]
    // Integrate a constant-length rod from the wrist. The last sections
    // trail the hand under load, then spring forward after each stop.
    function axis(q){
     const a=rodMotion.angle+rodMotion.flex*q*q
-    const sweep=rodMotion.bearing,tilt=.175
+    const sweep=rodMotion.bearing*(1-.55*rodMotion.back),tilt=.175+(W>H?.44:.07)*rodMotion.back
     return [sin(a)*sin(tilt)*cos(sweep)+cos(a)*sin(sweep),
             sin(a)*cos(tilt),cos(a)*cos(sweep)-sin(a)*sin(tilt)*sin(sweep)]
    }
@@ -548,7 +592,59 @@ function scene3(canvas,software=false){
     let action=!child&&side===1
     let shoulder=P(.23*side,.512,0),elbow=P(side*(.314+(action?.068*cast+.08*lean:child?0:.14*hand)),.24+(action?.2*pump+.24*cast:child?0:.13*winding-.082*hand),.109-(action||child?0:.24*hand))
     let wrist=action?grip:child?P(side*.228,.315,.4):P(.064-.43*hand,.34-.14*hand,.435-.46*hand).map((v,i)=>lerp(v,knob[i],winding))
-    if(!child&&side===-1&&coils>.003){
+    if(armPose){
+     if(!action){
+      const haul=armPose.haul
+      wrist=P(-.237-.338*haul-.273*raise-.18*forward,.359-.21*haul+.09*raise+.07*armPose.feed,.38-.38*haul-.44*raise-.095*forward)
+      const guide=grip.map((v,i)=>v+.46*axis(.18)[i])
+      pipe(guide,wrist,.005,0xffefac)
+      let tip=wrist
+      for(let i=1;i<=12;i++){
+       const f=i/12
+       const loop=wrist.map((v,j)=>lerp(v,hub[j],f)+sin(PI*f)*[-.075,-.32-.21*armPose.feed,-.09][j])
+       pipe(tip,loop,.0048,0xfade94,.0048,4);tip=loop
+      }
+     }
+     const arm=minus(wrist,shoulder),d=Math.hypot(...arm),dir=norm(arm)
+     const bias=[side*.81,-1,-.46]
+     const dot=bias.reduce((v,n,j)=>v+n*dir[j],0)
+     const pole=norm(bias.map((v,j)=>v-dot*dir[j]))
+     elbow=shoulder.map((v,j)=>v+arm[j]*.48+pole[j]*sqrt(max(.001,.331**2-(d*.5)**2)))
+     const cuff=elbow.map((n,i)=>lerp(n,wrist[i],.83))
+     pipe(cuff,wrist,.065,0x16416a,.047,7)
+     if(action){
+      const rod=axis(0)
+      const finger=(k,dx,dy)=>wrist.map((v,j)=>v+rod[j]*k+[dx,dy*rod[2],-dy*rod[1]][j])
+      for(let f=0;f<4;f++){
+       const a=f*.031-.045
+       pipe(finger(a,.039,.032),finger(a,.066,-.018),.019,0xe1a46c,.016,6)
+       pipe(finger(a,.066,-.018),finger(a,.025,-.05),.016,0xe9ae76,.013,6)
+      }
+      pipe(finger(-.03,-.035,.047),finger(.097,-.009,.045),.032,0xe8a471,.021,7)
+     }else{
+      pipe(wrist,wrist.map((v,j)=>v+[.037,.058,.044][j]),.024,0xe7aa79)
+     }
+    }
+    if(child){
+     // Solve a two-bone arm from the shoulder to the hand. The elbow bends
+     // outward as the fist lifts, then extends to follow the fish.
+     const pointing=side<0?reach:0,joy=cheer*(side<0?.44:1)*(1-pointing)
+     const target=norm([-.73+track*.77,.29+.064*sin(t*7),1])
+     const rest=minus(wrist,shoulder)
+     const dir=norm(rest.map((n,j)=>lerp(lerp(n/s,[side*.29,.39,.27][j],joy),target[j],pointing)))
+     const span=s*(.41+.224*pointing+.091*joy)
+     wrist=shoulder.map((v,j)=>v+dir[j]*span)
+     const out=[side*.9,-1,-.53]
+     const dot=out.reduce((sum,v,j)=>sum+v*dir[j],0)
+     const elbowAxis=norm(out.map((v,j)=>v-dot*dir[j]))
+     elbow=shoulder.map((v,j)=>v+dir[j]*span*.5+elbowAxis[j]*sqrt(max(0,(s*.328)**2-span**2*.25)))
+     if(pointing>.1){
+      const finger=wrist.map((n,j)=>n+s*(target[j]*(.072+.142*pointing)+(j===1?.034:0)))
+      pipe(wrist,finger,.032*s,skin,.024*s,6)
+      egg(...finger,.026*s,.026*s,.026*s,skin,6)
+     }
+    }
+    if(!child&&!armPose&&side===-1&&coils>.003){
      const guide=grip.map((n,i)=>n+aim[i]*.24)
      pipe(guide,wrist,.005,0xffe7a2)
      let tail=wrist
@@ -559,11 +655,30 @@ function scene3(canvas,software=false){
      }
     }
     pipe(shoulder,elbow,.118*s,shirt,.085*s,8);egg(...shoulder,.11*s,.101*s,.118*s,shirt,7)
-    pipe(elbow,wrist,.089*s,shirt,.061*s,7);egg(...elbow,.091*s,.093*s,.092*s,shirt,6)
+    pipe(elbow,armPose?elbow.map((n,i)=>lerp(n,wrist[i],.84)):wrist,.089*s,shirt,.061*s,7);egg(...elbow,.091*s,.093*s,.092*s,shirt,6)
     egg(...wrist,.071*s,.09*s,.064*s,skin,6)
    }
    pipe(P(0,.58,0),P(0,.82,0),.12*s,skin,.108*s)
    shape([R(0,.394,-.127,.035,.04),R(0,.53,-.13,.202,.102),R(0,.61,-.074,.238,.158),R(0,.674,-.03,.174,.16),R(0,.655,.004,.11,.11)],9,hood)
+   if(armPose){
+    const [cx,cy,cz]=P(0,.676,0),a=.79*armPose.look+.43*armPose.bearing
+    const tilt=.17*armPose.look-.09*forward
+    headPose=([x,y,z])=>{
+     const dx=x-cx,dy=y-cy,dz=z-cz,f=dz*cos(tilt)-dy*sin(tilt)
+     return [cx+dx*cos(a)+f*sin(a),cy+dy*cos(tilt)+dz*sin(tilt),cz+f*cos(a)-dx*sin(a)]
+    }
+   }
+   if(child){
+    // Pivot the complete head, hat and glasses as one rigid assembly.
+    const [cx,cy,cz]=P(0,.68,0),turn=-1.16*look+.42*track-.12*reach
+    const nod=.24*look+.085*pop-.10*reach
+    headPose=([X,Y,Z])=>{
+     const dx=X-cx,dy=Y-cy,dz=Z-cz
+     const h=dx*cos(theta)-dz*sin(theta),f=dx*sin(theta)+dz*cos(theta)
+     const d=f*cos(nod)-dy*sin(nod)
+     return [cx+h*cos(turn+theta)+d*sin(turn+theta),cy+dy*cos(nod)+f*sin(nod),cz+d*cos(turn+theta)-h*sin(turn+theta)]
+    }
+   }
    shape([R(0,.702,.04,.116,.126),R(0,.845,.042,.215,.211),R(0,1.002,.016,.224,.22),R(0,1.13,.01,.09,.12)],11,skin)
    for(let side of [-1,1]){
     egg(...P(side*.209,.854,.01),.046*s,.069*s,.042*s,skin,6)
@@ -573,8 +688,15 @@ function scene3(canvas,software=false){
    const hat=child?0xc6985a:0x1c2d44
    shape([R(0,.743,-.053,.121,.117),R(0,.811,-.045,.187,.179),R(0,.949,-.024,.232,.222),R(0,1.077,-.014,.211,.215),R(0,1.16,0,.141,.144),R(0,1.176,0,0,0)],11,hair)
    if(child){
+    pipe(P(-.08,.91,.227),P(.08,.91,.227),.014,0x1e2b36)
+    egg(...P(0,.855,.249),.032,.029,.031,0xde8f61,7)
+    for(let i=-3;i<3;i++){
+     const smile=j=>P(j*.025,.792+.0027*j*j,.225-.002*j*j)
+     pipe(smile(i),smile(i+1),.008,0x783a30)
+    }
     shape([R(0,.927,0,.412,.398),R(0,.953,0,.424,.408),R(0,1.028,0,.259,.254),R(0,1.078,0,.249,.248,0x925331),R(0,1.21,0,.212,.21),R(0,1.246,0,.15,.158),R(0,1.25,0,0,0)],12,hat)
     for(let m of [-1,1])pipe(P(.239*m,.94,0),P(.137*m,.64,0),.006,0x3e2d30)
+    headPose=null
    }else{
     for(let j=0;j<11;j++){
      let a=TAU*j/11
@@ -583,8 +705,9 @@ function scene3(canvas,software=false){
     shape([R(0,.922,0,.236,.255),R(0,.944,0,.243,.258,0xffda9b),R(0,1.032,0,.247,.26),R(0,1.041,0,.238,.254,0x7796a1)],14,hat)
     egg(...P(0,.949,.218),.262,.033,.224,hat)
     box(...P(0,.982,-.261),.082,.042,.014,0xb9905b)
+    headPose=null
     let prev=grip,tip
-    pipe(butt,grip,.032,0xcd8e45,.029)
+    pipe(butt,grip.map((v,i)=>v+handle[i]*.072),.032,0xd69c5e,.029)
     pipe([hub[0]-.039,hub[1],hub[2]],[hub[0]+.04,hub[1],hub[2]],.089,0x1c3341,.089,12)
     pipe([knob[0]+.056,knob[1],knob[2]],knob,.016,0xc98539)
     for(let i=1;i<=15;i++){
@@ -595,7 +718,7 @@ function scene3(canvas,software=false){
      }else tip=[grip[0]+aim[0]*q+.58*q*q*bend+.26*p*q*q*q-.22*lean*q*q,grip[1]+aim[1]*q-(.32+(.18+load*.89)*p)*q*q*q+.024*sin(t*2)*q,grip[2]+aim[2]*q+q*.52]
      pipe(prev,tip,.015-.009*q,i%4===1?0xd9a659:0x362931,.015-.009*q,5);prev=tip
     }
-    mark=screen(tip)
+    mark=screen(viewAngle?orbit(tip):tip)
    }
   }
   person(false);person(true)
@@ -631,9 +754,11 @@ function scene3(canvas,software=false){
   shape([[x,.992,-.047,brim,kid?.45:.377],[x,1.022,-.044,brim+.012,kid?.45:.37],[x,1.033,0,.299,.272],[x,1.108,0,.286,.269,kid?0xa05f32:0x283a5c],[x,1.23,0,.205,.2],[x,1.241,0,0,0]],16,hat)
   if(!kid)for(let j=-4;j<=4;j++)egg(x+j*.053,1.16,0,.072,.103,.172,0x34343a,6)
  }
- return function draw(w,h,time,progress,pump,cast,bend,lean,zoom=1,hand=0,turn=0,winding=0,load=.45,coils=0,motion=null,zone=0){
+ return function draw(w,h,time,progress,pump,cast,bend,lean,zoom=1,hand=0,turn=0,winding=0,load=.45,coils=0,motion=null,zone=0,son=null){
+  reaction=son||{look:0,reach:0,cheer:0,track:0,pop:0}
   place=zone
   rodMotion=motion
+  viewAngle=(motion?.view||0)*.29;viewCos=cos(viewAngle);viewSin=sin(viewAngle)
   W=w;H=h;Y=.432*h
   const landscape=w>h
   F=min(w*1.54,h*1.46)*zoom
@@ -642,7 +767,9 @@ function scene3(canvas,software=false){
   camY=2.05-progress*(landscape?.514:.315);camZ=-3.39+progress*(landscape?2.32:2.36)
   F*=1-progress*(landscape?.105:.07)
   if(zone===1||zone===3)camY+=.21*progress+.135*(1-progress)
-  if(motion){camX-=.32*motion.back;camY+=(landscape?.54:.29)*motion.back;camZ-=.47*motion.back;F*=1-(landscape?.23:.17)*motion.back}
+  if(motion?.view){camX-=.10*motion.view;camY+=(landscape?.32:.52)*motion.view;camZ-=(landscape?.96:.28)*motion.view;F*=1-(landscape?.24:.07)*motion.view}
+  // Give the boy room to react before settling over the shoulder.
+  if(son)camZ-=progress*(.65*son.cheer+.52*son.reach+.52*son.look)
   lift=.027*sin(time*1.55);roll=.027*sin(time*1.12+.5)
   used=0;faces=[]
   if(motion?.portrait){
@@ -671,16 +798,21 @@ function ease(a,b,value){
 // The angler starts low and lifts into a back stop. A longer line needs
 // more time to extend on each side of the stroke.
 function castingPose(){
- const active=mode==='cast',s=active?age/castTime:mode==='aim'?0:1
+ const s=mode==='aim'?backPhase():mode==='cast'?age/castTime:1
  const back=ease(0,.22,s),drive=ease(.428,.584,s),lower=ease(.81,1,s)
  const recoil=(stop)=>s<stop?0:sin((s-stop)*72)*Math.exp(-24*(s-stop))
  const flex=-.92*sin(back*PI)+.36*recoil(.22)+.91*sin(drive*PI)-.42*recoil(.584)
  const angle=.36+1.59*back-1.06*drive-.53*lower
  const bearing=Math.atan((aimX-.5)*w/u*1.6)
- return {angle,flex,bearing,back:back-drive,arm:back-.59*drive-.41*lower,haul:.79*sin(PI*drive)+.29*sin(PI*back)}
+ const windup=ease(0,.18,s),shift=ease(.408,.558,s),finish=ease(.65,1,s)
+ const reach=ease(.448,.618,s)-finish
+ return {angle,flex,bearing,back:back-drive,arm:back-.59*drive-.41*lower,
+  haul:.86*sin(PI*drive)+.48*sin(PI*back),reach,twist:windup-1.54*shift+.54*finish,
+  shoulder:windup-shift,look:ease(.085,.26,s)-ease(.382,.54,s),
+  view:reduced?0:(ease(0,.17,s)-ease(.64,.99,s)),feed:ease(.56,.73,s)-lower}
 }
 function drawCast(tip,x,y){
- const c=front,s=clamp(age/castTime),side=aimX>.5?-1:1
+ const c=front,s=mode==='aim'?backPhase():clamp(age/castTime),side=aimX>.5?-1:1
  // Perspective projection of two straight legs and a round loop nose.
  // The trailing leg gets shorter as the nose moves away from the rod.
  const A=[tip[0],tip[1]]
@@ -953,13 +1085,114 @@ function netCatch(tip,x,y){
   }
  }
  c.restore()
+}
+
+// Follow the line through the pickup, back stop and pause. Keep this clock
+// independent of frame rate, and don't advance the forward cast on a hold.
+function backPhase(){
+ if(!drawback)return 0
+ return drawback.phase||0
+}
+function backStroke(e){
+ const b=drawback
+ if(!b)return
+ const dy=e.clientY-b.y
+ if(b.at===null){
+  b.pull=clamp(dy/b.travel)
+  if(b.pull<1)return
+  b.at=t;b.bottom=e.clientY;b.root=e.clientX;fx('whip',.37,.87)
+ }
+ if(e.clientY>b.bottom){b.bottom=e.clientY;b.root=e.clientX}
+ if(b.flick==null&&b.bottom-e.clientY>10)b.flick=t
+ if(b.bottom-e.clientY>=b.travel*.73){
+  const timing=(b.flick-b.at)/b.delay
+  const straight=abs(e.clientX-b.root)<b.travel*.63
+  const quick=t-b.flick<.32
+  const rating=timing<.87?'Too early':timing>1.84?'Too late':!straight?'Off line':!quick?'Slow stroke':'Clean cast'
+  if(rating!=='Clean cast'){
+   aimY=clamp(aimY+.05,.043,.15)
+   aimX=clamp(aimX+(e.clientX>=b.root?1:-1)*.047*u/w,.145,.855)
+  }
+  start=null;cast(rating)
+ }
+}
+function sonPose(){
+ const idle=mode==='dock',ready=mode==='aim',watch=mode==='wait'||mode==='bite',fight=mode==='fight'
+ const pulse=(q,a,b,c,d)=>ease(a,b,q)*(1-ease(c,d,q))
+ const delay=.09+.16*personality
+ const beat=hooked-delay
+ const point=fight?pulse(jump,.045,.32,.69,1):0
+ const turn=idle?pulse((age+1)%7.8,1.46,2.12,3.1,3.95):
+  ready?.62*pulse(age,.11,.55,1.1,1.52)*(1-clamp(backPhase()*5)):
+  watch&&mode==='wait'?pulse(age,0,.27,.45,.84):
+  fight?pulse(beat,1.03+personality*.33,1.39+personality*.33,1.72+personality*.33,2.12+personality*.33)*(1-point):0
+ const cheer=fight?pulse(beat,0,.23,.54,.96):0
+ const pop=fight?cheer*(1+.24*sin(beat*16)):0
+ const track=fight?clamp((fishX-.5)*2.5,-1,1):watch?(aimX-.5)*1.5:0
+ const amount=reduced?.55:1
+ const desired={look:turn,reach:point,cheer,pop,track}
+ for(const k in desired)kid[k]=lerp(kid[k],desired[k]*amount,1-Math.exp(-min(.1,t-kidTime)*(k==='look'?12:18)))
+ kidTime=t
+ return kid
+}
+function directionCue(c,x,y,angle,glow=false){
+ c.save();c.translate(x,y);c.rotate(angle)
+ c.lineCap='round';c.lineJoin='round'
+ for(let j=0;j<2;j++){
+  const q=reduced?.65:(t*1.38+j*.5)%1
+  c.globalAlpha=reduced?1:.38+.62*sin(PI*q)
+  const dx=reduced?j*13-6:(q-.5)*31
+  c.beginPath();c.moveTo(dx-6,-10);c.lineTo(dx+4,0);c.lineTo(dx-6,10)
+  c.lineWidth=7;c.strokeStyle='#172c33ce';c.stroke()
+  c.lineWidth=3.6;c.strokeStyle=glow?'#c6ffa6':'#ffe4a6';c.stroke()
+ }
+ c.restore()
+}
+function lakeCues(x,y){
+ const c=front,b=drawback
+ if(mode==='dock'||mode==='aim'){
+  if(!b||b.pull===0){
+   if(mode==='dock'){rise(.30*w,h*.432+u*.112,u*.081,false);rise(.65*w,h*.432+u*.058,u*.088,true)}
+   const far=mode==='dock'||aimX>=.46
+   directionCue(c,far?w*.65:w*.30,h*.432+u*(far?.058:.112)+36,PI/2)
+  }else{
+   const r=clamp(u*.061,20,31),cx=clamp(b.x+(b.x<w/2?1:-1)*(r+35),r+6,w-r-6),cy=clamp(b.y-18,r+6,h-r-6)
+   const timer=b.at===null?0:(t-b.at)/b.delay,go=timer>=.87&&timer<=1.84
+   c.save()
+   c.beginPath();c.arc(cx,cy,r,0,TAU);c.fillStyle='#112e38ab';c.fill()
+   c.strokeStyle='#f5e3b77a';c.lineWidth=3;c.stroke()
+   c.beginPath();c.arc(cx,cy,r,-PI/2,-PI/2+TAU*clamp(timer))
+   c.strokeStyle=go?'#caff91':timer>1.84?'#ff916d':'#ffeab4';c.lineWidth=4;c.stroke()
+   if(go||b.at===null)directionCue(c,cx,cy,go?-PI/2:PI/2,go)
+   else disk(c,'#fff5d1',cx,cy,timer>1.84?4:4+8*(1-timer))
+   c.restore()
+  }
+ }else if(mode==='bite'||mode==='fight'&&small&&stress<=high){
+  directionCue(c,x,y+(stripSet||mode==='fight'?40:-39),stripSet||mode==='fight'?PI/2:-PI/2)
+ }else if(mode==='fight'&&run&&loose<=0){
+  directionCue(c,clamp(x-51*run,26,w-26),y,run>0?PI:0,pressure>.1)
+ }
 }</script><script>'use strict'
 let albumBack=null
 const atLake=()=>log.catches.filter(c=>c.trip&&c.zone===log.zone)
 const tripOf=c=>log.catches.filter(b=>c.trip===b.trip&&c.zone===b.zone)
 const biggest=rows=>rows.reduce((a,b)=>+a.kg>=+b.kg?a:b)
+function daily(zone,now=new Date()){
+ const day=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())/86400000
+ const [label,test]=[
+  ['Land fish on clean casts',c=>c.clean],
+  ['Limit runs to 2.35 m',c=>c.turned],
+  ['Land fish by hand',c=>c.small],
+  ['Stay in green while reeling',c=>c.controlled&&!c.small]
+ ][(day+zone)%4]
+ const done=log.catches.filter(c=>c.zone===zone&&c.trip&&new Date(c.when).toDateString()===now.toDateString()&&test(c)).length
+ return {label,done}
+}
 function tripStatus(){
  const rows=atLake(),n=rows.length%tripSize
+ const {label,done}=daily(log.zone)
+ $('mission').textContent=(done>=2?'✓ ':done+'/2  ')+label
+ $('mission').dataset.won=String(done>=2)
  $('tripStatus').textContent=(n?n+' of 4 landed':'Biggest fish · 4 catches')+(rows.length?'   /   Best '+biggest(rows).kg+' kg':'')
 }
 function printCard(c,i){
@@ -1027,6 +1260,12 @@ function entry(i=0,newFish=false,back=null){
   back?'Back to trip':newFish?'Cast again':complete?'Trip photos':'Back to lake',
   back||(newFish?again:complete?()=>spread(c):dock),
   back?'':newFish?'End for now':n>1?i===n-1?'Latest':'Older':'',newFish?dock:()=>entry((i+1)%n))
+ if(c.trip){
+  const goal=daily(c.zone)
+  const quality=[c.clean?'Clean cast':'',c.turned?'Quick turn':'',c.controlled?'Steady hand':''].filter(Boolean)
+  if(newFish)quality.unshift(goal.done>=2?'Daily ✓':'Daily '+goal.done+'/2')
+  if(quality.length)$('kicker').textContent=caption+' · '+quality.slice(0,2).join(' · ')
+ }
  paper.dataset.view=c.trip?'photo':'plain'
  albumBack=back;expose(c,0)
 }
@@ -1036,6 +1275,8 @@ function spread(c){
  modal(waters[c.zone][0]+' · Trip '+c.trip,'Biggest fish · '+winner.kg+' kg',
   '<div class="prints">'+cards+'</div>', 'Fish again',()=>{log.zone=c.zone;save();resize();again()},'Back to lake',dock)
  paper.dataset.view='spread'
+ const hits=rows.filter(v=>v.clean).length
+ if(hits)$('kicker').textContent+=' · '+hits+' clean cast'+(hits===1?'':'s')
  rows.forEach((v,j)=>{
   $('print'+j).onclick=()=>entry(log.catches.indexOf(v),false,()=>spread(c))
   expose(v,j)
@@ -1265,10 +1506,12 @@ const circumference=.25
 let start=null,aimX=.64,aimY=.062,small=false,stripSet=false,waitTime=0,
     hooked=0,loose=0,runAge=0,pressure=0,dragClick=0,hand=0,pull=0,lift=0,
     steer=0,pose=0,wind=0,fishX=.6,fishV=0,tipEcho=0,badSet=0,brakeTime=0
+let drawback=null,castGrade='',personality=0,kidTime=0,clean=false,controlled=true,strips=0,maxLoss=0,runStart=0
+const kid={look:0,reach:0,cheer:0,pop:0,track:0}
 let castTime=2,reelFinger=null,breach='leap',nextBreak=0,nearBreak=false
 const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches||false
 function change(next){
- reelFinger=null
+ drawback=null;reelFinger=null
  mode=play.dataset.mode=next;age=0;mixScore()
  const home=mode==='dock'
  if(home)tripStatus()
@@ -1278,17 +1521,42 @@ function change(next){
  guide()
 }
 function guide(){
- const label=mode==='dock'?'Aim cast':mode==='aim'?'Cast here':mode==='bite'?'Set hook':
- mode!=='fight'?'Watch the fly':!small&&!runs?'Hold steady':run?loose>0?'Line clearing':'Let it run':small?'Strip ↓':'Tap or rub'
- const hint=mode==='aim'?'Fish '+(count%tripSize+1)+' of 4 · Drag to a ripple':mode==='cast'?'Watch the fly':
- mode==='wait'?(stripSet?'On the bite, swipe down':'On the bite, swipe up'):
- mode==='bite'?(badSet>0?'Other way! ':'')+(stripSet?'↓ Strip down now':'↑ Lift the rod now'):
- !small&&!runs?'Hook set':run?(brakeTime>0?'Release the handle':loose>0?'Let line slip through your fingers':(run>0?'← Pull left and hold':'Pull right and hold →')):
- stress>high?'Ease off':small?'Pull down to strip line':stress<low?'Pick up slack':grace>0?'Tap or rub the reel':'Keep the needle in green'
- const title=mode==='aim'?(aimX<.46?'Short cast':'Long cast'):mode==='bite'?'Strike!':mode==='wait'||mode==='cast'?(stripSet?'Bass bug':'Popper'):max(.1,left).toFixed(1)+' m'
- if($('verb').textContent!==label){
-  $('verb').textContent=label;reel.setAttribute('aria-label',label)
-  reel.setAttribute('aria-disabled',String(reel.disabled||!!run||mode==='fight'&&small))
+ let title='',hint='',cue='',label=''
+ if(mode==='dock'){label='Aim cast';cue='ready'}
+ if(mode==='aim'){
+  const b=drawback,elapsed=b&&b.at!=null?(t-b.at)/b.delay:0
+  title=aimX<.46?'Short cast':'Long cast'
+  hint='Pull down from a ripple'
+  if(b?.pull>0){
+   title=b.at===null?'Draw back':elapsed<.87?'Hold':elapsed<=1.84?'Flick up':'Too late'
+   hint=b.at===null?'Keep pulling':elapsed<.87?'Let the line straighten':elapsed<=1.84?'Send the fly forward':b.keyboard?'Press ↓ to reset':'Release to reset'
+  }
+  label='Cast here'
+ }else if(mode==='cast'||mode==='wait'){
+  title=mode==='cast'?castGrade:'Watch the fly'
+  hint=mode==='cast'?'':stripSet?'On the bite, swipe down':'On the bite, swipe up'
+  label='Watch the fly'
+ }else if(mode==='bite'){
+  title='Strike!';label='Set hook'
+  hint=(badSet>0?'Other way! ':'')+(stripSet?'↓ Strip down now':'↑ Lift the rod now')
+ }else if(mode==='fight'){
+  title=max(.1,left).toFixed(1)+' m'
+  if(!small&&!runs){hint='Hook set';label='Hold steady'}
+  else if(run){
+   label=loose>0?'Line clearing':'Let it run'
+   hint=brakeTime>0?'Release the handle':loose>0?'Let the line run':run>0?'← Pull left and hold':'Pull right and hold →'
+   cue='free'
+  }else if(stress>high){hint=label='Ease off';cue='stop'}
+  else if(small){hint='Pull down to strip line';label='Strip down'}
+  else{
+   hint=stress<low?'Pick up slack':grace>0?'Tap or rub the reel':'Keep the needle in green'
+   label='Tap or rub';cue='wind'
+  }
+ }
+ if(play.dataset.cue!==cue)play.dataset.cue=cue
+ if(reel.getAttribute?.('aria-label')!==label){
+  reel.setAttribute('aria-label',label)
+  reel.setAttribute('aria-disabled',String(reel.disabled||mode==='fight'&&(small||!!run||!runs)))
  }
  if($('hint').textContent!==hint)$('hint').textContent=hint
  if($('meters').textContent!==title)$('meters').textContent=title
@@ -1304,26 +1572,31 @@ function point(x,y){
  aimX=clamp(x/w,.145,.855)
  aimY=clamp((y-h*.432)/u,.043,.15)
 }
-function cast(){
+function cast(grade=''){
  if(mode!=='aim')return
  // Near rise is a short hand retrieve. Far rise puts the fish onto the reel.
  small=aimX<.46
  const spot=small?.30:.65
  const accurate=Math.hypot((aimX-spot)*w/u,(aimY-(small?.112:.058))*1.8)<.115
+ clean=grade==='Clean cast'&&accurate
+ castGrade=clean?'Clean cast':grade==='Clean cast'?'Wide cast':grade||'Watch the fly'
+ controlled=true;strips=maxLoss=0;personality=Math.random()
  id=log.zone===1&&Math.random()<(small?.84:.42)?3:log.zone===3&&Math.random()<.76?5:0
  // A precise cast improves the odds. The fish's mass drives its fight.
  const cap=id===5?3.1:id===3?2.36:[6.45,5.82,5.92,4.7][log.zone]
- const roll=Math.random()**(accurate?1.37:2.2)
+ const roll=Math.random()**(clean?.86:accurate&&!grade?1.62:2.35)
  kg=Number((small?.29+roll*1.11:.98+roll*(cap-.98)).toFixed(2))
  heavy=kg>=3.6
  stripSet=!small
  selectFish(id)
  length=left=(small?2.75:4.3+.44*kg)+(.15-aimY)*9
- waitTime=(accurate?.94:2.25)+Math.random()*.78
+ waitTime=(clean?.93:accurate&&!grade?1.46:2.32)+Math.random()*.78
  loose=small?1.5:.55+(stripSet?.22:0)
  stress=.4;slack=0;jump=1;lastTap=-10;grace=1.35;fishX=aimX;fishV=0
  castTime=1.71+length*.056
- badSet=0;change('cast');fx('whip',.31,.84)
+ badSet=0;change('cast')
+ if(grade)age=castTime*.428
+ else fx('whip',.31,.84)
 }
 function setHook(direction){
  if(mode!=='bite')return
@@ -1335,7 +1608,7 @@ function setHook(direction){
  change('fight');fx('spray',.52)
 }
 function burst(){
- runs++;run=fishX>.53?-1:1;runAge=pressure=dragClick=brakeTime=0
+ runStart=left;runs++;run=runs===1&&personality<.4?1:fishX>.53?-1:1;runAge=pressure=dragClick=brakeTime=0
  reelFinger=null
  if(runs>1){jump=0;breach='leap'}
  grace=0;target=spin;fx('dive',.39)
@@ -1345,6 +1618,7 @@ function retrieve(metres,manual){
  left=max(0,left-gain)
  if(manual){hand=1;loose+=gain;fx('whip',.16,1.32)}
  else{target+=360*gain/circumference;fx('ratchet',.72,.87+stress*.29)}
+ if(stress>high||stress<low)controlled=false
  tipEcho=.54
  if(left<.001){left=0;land();return}
  if(jump===1&&!run&&left<nextBreak){
@@ -1358,7 +1632,7 @@ function retrieve(metres,manual){
 function tap(){
  if(paper.open)return
  if(mode==='dock'){aim();return}
- if(mode==='aim'){cast();return}
+ if(mode==='aim'){if(!drawback?.pull)cast();return}
  if(mode==='bite'){setHook(stripSet?1:-1);return}
  if(mode!=='fight'||small||t-lastTap<.09)return
  lastTap=t
@@ -1376,7 +1650,7 @@ function tap(){
 }
 function strip(distance){
  if(!small||mode!=='fight'||t-lastTap<.18)return
- lastTap=t;grace=0;stress+=.105
+ lastTap=t;strips++;grace=0;stress+=.105
  if(stress>=1){lose('Line snapped','Pause briefly between strips.');return}
  retrieve(.24+.45*clamp(distance/(u*.3)),true)
 }
@@ -1418,14 +1692,24 @@ play.addEventListener('pointerdown',e=>{
  if(mode==='dock')aim()
  start={recast,x:e.clientX,y:e.clientY,id:e.pointerId,onReel,phase:mode,moved:false}
  play.setPointerCapture(e.pointerId)
- if(mode==='aim'&&!onReel)point(e.clientX,e.clientY)
+ if(mode==='aim'&&!onReel){
+  point(e.clientX,e.clientY)
+  if(e.clientY>h*.432-u*.11&&e.clientY<h*.432+u*.19+28){
+   const tx=aimX<.46?.30:.65,ty=aimX<.46?.112:.058
+   if(abs(aimX-tx)*w<u*.076&&abs(e.clientY-h*.432-u*ty-34)<21)aimY=ty
+   drawback={x:e.clientX,y:e.clientY,travel:clamp(.18*u,38,91),pull:0,at:null,delay:aimX<.46?.33:.46}
+  }
+ }
 })
 function motion(e){
  if(windMove(e))return
  if(!start||e.pointerId!==start.id)return
  const dx=e.clientX-start.x,dy=e.clientY-start.y
  if(Math.hypot(dx,dy)>8)start.moved=true
- if(mode==='aim'&&start.moved)point(e.clientX,e.clientY)
+ if(mode==='aim'&&start.moved){
+  if(drawback&&(drawback.pull>0||dy>4&&dy>abs(dx)*.62))backStroke(e)
+  else{drawback=null;point(e.clientX,e.clientY)}
+ }
  if(mode==='bite'&&abs(dy)>max(22,.6*abs(dx)))setHook(Math.sign(dy))
  else if(mode==='fight'){
   pull=clamp(dx/(u*.22),-1,1);lift=clamp(-dy/(u*.23),-.48,1)
@@ -1433,20 +1717,20 @@ function motion(e){
  }
 }
 play.addEventListener('pointermove',motion)
-function release(){start=null;pull=lift=0;reelFinger=null}
+function release(){drawback=null;start=null;pull=lift=0;reelFinger=null}
 function cancelFinger(e){
  if(reelFinger?.id===e.pointerId)reelFinger=null
- if(start?.id===e.pointerId){start=null;pull=lift=0}
+ if(start?.id===e.pointerId){drawback=null;start=null;pull=lift=0}
 }
 play.addEventListener('pointercancel',cancelFinger)
-play.addEventListener('lostpointercapture',cancelFinger)
+play.addEventListener('lostpointercapture',e=>{if(e.target===play)cancelFinger(e)})
 play.addEventListener('pointerup',e=>{
  if(windMove(e)){reelFinger=null;return}
  if(!start||start.id!==e.pointerId)return
  const a=start
  motion(e)
  if(a.phase==='fight'&&mode==='fight'&&run&&a.onReel&&!a.moved)tap()
- else if(a.phase==='aim'&&mode==='aim'&&(a.moved||!a.onReel||a.recast))cast()
+ else if(a.phase==='aim'&&mode==='aim'&&!drawback?.pull&&(a.moved||!a.onReel||a.recast))cast()
  else if(a.phase==='bite'&&mode==='bite'&&a.onReel&&!a.moved)tap()
  else if(a.phase==='fight'&&mode==='fight'&&small&&e.clientY-a.y>25)strip(e.clientY-a.y)
  cancelFinger(e)
@@ -1460,9 +1744,12 @@ window.addEventListener('keydown',e=>{
  if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown',' '].includes(k))return
  if(k===' '&&e.target!==reel&&e.target.closest?.('button'))return
  e.preventDefault()
- if(k===' '){tap();return}
+ if(k===' '){if(!drawback?.pull)tap();return}
  const side=k==='ArrowLeft'?-1:k==='ArrowRight'?1:0
- if(mode==='aim'){if(side)aimX=side<0?.30:.65;aimY=aimX<.46?.112:.058}
+ if(mode==='aim'&&!start){if(k==='ArrowDown'){drawback={keyboard:true,at:t,delay:aimX<.46?.33:.46,pull:1,x:w*aimX,y:h*.432+u*aimY,travel:.18*u};fx('whip',.37,.87);return}
+  if(k==='ArrowUp'&&drawback){const q=(t-drawback.at)/drawback.delay;cast(q<.87?'Too early':q>1.84?'Too late':'Clean cast');return}
+  if(side)drawback=null
+  if(side)aimX=side<0?.30:.65;aimY=aimX<.46?.112:.058}
  if(mode==='bite'&&!side)setHook(k==='ArrowDown'?1:-1)
  else if(mode==='fight'){
   if(side)pull=side
@@ -1485,7 +1772,7 @@ function again(){close();aim()}
 function pause(){
  if(mode==='dock'||mode==='landing'||paper.open)return
  release();audio?.suspend()
- modal(waters[log.zone][0],'Paused','<p>Drag toward a ripple to cast. Swipe when the fly disappears. Let the fish run, then tap or rub across the reel. Aim for four taps a second. Pull down by hand for a small fish.</p>','Resume',resume,'End cast',dock)
+ modal(waters[log.zone][0],'Paused','<p>Pull down from a ripple, hold until the ring closes, then flick up. Or tap a ripple for a quick cast.</p><p>Use ↓ then ↑ on a keyboard. Follow the arrows on a strike. Let the fish run, then tap or rub the reel.</p>','Resume',resume,'End cast',dock)
 }
 function resume(){close();soundOn()}
 $('pause').onclick=pause
@@ -1503,12 +1790,17 @@ function land(){
  const trip=1+Math.floor(count/tripSize)
  const shots=[['family','net','junior','jump'],['junior','jump','family','net'],['family','jump','junior','net'],['junior','net','family','jump']]
  const shot=shots[(trip-1)%shots.length][count%tripSize]
- log.catches.unshift({zone:log.zone,id,kg:kg.toFixed(2),when:Date.now(),trip,shot})
+ log.catches.unshift({zone:log.zone,id,kg:kg.toFixed(2),when:Date.now(),trip,shot,clean,controlled,small,strips,turned:!small&&runs>0&&maxLoss<=2.35})
  release();save();change('landing');fx('spray',.52,.92)
 }
 $('book').onclick=()=>entry()
 function update(dt){
  age+=dt;t+=dt;badSet=max(0,badSet-dt)
+ if(mode==='dock'&&Math.floor(age/30)!==Math.floor((age-dt)/30))tripStatus()
+ if(mode==='aim'&&drawback){
+  const b=drawback,delay=b.at===null?0:clamp((t-b.at)/b.delay)
+  b.phase=min(.22*b.pull+.207*delay,(b.phase||0)+dt*1.39)
+ }
  const fight=mode==='fight'
  if(mode==='landing'){
   if(age>=.86&&age-dt<.86)fx('plop',.43,.74)
@@ -1548,7 +1840,7 @@ function update(dt){
    const pace=(heavy?1.37:1.08)*(.85+.15*cos(runAge*4))*(1-.44*resistance+.15*wrong)
    brakeTime=max(0,brakeTime-dt)
    const out=brakeTime>0?0:pace*dt,fromHand=min(out,loose),fromReel=out-fromHand
-   loose-=fromHand;left+=out
+   loose-=fromHand;left+=out;maxLoss=max(maxLoss,left-runStart)
    if(fromReel>0){
     const degrees=fromReel*360/circumference
     spin-=degrees;target=spin;dragClick+=degrees
@@ -1560,8 +1852,13 @@ function update(dt){
     run=0;stress=.4;grace=1.3;slack=0;tipEcho=1;fx('spray',.33)
    }
   }else if(small||runs){
+   if(stress>high||stress<low)controlled=false
    if(grace>0)grace-=dt
-   else stress=max(0,stress-dt*((small?.123:heavy?.225:.197)-.051*pose))
+   else{
+    // Recoveries alternate with shorter, harder surges. Watch the rod and needle.
+    const surge=sin(hooked*2.26+personality*TAU)
+    stress=max(0,stress-dt*((small?.123:heavy?.225:.197)-.051*pose-(small?.036:.089)*surge))
+   }
    slack=stress<=0?slack+dt:0
    if(slack>1.35){lose('Hook slipped',small?'Pull line down in short strips to stay tight.':'Wind in the loose line before the hook slips.');return}
   }
@@ -1646,12 +1943,14 @@ function render(){
  const bend=progress*(clamp((x-w*.53)/u,-.7,.7)*1.14+.105*sin(t*5)+.18)
  const load=clamp(stress+.06*tipEcho*sin(t*36)+.11*abs(steer))
  const pump=.49*stroke+.59*pose+.047*tipEcho*sin(t*32)+(landing?.73*ease(0,.53,age):0)
- let tip=model(w,h,t,progress,pump,flick,bend,steer,1,motion?.haul||hand,spin*PI/180,wind,load,fight?min(1,loose):0,motion,log.zone)
+ let tip=model(w,h,t,progress,pump,flick,bend,steer,1,motion?.haul||hand,spin*PI/180,wind,load,fight?min(1,loose):0,motion,log.zone,sonPose())
  front.clearRect(0,0,w,h)
- if(mode==='aim')aimGuide(tip)
+ if(mode==='aim'&&drawback?.pull)drawCast(tip,x,y)
+ else if(mode==='aim')aimGuide(tip)
  else if(landing)netCatch(tip,x,y)
  else if(mode==='cast')drawCast(tip,x,y)
  else if(fight||mode==='wait'||mode==='bite')surface(tip,x,y,flick)
+ lakeCues(x,y)
  $('spool').setAttribute('transform','rotate('+spin.toFixed(1)+')')
  if(fight)$('needle').setAttribute('transform','rotate('+((stress-.5)*3.8*180/PI).toFixed(2)+')')
 }

@@ -3,8 +3,22 @@ let albumBack=null
 const atLake=()=>log.catches.filter(c=>c.trip&&c.zone===log.zone)
 const tripOf=c=>log.catches.filter(b=>c.trip===b.trip&&c.zone===b.zone)
 const biggest=rows=>rows.reduce((a,b)=>+a.kg>=+b.kg?a:b)
+function daily(zone,now=new Date()){
+ const day=Date.UTC(now.getFullYear(),now.getMonth(),now.getDate())/86400000
+ const [label,test]=[
+  ['Land fish on clean casts',c=>c.clean],
+  ['Limit runs to 2.35 m',c=>c.turned],
+  ['Land fish by hand',c=>c.small],
+  ['Stay in green while reeling',c=>c.controlled&&!c.small]
+ ][(day+zone)%4]
+ const done=log.catches.filter(c=>c.zone===zone&&c.trip&&new Date(c.when).toDateString()===now.toDateString()&&test(c)).length
+ return {label,done}
+}
 function tripStatus(){
  const rows=atLake(),n=rows.length%tripSize
+ const {label,done}=daily(log.zone)
+ $('mission').textContent=(done>=2?'✓ ':done+'/2  ')+label
+ $('mission').dataset.won=String(done>=2)
  $('tripStatus').textContent=(n?n+' of 4 landed':'Biggest fish · 4 catches')+(rows.length?'   /   Best '+biggest(rows).kg+' kg':'')
 }
 function printCard(c,i){
@@ -72,6 +86,12 @@ function entry(i=0,newFish=false,back=null){
   back?'Back to trip':newFish?'Cast again':complete?'Trip photos':'Back to lake',
   back||(newFish?again:complete?()=>spread(c):dock),
   back?'':newFish?'End for now':n>1?i===n-1?'Latest':'Older':'',newFish?dock:()=>entry((i+1)%n))
+ if(c.trip){
+  const goal=daily(c.zone)
+  const quality=[c.clean?'Clean cast':'',c.turned?'Quick turn':'',c.controlled?'Steady hand':''].filter(Boolean)
+  if(newFish)quality.unshift(goal.done>=2?'Daily ✓':'Daily '+goal.done+'/2')
+  if(quality.length)$('kicker').textContent=caption+' · '+quality.slice(0,2).join(' · ')
+ }
  paper.dataset.view=c.trip?'photo':'plain'
  albumBack=back;expose(c,0)
 }
@@ -81,6 +101,8 @@ function spread(c){
  modal(waters[c.zone][0]+' · Trip '+c.trip,'Biggest fish · '+winner.kg+' kg',
   '<div class="prints">'+cards+'</div>', 'Fish again',()=>{log.zone=c.zone;save();resize();again()},'Back to lake',dock)
  paper.dataset.view='spread'
+ const hits=rows.filter(v=>v.clean).length
+ if(hits)$('kicker').textContent+=' · '+hits+' clean cast'+(hits===1?'':'s')
  rows.forEach((v,j)=>{
   $('print'+j).onclick=()=>entry(log.catches.indexOf(v),false,()=>spread(c))
   expose(v,j)

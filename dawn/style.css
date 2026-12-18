@@ -21,10 +21,9 @@ nav span{min-width:142px}
 main:not([data-mode="dock"]) #sound{top:calc(var(--top) + 49px)}
 #meters{display:block;font:italic bold clamp(34px,6vh,56px) Georgia,serif;letter-spacing:-.045em;margin-top:8px}
 #hint{font:bold clamp(16px,2.7vh,24px)/1.35 -apple-system,Arial,sans-serif;margin:6px auto 0;max-width:70vw}
-#book,#verb{position:absolute;bottom:var(--bottom);font:italic bold clamp(19px,5vw,25px) Georgia,serif;text-align:center;text-shadow:0 1px 4px #0b1524}
+#book{position:absolute;bottom:var(--bottom);font:italic bold clamp(19px,5vw,25px) Georgia,serif;text-align:center;text-shadow:0 1px 4px #0b1524}
 #book{left:max(22px,env(safe-area-inset-left));gap:10px;padding:5px 2px 0}
 #book svg{width:46px;filter:drop-shadow(0 2px 3px #121921)}
-#verb{right:var(--edge);width:var(--rim);pointer-events:none}
 #reel{position:absolute;right:var(--edge);bottom:calc(var(--bottom) + 29px);border-radius:50%;width:var(--rim);height:var(--rim);touch-action:none;filter:drop-shadow(0 6px 6px #0e0d13ab)}
 #reel svg{width:100%;height:100%;stroke:none;stroke-linecap:butt;stroke-linejoin:round}
 #reel:active{transform:scale(.97)}
@@ -57,9 +56,8 @@ footer button{padding:10px 15px;font:bold 18px Georgia,serif;border-radius:3px}
  nav{margin:0;text-shadow:0 1px 4px #171022,0 1px 6px #171022}
  nav button{text-shadow:inherit}
  #book{left:max(4vw,env(safe-area-inset-left))}
- #verb,#book{font-size:20px}
- #hud{text-align:left;left:max(4vw,env(safe-area-inset-left))}
- #hint{font-size:19px;margin:2px 0}
+ #book{font-size:20px}
+ #hint{font-size:19px;margin:2px auto}
  #meters{margin:0}
 }
 @media(max-height:520px){
@@ -79,13 +77,12 @@ footer button{padding:10px 15px;font:bold 18px Georgia,serif;border-radius:3px}
 #play[data-mode="fight"] #reel[aria-disabled=true]{opacity:1}
 #play[data-mode="bite"] #hint{color:#fff2b8}
 #play[data-mode="aim"] #meters,#play[data-mode="cast"] #meters,#play[data-mode="wait"] #meters{font-size:clamp(28px,5vh,43px)}
-#play[data-mode="aim"] #verb{pointer-events:none}
 #reel[aria-disabled=true]{cursor:inherit}
 #play[data-mode="dock"] #reel{cursor:grab}
 #play #reel:active{cursor:grabbing}
 
 
-#play[data-mode="landing"] :is(#reel,#verb,#sound){opacity:0;pointer-events:none;transition:opacity .18s}
+#play[data-mode="landing"] :is(#reel,#sound){opacity:0;pointer-events:none;transition:opacity .18s}
 #play[data-mode="fight"] #reel{cursor:grab}
 #play[data-mode="fight"] #reel:active{cursor:grabbing}
 #play[data-mode="cast"] #hint{display:none}
@@ -124,4 +121,29 @@ footer button{padding:10px 15px;font:bold 18px Georgia,serif;border-radius:3px}
  #paper[data-view=spread] footer{margin:0}
  #paper[data-view=spread] h2{font-size:23px}
  #tripStatus{font-size:14px}
+}
+
+#mission{font:600 clamp(13px,1.8vh,17px)/1.3 -apple-system,Arial,sans-serif;margin:9px auto;color:#fff7d9;text-shadow:0 1px 5px #15293c,0 1px 2px #142d36}
+#mission:before{content:'TODAY';font-size:.74em;letter-spacing:.16em;margin-right:8px}
+#mission[data-won=true]{color:#d7ffbb}
+#hud{pointer-events:none;text-align:center;left:0;right:0}
+#pause{pointer-events:auto}
+#hint,#meters{max-width:calc(100% - 128px);margin-inline:auto;text-shadow:0 2px 7px #152638ae,0 1px 3px #1526387d}
+#play[data-mode=cast] #meters{font-size:clamp(21px,4vh,32px)}
+#play[data-mode=aim] #reel,#play[data-mode=cast] #reel,#play[data-mode=wait] #reel{opacity:.52}
+#play[data-mode=cast] #reel{opacity:.17}
+#reel{bottom:calc(var(--bottom) + 8px)}
+#prompt>*{display:none}
+[data-cue=ready] #readyRing,[data-cue=wind] #windArrow,[data-cue=stop] #ease{display:block}
+#readyRing{animation:signal 1.85s ease-out infinite}
+#windArrow{animation:windHint 1.7s ease-in-out infinite}
+@keyframes signal{from{r:86;opacity:.9}to{r:99;opacity:0}}
+@keyframes windHint{0%,16%{transform:rotate(-28deg)}78%,100%{transform:rotate(332deg)}}
+@media(max-height:520px){
+ #mission{margin:2px auto;font-size:12px}
+ #meters{font-size:clamp(23px,8vh,35px)}
+ #hint{font-size:16px}
+ header{padding-top:0}nav{height:35px}
+ #tripStatus{font-size:13px}
+ #home{pointer-events:none}#home nav button{pointer-events:auto}
 }

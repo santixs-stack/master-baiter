@@ -15,7 +15,7 @@
 <div id="shade"></div>
 <header id="home">
 <h1>Master Baiter</h1>
-<nav><button id="prev" aria-label="Previous lake">‹</button><span id="location"></span><button id="next" aria-label="Next lake">›</button></nav><div id="tripStatus"></div>
+<nav><button id="prev" aria-label="Previous lake">‹</button><span id="location"></span><button id="next" aria-label="Next lake">›</button></nav><div id="tripStatus"></div><div id="mission"></div>
 </header>
 <div id="hud" hidden>
 <strong id="meters"></strong>
@@ -53,8 +53,13 @@
 <path id="green" stroke="#92d070" stroke-width="12"/>
 <path id="danger" stroke="#d97648" stroke-width="12"/>
 <path id="needle" d="M-4 -97H4L2 -70L0 -66L-2 -70Z" stroke="#3e271a" stroke-width="2" fill="#ff7137"/>
-</g></svg></button>
-<div id="verb">Aim cast</div>
+</g>
+<g id="prompt" stroke-linecap="round" stroke-linejoin="round">
+<circle id="readyRing" r="90" fill="none" stroke="#ffe9ad" stroke-width="3"/>
+<g id="windArrow" fill="none" stroke="#fff5cc" stroke-width="5"><circle r="29" fill="#193237" stroke="#f6daa3" stroke-width="2"/>
+<path d="M-15 1A15 15 0 1 1 -8 14M-22 -6L-15 3L-6 -4"/></g>
+<g id="ease" fill="#ffeed3"><circle r="26" fill="#793522" stroke="#fdd496" stroke-width="2"/><path d="M-10 -11h7v22h-7zM3 -11h7v22H3z"/></g></g>
+</svg></button>
 </main>
 <dialog id="paper" aria-labelledby="heading">
 <button id="close" aria-label="Close">×</button>

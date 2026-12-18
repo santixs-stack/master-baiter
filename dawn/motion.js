@@ -6,16 +6,21 @@ function ease(a,b,value){
 // The angler starts low and lifts into a back stop. A longer line needs
 // more time to extend on each side of the stroke.
 function castingPose(){
- const active=mode==='cast',s=active?age/castTime:mode==='aim'?0:1
+ const s=mode==='aim'?backPhase():mode==='cast'?age/castTime:1
  const back=ease(0,.22,s),drive=ease(.428,.584,s),lower=ease(.81,1,s)
  const recoil=(stop)=>s<stop?0:sin((s-stop)*72)*Math.exp(-24*(s-stop))
  const flex=-.92*sin(back*PI)+.36*recoil(.22)+.91*sin(drive*PI)-.42*recoil(.584)
  const angle=.36+1.59*back-1.06*drive-.53*lower
  const bearing=Math.atan((aimX-.5)*w/u*1.6)
- return {angle,flex,bearing,back:back-drive,arm:back-.59*drive-.41*lower,haul:.79*sin(PI*drive)+.29*sin(PI*back)}
+ const windup=ease(0,.18,s),shift=ease(.408,.558,s),finish=ease(.65,1,s)
+ const reach=ease(.448,.618,s)-finish
+ return {angle,flex,bearing,back:back-drive,arm:back-.59*drive-.41*lower,
+  haul:.86*sin(PI*drive)+.48*sin(PI*back),reach,twist:windup-1.54*shift+.54*finish,
+  shoulder:windup-shift,look:ease(.085,.26,s)-ease(.382,.54,s),
+  view:reduced?0:(ease(0,.17,s)-ease(.64,.99,s)),feed:ease(.56,.73,s)-lower}
 }
 function drawCast(tip,x,y){
- const c=front,s=clamp(age/castTime),side=aimX>.5?-1:1
+ const c=front,s=mode==='aim'?backPhase():clamp(age/castTime),side=aimX>.5?-1:1
  // Perspective projection of two straight legs and a round loop nose.
  // The trailing leg gets shorter as the nose moves away from the rod.
  const A=[tip[0],tip[1]]
@@ -288,4 +293,91 @@ function netCatch(tip,x,y){
   }
  }
  c.restore()
+}
+
+// Follow the line through the pickup, back stop and pause. Keep this clock
+// independent of frame rate, and don't advance the forward cast on a hold.
+function backPhase(){
+ if(!drawback)return 0
+ return drawback.phase||0
+}
+function backStroke(e){
+ const b=drawback
+ if(!b)return
+ const dy=e.clientY-b.y
+ if(b.at===null){
+  b.pull=clamp(dy/b.travel)
+  if(b.pull<1)return
+  b.at=t;b.bottom=e.clientY;b.root=e.clientX;fx('whip',.37,.87)
+ }
+ if(e.clientY>b.bottom){b.bottom=e.clientY;b.root=e.clientX}
+ if(b.flick==null&&b.bottom-e.clientY>10)b.flick=t
+ if(b.bottom-e.clientY>=b.travel*.73){
+  const timing=(b.flick-b.at)/b.delay
+  const straight=abs(e.clientX-b.root)<b.travel*.63
+  const quick=t-b.flick<.32
+  const rating=timing<.87?'Too early':timing>1.84?'Too late':!straight?'Off line':!quick?'Slow stroke':'Clean cast'
+  if(rating!=='Clean cast'){
+   aimY=clamp(aimY+.05,.043,.15)
+   aimX=clamp(aimX+(e.clientX>=b.root?1:-1)*.047*u/w,.145,.855)
+  }
+  start=null;cast(rating)
+ }
+}
+function sonPose(){
+ const idle=mode==='dock',ready=mode==='aim',watch=mode==='wait'||mode==='bite',fight=mode==='fight'
+ const pulse=(q,a,b,c,d)=>ease(a,b,q)*(1-ease(c,d,q))
+ const delay=.09+.16*personality
+ const beat=hooked-delay
+ const point=fight?pulse(jump,.045,.32,.69,1):0
+ const turn=idle?pulse((age+1)%7.8,1.46,2.12,3.1,3.95):
+  ready?.62*pulse(age,.11,.55,1.1,1.52)*(1-clamp(backPhase()*5)):
+  watch&&mode==='wait'?pulse(age,0,.27,.45,.84):
+  fight?pulse(beat,1.03+personality*.33,1.39+personality*.33,1.72+personality*.33,2.12+personality*.33)*(1-point):0
+ const cheer=fight?pulse(beat,0,.23,.54,.96):0
+ const pop=fight?cheer*(1+.24*sin(beat*16)):0
+ const track=fight?clamp((fishX-.5)*2.5,-1,1):watch?(aimX-.5)*1.5:0
+ const amount=reduced?.55:1
+ const desired={look:turn,reach:point,cheer,pop,track}
+ for(const k in desired)kid[k]=lerp(kid[k],desired[k]*amount,1-Math.exp(-min(.1,t-kidTime)*(k==='look'?12:18)))
+ kidTime=t
+ return kid
+}
+function directionCue(c,x,y,angle,glow=false){
+ c.save();c.translate(x,y);c.rotate(angle)
+ c.lineCap='round';c.lineJoin='round'
+ for(let j=0;j<2;j++){
+  const q=reduced?.65:(t*1.38+j*.5)%1
+  c.globalAlpha=reduced?1:.38+.62*sin(PI*q)
+  const dx=reduced?j*13-6:(q-.5)*31
+  c.beginPath();c.moveTo(dx-6,-10);c.lineTo(dx+4,0);c.lineTo(dx-6,10)
+  c.lineWidth=7;c.strokeStyle='#172c33ce';c.stroke()
+  c.lineWidth=3.6;c.strokeStyle=glow?'#c6ffa6':'#ffe4a6';c.stroke()
+ }
+ c.restore()
+}
+function lakeCues(x,y){
+ const c=front,b=drawback
+ if(mode==='dock'||mode==='aim'){
+  if(!b||b.pull===0){
+   if(mode==='dock'){rise(.30*w,h*.432+u*.112,u*.081,false);rise(.65*w,h*.432+u*.058,u*.088,true)}
+   const far=mode==='dock'||aimX>=.46
+   directionCue(c,far?w*.65:w*.30,h*.432+u*(far?.058:.112)+36,PI/2)
+  }else{
+   const r=clamp(u*.061,20,31),cx=clamp(b.x+(b.x<w/2?1:-1)*(r+35),r+6,w-r-6),cy=clamp(b.y-18,r+6,h-r-6)
+   const timer=b.at===null?0:(t-b.at)/b.delay,go=timer>=.87&&timer<=1.84
+   c.save()
+   c.beginPath();c.arc(cx,cy,r,0,TAU);c.fillStyle='#112e38ab';c.fill()
+   c.strokeStyle='#f5e3b77a';c.lineWidth=3;c.stroke()
+   c.beginPath();c.arc(cx,cy,r,-PI/2,-PI/2+TAU*clamp(timer))
+   c.strokeStyle=go?'#caff91':timer>1.84?'#ff916d':'#ffeab4';c.lineWidth=4;c.stroke()
+   if(go||b.at===null)directionCue(c,cx,cy,go?-PI/2:PI/2,go)
+   else disk(c,'#fff5d1',cx,cy,timer>1.84?4:4+8*(1-timer))
+   c.restore()
+  }
+ }else if(mode==='bite'||mode==='fight'&&small&&stress<=high){
+  directionCue(c,x,y+(stripSet||mode==='fight'?40:-39),stripSet||mode==='fight'?PI/2:-PI/2)
+ }else if(mode==='fight'&&run&&loose<=0){
+  directionCue(c,clamp(x-51*run,26,w-26),y,run>0?PI:0,pressure>.1)
+ }
 }

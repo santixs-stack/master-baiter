@@ -223,10 +223,12 @@ const circumference=.25
 let start=null,aimX=.64,aimY=.062,small=false,stripSet=false,waitTime=0,
     hooked=0,loose=0,runAge=0,pressure=0,dragClick=0,hand=0,pull=0,lift=0,
     steer=0,pose=0,wind=0,fishX=.6,fishV=0,tipEcho=0,badSet=0,brakeTime=0
+let drawback=null,castGrade='',personality=0,kidTime=0,clean=false,controlled=true,strips=0,maxLoss=0,runStart=0
+const kid={look:0,reach:0,cheer:0,pop:0,track:0}
 let castTime=2,reelFinger=null,breach='leap',nextBreak=0,nearBreak=false
 const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches||false
 function change(next){
- reelFinger=null
+ drawback=null;reelFinger=null
  mode=play.dataset.mode=next;age=0;mixScore()
  const home=mode==='dock'
  if(home)tripStatus()
@@ -236,17 +238,42 @@ function change(next){
  guide()
 }
 function guide(){
- const label=mode==='dock'?'Aim cast':mode==='aim'?'Cast here':mode==='bite'?'Set hook':
- mode!=='fight'?'Watch the fly':!small&&!runs?'Hold steady':run?loose>0?'Line clearing':'Let it run':small?'Strip ↓':'Tap or rub'
- const hint=mode==='aim'?'Fish '+(count%tripSize+1)+' of 4 · Drag to a ripple':mode==='cast'?'Watch the fly':
- mode==='wait'?(stripSet?'On the bite, swipe down':'On the bite, swipe up'):
- mode==='bite'?(badSet>0?'Other way! ':'')+(stripSet?'↓ Strip down now':'↑ Lift the rod now'):
- !small&&!runs?'Hook set':run?(brakeTime>0?'Release the handle':loose>0?'Let line slip through your fingers':(run>0?'← Pull left and hold':'Pull right and hold →')):
- stress>high?'Ease off':small?'Pull down to strip line':stress<low?'Pick up slack':grace>0?'Tap or rub the reel':'Keep the needle in green'
- const title=mode==='aim'?(aimX<.46?'Short cast':'Long cast'):mode==='bite'?'Strike!':mode==='wait'||mode==='cast'?(stripSet?'Bass bug':'Popper'):max(.1,left).toFixed(1)+' m'
- if($('verb').textContent!==label){
-  $('verb').textContent=label;reel.setAttribute('aria-label',label)
-  reel.setAttribute('aria-disabled',String(reel.disabled||!!run||mode==='fight'&&small))
+ let title='',hint='',cue='',label=''
+ if(mode==='dock'){label='Aim cast';cue='ready'}
+ if(mode==='aim'){
+  const b=drawback,elapsed=b&&b.at!=null?(t-b.at)/b.delay:0
+  title=aimX<.46?'Short cast':'Long cast'
+  hint='Pull down from a ripple'
+  if(b?.pull>0){
+   title=b.at===null?'Draw back':elapsed<.87?'Hold':elapsed<=1.84?'Flick up':'Too late'
+   hint=b.at===null?'Keep pulling':elapsed<.87?'Let the line straighten':elapsed<=1.84?'Send the fly forward':b.keyboard?'Press ↓ to reset':'Release to reset'
+  }
+  label='Cast here'
+ }else if(mode==='cast'||mode==='wait'){
+  title=mode==='cast'?castGrade:'Watch the fly'
+  hint=mode==='cast'?'':stripSet?'On the bite, swipe down':'On the bite, swipe up'
+  label='Watch the fly'
+ }else if(mode==='bite'){
+  title='Strike!';label='Set hook'
+  hint=(badSet>0?'Other way! ':'')+(stripSet?'↓ Strip down now':'↑ Lift the rod now')
+ }else if(mode==='fight'){
+  title=max(.1,left).toFixed(1)+' m'
+  if(!small&&!runs){hint='Hook set';label='Hold steady'}
+  else if(run){
+   label=loose>0?'Line clearing':'Let it run'
+   hint=brakeTime>0?'Release the handle':loose>0?'Let the line run':run>0?'← Pull left and hold':'Pull right and hold →'
+   cue='free'
+  }else if(stress>high){hint=label='Ease off';cue='stop'}
+  else if(small){hint='Pull down to strip line';label='Strip down'}
+  else{
+   hint=stress<low?'Pick up slack':grace>0?'Tap or rub the reel':'Keep the needle in green'
+   label='Tap or rub';cue='wind'
+  }
+ }
+ if(play.dataset.cue!==cue)play.dataset.cue=cue
+ if(reel.getAttribute?.('aria-label')!==label){
+  reel.setAttribute('aria-label',label)
+  reel.setAttribute('aria-disabled',String(reel.disabled||mode==='fight'&&(small||!!run||!runs)))
  }
  if($('hint').textContent!==hint)$('hint').textContent=hint
  if($('meters').textContent!==title)$('meters').textContent=title
@@ -262,26 +289,31 @@ function point(x,y){
  aimX=clamp(x/w,.145,.855)
  aimY=clamp((y-h*.432)/u,.043,.15)
 }
-function cast(){
+function cast(grade=''){
  if(mode!=='aim')return
  // Near rise is a short hand retrieve. Far rise puts the fish onto the reel.
  small=aimX<.46
  const spot=small?.30:.65
  const accurate=Math.hypot((aimX-spot)*w/u,(aimY-(small?.112:.058))*1.8)<.115
+ clean=grade==='Clean cast'&&accurate
+ castGrade=clean?'Clean cast':grade==='Clean cast'?'Wide cast':grade||'Watch the fly'
+ controlled=true;strips=maxLoss=0;personality=Math.random()
  id=log.zone===1&&Math.random()<(small?.84:.42)?3:log.zone===3&&Math.random()<.76?5:0
  // A precise cast improves the odds. The fish's mass drives its fight.
  const cap=id===5?3.1:id===3?2.36:[6.45,5.82,5.92,4.7][log.zone]
- const roll=Math.random()**(accurate?1.37:2.2)
+ const roll=Math.random()**(clean?.86:accurate&&!grade?1.62:2.35)
  kg=Number((small?.29+roll*1.11:.98+roll*(cap-.98)).toFixed(2))
  heavy=kg>=3.6
  stripSet=!small
  selectFish(id)
  length=left=(small?2.75:4.3+.44*kg)+(.15-aimY)*9
- waitTime=(accurate?.94:2.25)+Math.random()*.78
+ waitTime=(clean?.93:accurate&&!grade?1.46:2.32)+Math.random()*.78
  loose=small?1.5:.55+(stripSet?.22:0)
  stress=.4;slack=0;jump=1;lastTap=-10;grace=1.35;fishX=aimX;fishV=0
  castTime=1.71+length*.056
- badSet=0;change('cast');fx('whip',.31,.84)
+ badSet=0;change('cast')
+ if(grade)age=castTime*.428
+ else fx('whip',.31,.84)
 }
 function setHook(direction){
  if(mode!=='bite')return
@@ -293,7 +325,7 @@ function setHook(direction){
  change('fight');fx('spray',.52)
 }
 function burst(){
- runs++;run=fishX>.53?-1:1;runAge=pressure=dragClick=brakeTime=0
+ runStart=left;runs++;run=runs===1&&personality<.4?1:fishX>.53?-1:1;runAge=pressure=dragClick=brakeTime=0
  reelFinger=null
  if(runs>1){jump=0;breach='leap'}
  grace=0;target=spin;fx('dive',.39)
@@ -303,6 +335,7 @@ function retrieve(metres,manual){
  left=max(0,left-gain)
  if(manual){hand=1;loose+=gain;fx('whip',.16,1.32)}
  else{target+=360*gain/circumference;fx('ratchet',.72,.87+stress*.29)}
+ if(stress>high||stress<low)controlled=false
  tipEcho=.54
  if(left<.001){left=0;land();return}
  if(jump===1&&!run&&left<nextBreak){
@@ -316,7 +349,7 @@ function retrieve(metres,manual){
 function tap(){
  if(paper.open)return
  if(mode==='dock'){aim();return}
- if(mode==='aim'){cast();return}
+ if(mode==='aim'){if(!drawback?.pull)cast();return}
  if(mode==='bite'){setHook(stripSet?1:-1);return}
  if(mode!=='fight'||small||t-lastTap<.09)return
  lastTap=t
@@ -334,7 +367,7 @@ function tap(){
 }
 function strip(distance){
  if(!small||mode!=='fight'||t-lastTap<.18)return
- lastTap=t;grace=0;stress+=.105
+ lastTap=t;strips++;grace=0;stress+=.105
  if(stress>=1){lose('Line snapped','Pause briefly between strips.');return}
  retrieve(.24+.45*clamp(distance/(u*.3)),true)
 }
@@ -376,14 +409,24 @@ play.addEventListener('pointerdown',e=>{
  if(mode==='dock')aim()
  start={recast,x:e.clientX,y:e.clientY,id:e.pointerId,onReel,phase:mode,moved:false}
  play.setPointerCapture(e.pointerId)
- if(mode==='aim'&&!onReel)point(e.clientX,e.clientY)
+ if(mode==='aim'&&!onReel){
+  point(e.clientX,e.clientY)
+  if(e.clientY>h*.432-u*.11&&e.clientY<h*.432+u*.19+28){
+   const tx=aimX<.46?.30:.65,ty=aimX<.46?.112:.058
+   if(abs(aimX-tx)*w<u*.076&&abs(e.clientY-h*.432-u*ty-34)<21)aimY=ty
+   drawback={x:e.clientX,y:e.clientY,travel:clamp(.18*u,38,91),pull:0,at:null,delay:aimX<.46?.33:.46}
+  }
+ }
 })
 function motion(e){
  if(windMove(e))return
  if(!start||e.pointerId!==start.id)return
  const dx=e.clientX-start.x,dy=e.clientY-start.y
  if(Math.hypot(dx,dy)>8)start.moved=true
- if(mode==='aim'&&start.moved)point(e.clientX,e.clientY)
+ if(mode==='aim'&&start.moved){
+  if(drawback&&(drawback.pull>0||dy>4&&dy>abs(dx)*.62))backStroke(e)
+  else{drawback=null;point(e.clientX,e.clientY)}
+ }
  if(mode==='bite'&&abs(dy)>max(22,.6*abs(dx)))setHook(Math.sign(dy))
  else if(mode==='fight'){
   pull=clamp(dx/(u*.22),-1,1);lift=clamp(-dy/(u*.23),-.48,1)
@@ -391,20 +434,20 @@ function motion(e){
  }
 }
 play.addEventListener('pointermove',motion)
-function release(){start=null;pull=lift=0;reelFinger=null}
+function release(){drawback=null;start=null;pull=lift=0;reelFinger=null}
 function cancelFinger(e){
  if(reelFinger?.id===e.pointerId)reelFinger=null
- if(start?.id===e.pointerId){start=null;pull=lift=0}
+ if(start?.id===e.pointerId){drawback=null;start=null;pull=lift=0}
 }
 play.addEventListener('pointercancel',cancelFinger)
-play.addEventListener('lostpointercapture',cancelFinger)
+play.addEventListener('lostpointercapture',e=>{if(e.target===play)cancelFinger(e)})
 play.addEventListener('pointerup',e=>{
  if(windMove(e)){reelFinger=null;return}
  if(!start||start.id!==e.pointerId)return
  const a=start
  motion(e)
  if(a.phase==='fight'&&mode==='fight'&&run&&a.onReel&&!a.moved)tap()
- else if(a.phase==='aim'&&mode==='aim'&&(a.moved||!a.onReel||a.recast))cast()
+ else if(a.phase==='aim'&&mode==='aim'&&!drawback?.pull&&(a.moved||!a.onReel||a.recast))cast()
  else if(a.phase==='bite'&&mode==='bite'&&a.onReel&&!a.moved)tap()
  else if(a.phase==='fight'&&mode==='fight'&&small&&e.clientY-a.y>25)strip(e.clientY-a.y)
  cancelFinger(e)
@@ -418,9 +461,12 @@ window.addEventListener('keydown',e=>{
  if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown',' '].includes(k))return
  if(k===' '&&e.target!==reel&&e.target.closest?.('button'))return
  e.preventDefault()
- if(k===' '){tap();return}
+ if(k===' '){if(!drawback?.pull)tap();return}
  const side=k==='ArrowLeft'?-1:k==='ArrowRight'?1:0
- if(mode==='aim'){if(side)aimX=side<0?.30:.65;aimY=aimX<.46?.112:.058}
+ if(mode==='aim'&&!start){if(k==='ArrowDown'){drawback={keyboard:true,at:t,delay:aimX<.46?.33:.46,pull:1,x:w*aimX,y:h*.432+u*aimY,travel:.18*u};fx('whip',.37,.87);return}
+  if(k==='ArrowUp'&&drawback){const q=(t-drawback.at)/drawback.delay;cast(q<.87?'Too early':q>1.84?'Too late':'Clean cast');return}
+  if(side)drawback=null
+  if(side)aimX=side<0?.30:.65;aimY=aimX<.46?.112:.058}
  if(mode==='bite'&&!side)setHook(k==='ArrowDown'?1:-1)
  else if(mode==='fight'){
   if(side)pull=side
@@ -443,7 +489,7 @@ function again(){close();aim()}
 function pause(){
  if(mode==='dock'||mode==='landing'||paper.open)return
  release();audio?.suspend()
- modal(waters[log.zone][0],'Paused','<p>Drag toward a ripple to cast. Swipe when the fly disappears. Let the fish run, then tap or rub across the reel. Aim for four taps a second. Pull down by hand for a small fish.</p>','Resume',resume,'End cast',dock)
+ modal(waters[log.zone][0],'Paused','<p>Pull down from a ripple, hold until the ring closes, then flick up. Or tap a ripple for a quick cast.</p><p>Use ↓ then ↑ on a keyboard. Follow the arrows on a strike. Let the fish run, then tap or rub the reel.</p>','Resume',resume,'End cast',dock)
 }
 function resume(){close();soundOn()}
 $('pause').onclick=pause
@@ -461,12 +507,17 @@ function land(){
  const trip=1+Math.floor(count/tripSize)
  const shots=[['family','net','junior','jump'],['junior','jump','family','net'],['family','jump','junior','net'],['junior','net','family','jump']]
  const shot=shots[(trip-1)%shots.length][count%tripSize]
- log.catches.unshift({zone:log.zone,id,kg:kg.toFixed(2),when:Date.now(),trip,shot})
+ log.catches.unshift({zone:log.zone,id,kg:kg.toFixed(2),when:Date.now(),trip,shot,clean,controlled,small,strips,turned:!small&&runs>0&&maxLoss<=2.35})
  release();save();change('landing');fx('spray',.52,.92)
 }
 $('book').onclick=()=>entry()
 function update(dt){
  age+=dt;t+=dt;badSet=max(0,badSet-dt)
+ if(mode==='dock'&&Math.floor(age/30)!==Math.floor((age-dt)/30))tripStatus()
+ if(mode==='aim'&&drawback){
+  const b=drawback,delay=b.at===null?0:clamp((t-b.at)/b.delay)
+  b.phase=min(.22*b.pull+.207*delay,(b.phase||0)+dt*1.39)
+ }
  const fight=mode==='fight'
  if(mode==='landing'){
   if(age>=.86&&age-dt<.86)fx('plop',.43,.74)
@@ -506,7 +557,7 @@ function update(dt){
    const pace=(heavy?1.37:1.08)*(.85+.15*cos(runAge*4))*(1-.44*resistance+.15*wrong)
    brakeTime=max(0,brakeTime-dt)
    const out=brakeTime>0?0:pace*dt,fromHand=min(out,loose),fromReel=out-fromHand
-   loose-=fromHand;left+=out
+   loose-=fromHand;left+=out;maxLoss=max(maxLoss,left-runStart)
    if(fromReel>0){
     const degrees=fromReel*360/circumference
     spin-=degrees;target=spin;dragClick+=degrees
@@ -518,8 +569,13 @@ function update(dt){
     run=0;stress=.4;grace=1.3;slack=0;tipEcho=1;fx('spray',.33)
    }
   }else if(small||runs){
+   if(stress>high||stress<low)controlled=false
    if(grace>0)grace-=dt
-   else stress=max(0,stress-dt*((small?.123:heavy?.225:.197)-.051*pose))
+   else{
+    // Recoveries alternate with shorter, harder surges. Watch the rod and needle.
+    const surge=sin(hooked*2.26+personality*TAU)
+    stress=max(0,stress-dt*((small?.123:heavy?.225:.197)-.051*pose-(small?.036:.089)*surge))
+   }
    slack=stress<=0?slack+dt:0
    if(slack>1.35){lose('Hook slipped',small?'Pull line down in short strips to stay tight.':'Wind in the loose line before the hook slips.');return}
   }
@@ -604,12 +660,14 @@ function render(){
  const bend=progress*(clamp((x-w*.53)/u,-.7,.7)*1.14+.105*sin(t*5)+.18)
  const load=clamp(stress+.06*tipEcho*sin(t*36)+.11*abs(steer))
  const pump=.49*stroke+.59*pose+.047*tipEcho*sin(t*32)+(landing?.73*ease(0,.53,age):0)
- let tip=model(w,h,t,progress,pump,flick,bend,steer,1,motion?.haul||hand,spin*PI/180,wind,load,fight?min(1,loose):0,motion,log.zone)
+ let tip=model(w,h,t,progress,pump,flick,bend,steer,1,motion?.haul||hand,spin*PI/180,wind,load,fight?min(1,loose):0,motion,log.zone,sonPose())
  front.clearRect(0,0,w,h)
- if(mode==='aim')aimGuide(tip)
+ if(mode==='aim'&&drawback?.pull)drawCast(tip,x,y)
+ else if(mode==='aim')aimGuide(tip)
  else if(landing)netCatch(tip,x,y)
  else if(mode==='cast')drawCast(tip,x,y)
  else if(fight||mode==='wait'||mode==='bite')surface(tip,x,y,flick)
+ lakeCues(x,y)
  $('spool').setAttribute('transform','rotate('+spin.toFixed(1)+')')
  if(fight)$('needle').setAttribute('transform','rotate('+((stress-.5)*3.8*180/PI).toFixed(2)+')')
 }

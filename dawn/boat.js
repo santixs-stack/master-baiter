@@ -10,7 +10,7 @@ function rgb(hex){
 }
 function scene3(canvas,software=false){
  const g=!software&&canvas.getContext('webgl',{alpha:true,antialias:true,premultipliedAlpha:false,powerPreference:'low-power'})
- let rodMotion,place
+ let rodMotion,place,reaction,headPose,viewAngle,viewCos,viewSin
  let vbo,loc,ctx,v=new Float32Array(180000),used,camX,camY,camZ,F,Y,W,H,faces=[],lift,roll,mark
  if(g){
   let program=g.createProgram()
@@ -29,8 +29,10 @@ function scene3(canvas,software=false){
   g.enable(g.DEPTH_TEST);g.depthFunc(g.LEQUAL);g.clearColor(0,0,0,0)
  }else ctx=canvas.getContext('2d')
  function tri(a,b,c,color,light=1){
+  if(headPose){a=headPose(a);b=headPose(b);c=headPose(c)}
   let [r,m,n]=rgb(color)
   const x=light,y=.18+light*.82,z=.39+light*.61
+  if(viewAngle){a=orbit(a);b=orbit(b);c=orbit(c)}
   if(!g){
    const A=screen(a),B=screen(b),C=screen(c)
    if(min(A[2],B[2],C[2])>.1)faces.push([(A[2]+B[2]+C[2])/3,A,B,C,'rgb('+Math.round(x*r)+','+Math.round(y*m)+','+Math.round(z*n)+')'])
@@ -40,6 +42,9 @@ function scene3(canvas,software=false){
    v[used++]=p[0]-camX;v[used++]=p[1]-camY;v[used++]=p[2]-camZ
    v[used++]=r*x;v[used++]=m*y;v[used++]=n*z
   }
+ }
+ function orbit(p){
+  return [(p[0]+.28)*viewCos+p[2]*viewSin-.28,p[1],p[2]*viewCos-(p[0]+.28)*viewSin]
  }
  function screen(p){const z=p[2]-camZ;return [W*.5+F*(p[0]-camX)/z,Y-F*(p[1]-camY)/z,z]}
  function quad(a,b,c,d,k,l=1){tri(a,b,c,k,l);tri(a,c,d,k,l*.97)}
@@ -144,12 +149,24 @@ function scene3(canvas,software=false){
   box(.09,.455+bob,-.68,.21,.03,.055,dark)
   for(let x of [0,.18]){box(x,.42+bob,-.68,.03,.07,.05,dark);box(x,.31+bob,-.86,.047,.11,.018,0xeeb373)}
   function person(child){
-   const s=child?.755:1,x=child?.486:-.435,y=(shore?(child?.61:.75):.54)+bob+x*roll,z=child?.039:-.037
+   const {look,reach,cheer,track,pop}=reaction
+   const s=child?.755:1,x=child?.486+.055*(rodMotion?.view||0):-.435,y=(shore?(child?.61:.75):.54)+bob+x*roll,z=child?.039:-.037
    const shirt=child?0xe66f2d:0x27639a,hood=child?0xe58746:0x5184ac
-   const skin=0xc17c50,hair=0x332732,theta=child?-.28+.21*lean:.18+.31*lean
+   const armPose=!child&&rodMotion&&!rodMotion.portrait?rodMotion:null
+   const torque=armPose?.twist||0,forward=armPose?.reach||0,raise=armPose?.shoulder||0
+   const skin=0xc17c50,hair=0x332732,theta=child?-.18-.51*look-.3*reach+.21*track:.18+.31*lean+.36*torque
    const breath=.009*sin(t*2.32+(child?2:0))
    function P(a,b,c){
-    return [x+s*(a*cos(theta)+c*sin(theta)+b*(.027*sin(t*1.31+(child?.7:0))+(child?.042:.13)*lean)),y+s*(b+breath),z+s*(c-a*sin(theta)+b*(child?.055*p:.105*p-.21*pump-.1*cast))]
+    if(child){
+     const upper=clamp(b*2)
+     const aa=a*cos(theta)+c*sin(theta),zz=c*cos(theta)-a*sin(theta)
+     return [x+s*(aa-upper*(.103*look+.115*reach)+b*.018*sin(t*1.31)),y+s*(b+breath+pop*.098*upper),z+s*(zz+b*(.04*p+.13*reach-.043*cheer))]
+    }
+    const upper=clamp(b/.56),yaw=theta*(.30+.70*upper)
+    const pitch=-.145*raise+.226*forward-.21*pump+.105*p
+    return [x+a*cos(yaw)+c*sin(yaw)+b*(.027*sin(t*1.31)+.13*lean+.064*torque),
+            y+b*cos(pitch)+breath+upper*(.038*raise-.036*forward)+a*.125*torque,
+            z+c*cos(yaw)-a*sin(yaw)+b*sin(pitch)]
    }
    function R(a,b,c,rx,rz,k){return [...P(a,b,c),rx*s,rz*s,k]}
    for(let side of [-1,1]){
@@ -162,13 +179,13 @@ function scene3(canvas,software=false){
     pipe(P(side*.17,.09,.42),P(side*.16,-.345,.52),.11*s,0x363445,.077*s)
    }
    shape([R(0,.025,0,.255,.18),R(0,.16,0,.267,.185),R(0,.29,.02,.234,.157),R(0,.44,.015,.263,.176),R(0,.561,.01,.283,.16),R(0,.635,.01,.184,.129),R(0,.638,.01,0,0)],10,shirt)
-   const grip=P(.317+.052*lean+.055*p,.413+.225*pump+.295*cast,.41-.32*cast)
+   const grip=armPose?P(.342+.154*raise+.032*lean,.418+.422*cast+.068*forward,.402-.31*raise+.206*forward):P(.317+.052*lean+.055*p,.413+.225*pump,.41)
    const aim=[.29-.48*p+.32*bend+.41*lean,1.48+.72*p+.87*cast+.56*pump-.31*abs(lean),.96-1.33*cast+p*.65]
    // Integrate a constant-length rod from the wrist. The last sections
    // trail the hand under load, then spring forward after each stop.
    function axis(q){
     const a=rodMotion.angle+rodMotion.flex*q*q
-    const sweep=rodMotion.bearing,tilt=.175
+    const sweep=rodMotion.bearing*(1-.55*rodMotion.back),tilt=.175+(W>H?.44:.07)*rodMotion.back
     return [sin(a)*sin(tilt)*cos(sweep)+cos(a)*sin(sweep),
             sin(a)*cos(tilt),cos(a)*cos(sweep)-sin(a)*sin(tilt)*sin(sweep)]
    }
@@ -180,7 +197,59 @@ function scene3(canvas,software=false){
     let action=!child&&side===1
     let shoulder=P(.23*side,.512,0),elbow=P(side*(.314+(action?.068*cast+.08*lean:child?0:.14*hand)),.24+(action?.2*pump+.24*cast:child?0:.13*winding-.082*hand),.109-(action||child?0:.24*hand))
     let wrist=action?grip:child?P(side*.228,.315,.4):P(.064-.43*hand,.34-.14*hand,.435-.46*hand).map((v,i)=>lerp(v,knob[i],winding))
-    if(!child&&side===-1&&coils>.003){
+    if(armPose){
+     if(!action){
+      const haul=armPose.haul
+      wrist=P(-.237-.338*haul-.273*raise-.18*forward,.359-.21*haul+.09*raise+.07*armPose.feed,.38-.38*haul-.44*raise-.095*forward)
+      const guide=grip.map((v,i)=>v+.46*axis(.18)[i])
+      pipe(guide,wrist,.005,0xffefac)
+      let tip=wrist
+      for(let i=1;i<=12;i++){
+       const f=i/12
+       const loop=wrist.map((v,j)=>lerp(v,hub[j],f)+sin(PI*f)*[-.075,-.32-.21*armPose.feed,-.09][j])
+       pipe(tip,loop,.0048,0xfade94,.0048,4);tip=loop
+      }
+     }
+     const arm=minus(wrist,shoulder),d=Math.hypot(...arm),dir=norm(arm)
+     const bias=[side*.81,-1,-.46]
+     const dot=bias.reduce((v,n,j)=>v+n*dir[j],0)
+     const pole=norm(bias.map((v,j)=>v-dot*dir[j]))
+     elbow=shoulder.map((v,j)=>v+arm[j]*.48+pole[j]*sqrt(max(.001,.331**2-(d*.5)**2)))
+     const cuff=elbow.map((n,i)=>lerp(n,wrist[i],.83))
+     pipe(cuff,wrist,.065,0x16416a,.047,7)
+     if(action){
+      const rod=axis(0)
+      const finger=(k,dx,dy)=>wrist.map((v,j)=>v+rod[j]*k+[dx,dy*rod[2],-dy*rod[1]][j])
+      for(let f=0;f<4;f++){
+       const a=f*.031-.045
+       pipe(finger(a,.039,.032),finger(a,.066,-.018),.019,0xe1a46c,.016,6)
+       pipe(finger(a,.066,-.018),finger(a,.025,-.05),.016,0xe9ae76,.013,6)
+      }
+      pipe(finger(-.03,-.035,.047),finger(.097,-.009,.045),.032,0xe8a471,.021,7)
+     }else{
+      pipe(wrist,wrist.map((v,j)=>v+[.037,.058,.044][j]),.024,0xe7aa79)
+     }
+    }
+    if(child){
+     // Solve a two-bone arm from the shoulder to the hand. The elbow bends
+     // outward as the fist lifts, then extends to follow the fish.
+     const pointing=side<0?reach:0,joy=cheer*(side<0?.44:1)*(1-pointing)
+     const target=norm([-.73+track*.77,.29+.064*sin(t*7),1])
+     const rest=minus(wrist,shoulder)
+     const dir=norm(rest.map((n,j)=>lerp(lerp(n/s,[side*.29,.39,.27][j],joy),target[j],pointing)))
+     const span=s*(.41+.224*pointing+.091*joy)
+     wrist=shoulder.map((v,j)=>v+dir[j]*span)
+     const out=[side*.9,-1,-.53]
+     const dot=out.reduce((sum,v,j)=>sum+v*dir[j],0)
+     const elbowAxis=norm(out.map((v,j)=>v-dot*dir[j]))
+     elbow=shoulder.map((v,j)=>v+dir[j]*span*.5+elbowAxis[j]*sqrt(max(0,(s*.328)**2-span**2*.25)))
+     if(pointing>.1){
+      const finger=wrist.map((n,j)=>n+s*(target[j]*(.072+.142*pointing)+(j===1?.034:0)))
+      pipe(wrist,finger,.032*s,skin,.024*s,6)
+      egg(...finger,.026*s,.026*s,.026*s,skin,6)
+     }
+    }
+    if(!child&&!armPose&&side===-1&&coils>.003){
      const guide=grip.map((n,i)=>n+aim[i]*.24)
      pipe(guide,wrist,.005,0xffe7a2)
      let tail=wrist
@@ -191,11 +260,30 @@ function scene3(canvas,software=false){
      }
     }
     pipe(shoulder,elbow,.118*s,shirt,.085*s,8);egg(...shoulder,.11*s,.101*s,.118*s,shirt,7)
-    pipe(elbow,wrist,.089*s,shirt,.061*s,7);egg(...elbow,.091*s,.093*s,.092*s,shirt,6)
+    pipe(elbow,armPose?elbow.map((n,i)=>lerp(n,wrist[i],.84)):wrist,.089*s,shirt,.061*s,7);egg(...elbow,.091*s,.093*s,.092*s,shirt,6)
     egg(...wrist,.071*s,.09*s,.064*s,skin,6)
    }
    pipe(P(0,.58,0),P(0,.82,0),.12*s,skin,.108*s)
    shape([R(0,.394,-.127,.035,.04),R(0,.53,-.13,.202,.102),R(0,.61,-.074,.238,.158),R(0,.674,-.03,.174,.16),R(0,.655,.004,.11,.11)],9,hood)
+   if(armPose){
+    const [cx,cy,cz]=P(0,.676,0),a=.79*armPose.look+.43*armPose.bearing
+    const tilt=.17*armPose.look-.09*forward
+    headPose=([x,y,z])=>{
+     const dx=x-cx,dy=y-cy,dz=z-cz,f=dz*cos(tilt)-dy*sin(tilt)
+     return [cx+dx*cos(a)+f*sin(a),cy+dy*cos(tilt)+dz*sin(tilt),cz+f*cos(a)-dx*sin(a)]
+    }
+   }
+   if(child){
+    // Pivot the complete head, hat and glasses as one rigid assembly.
+    const [cx,cy,cz]=P(0,.68,0),turn=-1.16*look+.42*track-.12*reach
+    const nod=.24*look+.085*pop-.10*reach
+    headPose=([X,Y,Z])=>{
+     const dx=X-cx,dy=Y-cy,dz=Z-cz
+     const h=dx*cos(theta)-dz*sin(theta),f=dx*sin(theta)+dz*cos(theta)
+     const d=f*cos(nod)-dy*sin(nod)
+     return [cx+h*cos(turn+theta)+d*sin(turn+theta),cy+dy*cos(nod)+f*sin(nod),cz+d*cos(turn+theta)-h*sin(turn+theta)]
+    }
+   }
    shape([R(0,.702,.04,.116,.126),R(0,.845,.042,.215,.211),R(0,1.002,.016,.224,.22),R(0,1.13,.01,.09,.12)],11,skin)
    for(let side of [-1,1]){
     egg(...P(side*.209,.854,.01),.046*s,.069*s,.042*s,skin,6)
@@ -205,8 +293,15 @@ function scene3(canvas,software=false){
    const hat=child?0xc6985a:0x1c2d44
    shape([R(0,.743,-.053,.121,.117),R(0,.811,-.045,.187,.179),R(0,.949,-.024,.232,.222),R(0,1.077,-.014,.211,.215),R(0,1.16,0,.141,.144),R(0,1.176,0,0,0)],11,hair)
    if(child){
+    pipe(P(-.08,.91,.227),P(.08,.91,.227),.014,0x1e2b36)
+    egg(...P(0,.855,.249),.032,.029,.031,0xde8f61,7)
+    for(let i=-3;i<3;i++){
+     const smile=j=>P(j*.025,.792+.0027*j*j,.225-.002*j*j)
+     pipe(smile(i),smile(i+1),.008,0x783a30)
+    }
     shape([R(0,.927,0,.412,.398),R(0,.953,0,.424,.408),R(0,1.028,0,.259,.254),R(0,1.078,0,.249,.248,0x925331),R(0,1.21,0,.212,.21),R(0,1.246,0,.15,.158),R(0,1.25,0,0,0)],12,hat)
     for(let m of [-1,1])pipe(P(.239*m,.94,0),P(.137*m,.64,0),.006,0x3e2d30)
+    headPose=null
    }else{
     for(let j=0;j<11;j++){
      let a=TAU*j/11
@@ -215,8 +310,9 @@ function scene3(canvas,software=false){
     shape([R(0,.922,0,.236,.255),R(0,.944,0,.243,.258,0xffda9b),R(0,1.032,0,.247,.26),R(0,1.041,0,.238,.254,0x7796a1)],14,hat)
     egg(...P(0,.949,.218),.262,.033,.224,hat)
     box(...P(0,.982,-.261),.082,.042,.014,0xb9905b)
+    headPose=null
     let prev=grip,tip
-    pipe(butt,grip,.032,0xcd8e45,.029)
+    pipe(butt,grip.map((v,i)=>v+handle[i]*.072),.032,0xd69c5e,.029)
     pipe([hub[0]-.039,hub[1],hub[2]],[hub[0]+.04,hub[1],hub[2]],.089,0x1c3341,.089,12)
     pipe([knob[0]+.056,knob[1],knob[2]],knob,.016,0xc98539)
     for(let i=1;i<=15;i++){
@@ -227,7 +323,7 @@ function scene3(canvas,software=false){
      }else tip=[grip[0]+aim[0]*q+.58*q*q*bend+.26*p*q*q*q-.22*lean*q*q,grip[1]+aim[1]*q-(.32+(.18+load*.89)*p)*q*q*q+.024*sin(t*2)*q,grip[2]+aim[2]*q+q*.52]
      pipe(prev,tip,.015-.009*q,i%4===1?0xd9a659:0x362931,.015-.009*q,5);prev=tip
     }
-    mark=screen(tip)
+    mark=screen(viewAngle?orbit(tip):tip)
    }
   }
   person(false);person(true)
@@ -263,9 +359,11 @@ function scene3(canvas,software=false){
   shape([[x,.992,-.047,brim,kid?.45:.377],[x,1.022,-.044,brim+.012,kid?.45:.37],[x,1.033,0,.299,.272],[x,1.108,0,.286,.269,kid?0xa05f32:0x283a5c],[x,1.23,0,.205,.2],[x,1.241,0,0,0]],16,hat)
   if(!kid)for(let j=-4;j<=4;j++)egg(x+j*.053,1.16,0,.072,.103,.172,0x34343a,6)
  }
- return function draw(w,h,time,progress,pump,cast,bend,lean,zoom=1,hand=0,turn=0,winding=0,load=.45,coils=0,motion=null,zone=0){
+ return function draw(w,h,time,progress,pump,cast,bend,lean,zoom=1,hand=0,turn=0,winding=0,load=.45,coils=0,motion=null,zone=0,son=null){
+  reaction=son||{look:0,reach:0,cheer:0,track:0,pop:0}
   place=zone
   rodMotion=motion
+  viewAngle=(motion?.view||0)*.29;viewCos=cos(viewAngle);viewSin=sin(viewAngle)
   W=w;H=h;Y=.432*h
   const landscape=w>h
   F=min(w*1.54,h*1.46)*zoom
@@ -274,7 +372,9 @@ function scene3(canvas,software=false){
   camY=2.05-progress*(landscape?.514:.315);camZ=-3.39+progress*(landscape?2.32:2.36)
   F*=1-progress*(landscape?.105:.07)
   if(zone===1||zone===3)camY+=.21*progress+.135*(1-progress)
-  if(motion){camX-=.32*motion.back;camY+=(landscape?.54:.29)*motion.back;camZ-=.47*motion.back;F*=1-(landscape?.23:.17)*motion.back}
+  if(motion?.view){camX-=.10*motion.view;camY+=(landscape?.32:.52)*motion.view;camZ-=(landscape?.96:.28)*motion.view;F*=1-(landscape?.24:.07)*motion.view}
+  // Give the boy room to react before settling over the shoulder.
+  if(son)camZ-=progress*(.65*son.cheer+.52*son.reach+.52*son.look)
   lift=.027*sin(time*1.55);roll=.027*sin(time*1.12+.5)
   used=0;faces=[]
   if(motion?.portrait){
