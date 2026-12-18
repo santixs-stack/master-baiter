@@ -8,8 +8,8 @@ function rgb(hex){
  if(!colors.has(hex))colors.set(hex,[hex>>16&255,hex>>8&255,hex&255])
  return colors.get(hex)
 }
-function scene3(canvas){
- const g=canvas.getContext('webgl',{alpha:true,antialias:true,premultipliedAlpha:false})
+function scene3(canvas,software=false){
+ const g=!software&&canvas.getContext('webgl',{alpha:true,antialias:true,premultipliedAlpha:false,powerPreference:'low-power'})
  let vbo,loc,ctx,v=new Float32Array(180000),used,camX,camY,camZ,F,Y,W,H,faces=[],lift,roll,mark
  if(g){
   let program=g.createProgram()
@@ -20,7 +20,9 @@ function scene3(canvas){
   }
   shader(g.VERTEX_SHADER,'attribute vec3 point,paint; varying lowp vec3 tint; uniform vec4 view; void main(){float z=point.z;gl_Position=vec4(point.x*view.x,point.y*view.y+view.z*z,z*1.001-.16,z);tint=paint/255.;}')
   shader(g.FRAGMENT_SHADER,'precision mediump float;varying lowp vec3 tint;void main(){gl_FragColor=vec4(tint,1.);}')
-  g.linkProgram(program);g.useProgram(program);loc=g.getUniformLocation(program,'view')
+  g.linkProgram(program)
+  if(!g.getProgramParameter(program,g.LINK_STATUS))throw Error('Graphics program failed')
+  g.useProgram(program);loc=g.getUniformLocation(program,'view')
   vbo=g.createBuffer();g.bindBuffer(g.ARRAY_BUFFER,vbo)
   ;['point','paint'].forEach((name,i)=>{let a=g.getAttribLocation(program,name);g.enableVertexAttribArray(a);g.vertexAttribPointer(a,3,g.FLOAT,false,24,i*12)})
   g.enable(g.DEPTH_TEST);g.depthFunc(g.LEQUAL);g.clearColor(0,0,0,0)

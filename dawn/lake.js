@@ -15,6 +15,8 @@ function disk(ctx,color,x,y,r){
  ctx.beginPath();ctx.arc(x,y,r,0,TAU);ctx.fillStyle=color;ctx.fill()
 }
 function buildLake(w,h,d,zone){
+ // A collapsed panel has no drawable area. Never step a loop by zero.
+ if(!(w>0&&h>0&&d>0&&Number.isFinite(w+h+d)))return null
  const [,sky,rose,day,glow,haze,mid,bank,pine,leaf,shadow]=waters[zone],u=min(w,h*.94)
  const bg=document.createElement('canvas')
  bg.width=Math.round(w*d);bg.height=Math.ceil(h*d)
@@ -39,7 +41,7 @@ function buildLake(w,h,d,zone){
  disk(c,'#fff8cd',sx,sy,u*.057)
  // Compressed mountain faces and exposed ridgelines, with an open pass under the sun.
  for(let j=0;j<4;j++){
-  let top=[],dx=u*[.19,.124,.105,.068][j]
+  let top=[],dx=max(1,w/256,u*[.19,.124,.105,.068][j])
   const col=[haze,mid,bank,pine][j],y0=horizon+u*(j-3)*.004
   for(let x=-dx;x<w+dx*1.5;x+=dx){
    let t=abs(x-sx)/u
@@ -68,7 +70,7 @@ function buildLake(w,h,d,zone){
   for(let n=0;n<2;n++){
    let y=horizon+u*(.006+n*.044)
    let l=len*(1-n*.35)
-   for(let i=0;i<l+2;i+=u*.006){
+   for(let i=0;i<l+2;i+=max(1,w/768,u*.006)){
     let t=1-i/l,x=side===1?i:w-i
     const bottom=y+u*t*.026,high=horizon-u*(.006+t*(.066+.015*n))
     c.fillStyle=n?pine:bank;c.fillRect(x,high,u*.007+2,bottom-high)
@@ -101,7 +103,7 @@ function buildLake(w,h,d,zone){
  gleam.addColorStop(0,glow+'a5');gleam.addColorStop(1,glow+'00')
  const fade=c.createLinearGradient(0,horizon,0,h);fade.addColorStop(0,bank+'29');fade.addColorStop(.55,bank+'a4');fade.addColorStop(1,pine)
  let ripples=Array.from({length:425},()=>[R(),R()**1.45,R()*7,R()])
- return function lake(ctx,t,wind){
+ function lake(ctx,t,wind){
   ctx.drawImage(bg,0,0,w,h)
   ctx.save()
   const start=horizon+1
@@ -136,4 +138,6 @@ function buildLake(w,h,d,zone){
    for(let i=0;i<90;i++)ctx.fillRect((i*157+sin(t+i)*12)%w,(i*43+t*(zone===1?19:290))%h,1,zone===1?2:8)
   }
  }
+ lake.release=()=>{bg.width=reflection.width=0;bg.height=reflection.height=0}
+ return lake
 }

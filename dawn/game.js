@@ -11,8 +11,11 @@ function status(){
  $('ready').textContent=!storage?'Progress stays in this session':offline?'Saved on device · Offline ready':'Saved on device'
 }
 if('serviceWorker' in navigator){
- navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).then(reg=>{
-  if(reg.scope===new URL('./',location.href).href){offline=true;status()}
+ navigator.serviceWorker.register('./sw.js').then(()=>navigator.serviceWorker.ready).then(async reg=>{
+  const base=new URL('./',location.href)
+  if(reg.scope!==base.href)return
+  const current=new URL(location.pathname,base)
+  if(await caches.match(current.href)){offline=true;status()}
  }).catch(()=>{})
 }
 const cues={"whip":[0,22560],"plop":[22560,20480],"ratchet":[43040,4320],"brake":[47360,41600],"dive":[88960,42080],"spray":[131040,41536],"snap":[172576,11712],"camera":[184288,48960]}
@@ -57,21 +60,60 @@ function arc(id,start,end){
 arc('track',0,1);arc('green',low,high);arc('danger',.887,1)
 let mode='dock',t=0,age=0,progress=0,stroke=0,spin=0,target=0,stress=.42,
  left=0,length=0,id=0,boss=false,run=0,runs=0,slack=0,jump=1,lastTap=-10,count=0,grace=0
-const art=species.map((s,i)=>{let img=new Image();img.src='../f'+i+'.webp';return img})
+// Decode only the current catch. The offline worker stores the other files on disk.
+const art=[]
+function selectFish(i){
+ if(art[i])return
+ art.length=0
+ const img=new Image()
+ img.decoding='async';img.src='../f'+i+'.webp';art[i]=img
+}
 const bg=$('lake').getContext('2d'),front=$('surface').getContext('2d')
-let model=scene3($('boat')),lake,w,h,u,d
+let model,lake,w=0,h=0,u,d,activeZone=-1,sized=false,resizeAt=0
+let lite=typeof location!=='undefined'&&location.search.includes('lite=1')
+function startModel(){
+ let canvas=$('boat')
+ try{model=scene3(canvas,lite)}
+ catch(error){
+  // A WebGL canvas can't be switched to 2D after a failed shader.
+  const next=canvas.cloneNode(false)
+  canvas.replaceWith(next);canvas=next;lite=true
+  model=scene3(canvas,true)
+ }
+ canvas.addEventListener('webglcontextlost',e=>{
+  e.preventDefault();pause()
+  const next=canvas.cloneNode(false)
+  canvas.replaceWith(next);model=null;lite=true;sized=false
+ })
+}
 function resize(){
- w=play.clientWidth;h=play.clientHeight;u=min(w,h*.95);d=min(2,devicePixelRatio||1,2100/max(w,h))
+ const width=play.clientWidth,height=play.clientHeight
+ if($('location').textContent!==waters[log.zone][0])$('location').textContent=waters[log.zone][0]
+ if(document.hidden||width<64||height<64||!Number.isFinite(width+height)){
+  sized=false;return false
+ }
+ // Bound total pixels as well as each edge on high-density displays.
+ const ratio=min(lite?1:2,devicePixelRatio||1,(lite?1100:1760)/max(width,height),sqrt((lite?550000:1260000)/(width*height)))
+ if(model&&lake&&w===width&&h===height&&d===ratio&&activeZone===log.zone)return sized=true
+ if(!model)startModel()
+ w=width;h=height;u=min(w,h*.95);d=ratio
+ if(lake)lake.release()
  for(let id of ['lake','boat','surface']){
-  $(id).width=Math.round(w*d);$(id).height=Math.round(h*d)
+  const canvas=$(id),cw=max(1,Math.round(w*d)),ch=max(1,Math.round(h*d))
+  if(canvas.width!==cw)canvas.width=cw
+  if(canvas.height!==ch)canvas.height=ch
  }
  bg.setTransform(d,0,0,d,0,0);front.setTransform(d,0,0,d,0,0)
  lake=buildLake(w,h,d,log.zone)
- $('location').textContent=waters[log.zone][0]
+ activeZone=log.zone
+ return sized=!!lake
 }
-resize();window.addEventListener('resize',resize)
-$('boat').addEventListener('webglcontextlost',e=>{e.preventDefault();pause()})
-$('boat').addEventListener('webglcontextrestored',()=>{model=scene3($('boat'));resize()})
+function queueResize(){
+ resizeAt=performance.now()+95
+}
+window.addEventListener('resize',queueResize)
+window.addEventListener('pageshow',queueResize)
+if(typeof ResizeObserver==='function')new ResizeObserver(queueResize).observe(play)
 function zone(delta){
  log.zone=(log.zone+delta+waters.length)%waters.length
  save();resize();soundOn()
@@ -91,6 +133,7 @@ function cast(){
  count=log.catches.filter(c=>c.zone===log.zone).length
  boss=count%3===2
  id=boss?6+log.zone:count===0?[0,1,2,4][log.zone]:Math.floor(Math.random()*6)
+ selectFish(id)
  length=left=boss?11.2:6.2+min(count,4)*.5
  stress=.42;run=0;runs=0;slack=0;jump=1;lastTap=-10;grace=1.7
  change('cast');fx('whip');target-=215
@@ -268,9 +311,15 @@ function render(){
 let last=performance.now()
 function frame(now){
  requestAnimationFrame(frame)
- if(document.hidden||paper.open){last=now;return}
- if(now-last<13)return
+ if(document.hidden){sized=false;last=now;return}
+ if(!sized||resizeAt&&now>=resizeAt){
+  resizeAt=0
+  if(!resize()){last=now;return}
+  render();last=now;return
+ }
+ if(paper.open){last=now;return}
+ if(now-last<(lite?40:mode==='dock'?32:15))return
  let dt=min(.085,(now-last)/1000);last=now
  update(dt);render()
 }
-change('dock');render();requestAnimationFrame(frame)
+change('dock');if(resize())render();requestAnimationFrame(frame)
