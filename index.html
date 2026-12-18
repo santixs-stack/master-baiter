@@ -283,6 +283,14 @@ footer button,#paper[data-view=spread] footer button{font:italic 900 17px/1.1 va
  #paper[data-view=spread] #kicker{font-size:10px}
  #paper[data-view=spread] #heading{font-size:20px}
 }
+
+/* The winding symbol reads at the three o'clock edge, even at rest. */
+#play #windArrow{animation:crankCue 1.15s ease-in-out infinite;transform-origin:0 0}
+@keyframes crankCue{0%,100%{transform:scale(.96)}44%{transform:scale(1.07)}}
+#startTip b:before{display:inline-grid;place-items:center;margin-right:.33em;content:'1';width:1.36em;height:1.36em;background:#ffb63a;border:2px solid var(--ink);color:var(--ink);border-radius:55% 41% 48% 44%;font-style:italic;line-height:1}
+#startTip b:nth-child(2):before{content:'2';background:#9aeb7a}
+#startTip b:nth-child(3):before{content:'3';background:#ff895c}
+@media(max-width:540px){#startTip b{font-size:clamp(12px,3.5vw,16px);padding:6px 5px}#startTip b:before{display:none}}
 </style></head>
 <body>
 <main id="play" data-mode="dock">
@@ -399,17 +407,33 @@ footer button,#paper[data-view=spread] footer button{font:italic 900 17px/1.1 va
 </g>
 <!-- reel-end -->
 <g id="gauge" fill="none" stroke-width="13">
- <path id="track" stroke="#fff2b9"/><path id="green" stroke="#61ef71"/><path id="danger" stroke="#ff503d"/>
- <path id="needle" d="M-6 -97H6L5 -79L0 -64L-5 -79Z" stroke="#23152c" stroke-width="3" fill="#ff6443"/>
+ <path d="M-73.81 25.22A78 78 0 1 1 73.81 25.22" stroke="#23152c" stroke-width="19" stroke-linecap="round"/>
+ <path id="track" stroke="#fff2b9"/><path id="green" stroke="#61ed6c"/><path id="danger" stroke="#ff503d"/>
+ <path d="M-73 24L-78 24M73 24L78 24" stroke="#23152c" stroke-width="3"/>
+ <g id="needle" stroke="#23152c" stroke-linejoin="round">
+  <path d="M-8 -93Q0 -100 8 -93L5 -77L0 -65L-5 -77Z" stroke-width="3.5" fill="#fa573a"/>
+  <path d="M-5 -92L4 -93L-3 -88Z" stroke="none" fill="#ffe491"/>
+  <circle cy="-84" r="2.8" fill="#fff8ce" stroke-width="1.7"/>
+ </g>
 </g>
 <g id="prompt" stroke-linecap="round" stroke-linejoin="round">
  <circle id="readyRing" r="90" fill="none" stroke="#fff193" stroke-width="4"/>
- <g id="windArrow" fill="none" stroke="#edffab" stroke-width="6"><circle r="29" fill="#135760" stroke="#23152c" stroke-width="4"/>
- <path d="M-15 1A15 15 0 1 1 -8 14M-22 -6L-15 3L-6 -4"/></g>
- <g id="ease" fill="#fff3d2"><circle r="27" fill="#df3f32" stroke="#23152c" stroke-width="4"/><path d="M-11 -12h8v24h-8zM3 -12h8v24H3z"/></g>
+ <g id="windArrow" stroke="#23152c">
+  <circle r="33" fill="#124c58" stroke-width="4"/>
+  <path d="M-29 2A29 29 0 0 1 15 -25" stroke="#299b93" stroke-width="3" fill="none"/>
+  <!-- Clockwise from lower left, over the top to the right edge, then down. -->
+  <path d="M-9 21C-34 11 -26 -24 -2 -25Q18 -26 23 -6L31 -8L21 16L4 -3L12 -4C6 -21 -17 -14 -16 2Q-16 13 -9 21Z" fill="#a2fb68" stroke-width="3"/>
+  <path d="M-20 -8Q-14 -23 2 -21M13 -16L17 -11" stroke="#fff6bd" stroke-width="3" fill="none"/>
+  <path d="M10 -2L21 6L27 -2L21 12Z" fill="#45c566" stroke="none"/>
+ </g>
+ <g id="ease" stroke="#25162b" stroke-width="3">
+  <circle r="32" fill="#fa5136" stroke-width="4"/>
+  <path d="M-15 8L-23 0Q-25 -7 -19 -6L-13 -2L-16 -15Q-16 -21 -10 -19L-7 -7L-8 -21Q-6 -26 -1 -23L0 -8L2 -21Q6 -24 9 -19L8 -6L13 -15Q19 -17 19 -10L16 8L9 19H-8Z" fill="#ffe092"/>
+  <path d="M-10 6Q0 -2 9 5M-10 16H11V23H-10Z" fill="#ff9f36"/>
+ </g>
 </g>
 </svg></button>
-<div id="startTip"><b>← Pull left</b><b>Wait for green</b><b>Flick right &amp; release →</b></div></main>
+<div id="startTip"><b>Pull left</b><b>Wait for green</b><b>Flick right &amp; release</b></div></main>
 <dialog id="paper" aria-labelledby="heading">
 <button id="close" aria-label="Close">×</button>
 <small id="kicker"></small><h2 id="heading"></h2>
@@ -492,7 +516,7 @@ function shirtArm(c,shoulder,elbow,wrist,axis,near){
  const a=Math.atan2(ey-sy,ex-sx),b=Math.atan2(wy-ey,wx-ex)
  const turn=clamp(Math.atan2(sin(a-b),cos(a-b)),0,2.85)
  const along=Math.hypot(ex-sx,ey-sy),length=Math.hypot(wx-ex,wy-ey)
- const radius=near?25:20,bulge=near?33:26
+ const radius=near?23:20,bulge=near?32:26
  const tuck=min(.68*along,.62*length,radius*Math.tan(turn*.5))
  const roll=radius*4/3*Math.tan(turn*.25)
  const point=(x,y,angle)=>(s,v)=>[x+cos(angle)*s-sin(angle)*v,y+sin(angle)*s+cos(angle)*v]
@@ -505,7 +529,7 @@ function shirtArm(c,shoulder,elbow,wrist,axis,near){
   'C'+U(roll,radius)+' '+F(-roll,radius)+' '+F(0,radius)+
   'C'+F(length*.31,radius+3)+' '+W(-23,16)+' '+W(-11,18)+
   'L'+W(2,16)+'L'+W(2,-16)+'L'+W(-10,-18)+
-  'C'+W(-30,-17)+' '+F(tuck+25,-radius-3)+' '+F(tuck+5,-radius)+
+  'C'+W(-30,-17)+' '+F(min(length-22,tuck+25),-radius-3)+' '+F(tuck+5,-radius)+
   'Q'+crease(0,pinch+2*fold)+' '+U(-tuck-6,-radius)+
   'C'+U(-tuck-23,-radius-1)+' '+upper(18,-bulge-7)+' '+neck
  // Match the shoulder to the torso fill, leaving the armhole open.
@@ -577,8 +601,11 @@ function rig(canvas){
   // shoulder blade travel forward on delivery and lift under a load.
   const shoulder=[100-24*cos(lean)+137*sin(lean)+10*reach-4*back,
    -30+breath-24*sin(lean)-137*cos(lean)-6*back-6*reach-5*brace]
-  const gx=224+57*reach-18*back-20*back*(1-back)-12*brace+steer*13*progress
-  const gy=-195-106*flick-64*progress-34*pump-57*reach-36*back*(1-back)+breath
+  // In a relaxed pose the elbow points toward the camera. Project
+  // the bones into the side view before solving, easing to full reach.
+  const ready=1-ease(0,.93,max(abs(flick),reach,progress,back))
+  const gx=224+8*ready+57*reach-18*back-20*back*(1-back)-12*brace+steer*13*progress
+  const gy=-195-17*ready-106*flick-64*progress-34*pump-57*reach-36*back*(1-back)+breath
   const angle=-.108-(m?.angle??(.47+.64*progress))-.2*pump-.18*progress*steer
   const tipLen=portrait?367:348
   const rod=(f)=>{
@@ -642,7 +669,7 @@ function rig(canvas){
   // Solve from the shoulder to the grip with the elbow on the low side.
   // Include the palm in the second bone so the wrist meets the cuff.
   const dx=gx-shoulder[0],dy=gy-shoulder[1],span=Math.hypot(dx,dy)
-  const upper=105,lower=137
+  const upper=105-18*ready,lower=137-24*ready
   const along=(upper**2-lower**2+span**2)/(2*span)
   const drop=sqrt(max(0,upper**2-along**2))
   const elbow=[shoulder[0]+(dx*along-dy*drop)/span,shoulder[1]+(dy*along+dx*drop)/span]
@@ -1084,17 +1111,17 @@ function castKeys(k){
 // Show the gesture on the water, leaving the two targets unobstructed.
 function castDemo(c){
  const clock=reduced?0:age%4.3
- const x=w<h*.75 ? .87*w : max(.67*w,min(.755*w,w-155)),y=waterLevel()+u*.112+clamp(.115*u,38,68)
+ const x=w<h*.75 ? .84*w : max(.67*w,min(.755*w,w-155)),y=waterLevel()+u*.112+clamp(.115*u,38,68)
  const span=min(drawSpan()*.82,(w<h*.75 ? .20 : .225)*w)
  const p=ease(.32,1.16,clock)-ease(1.72,2.03,clock)
  const cx=x-span*p,go=clock>=1.62&&clock<2.35
  const cream='#fff1c1',ink='#231731',green='#bcff98'
  c.save()
- c.globalAlpha=clock<2.35?1:.48+.52*ease(3.85,4.3,clock)
+ c.globalAlpha=clock<2.35?1:.76+.24*ease(3.85,4.3,clock)
  c.strokeStyle=ink;c.lineWidth=4;c.lineCap='round'
- c.beginPath();c.moveTo(x-span,y);c.lineTo(x,y);c.stroke()
- c.strokeStyle=cream;c.lineWidth=1.6;c.setLineDash([3,5]);c.stroke();c.setLineDash([])
- const label=clock>=2.03&&go?'RELEASE':go?'FLICK':clock>=1.16&&clock<1.62?'HOLD':'CAST'
+ c.beginPath();c.moveTo(x-span,y);c.quadraticCurveTo(x-span*.55,y+7,x,y);c.stroke()
+ c.strokeStyle=cream;c.lineWidth=1.6;c.stroke()
+ const label=clock>=2.03&&go?'LET GO!':go?'FLICK!':clock>=1.16&&clock<1.62?'HOLD':'CAST'
  c.font='italic 900 15px system-ui';c.textAlign='center';c.textBaseline='middle'
  c.lineWidth=5;c.lineJoin='round';c.strokeStyle=ink;c.fillStyle=go?green:cream
  c.strokeText(label,x-span*.5,y+25);c.fillText(label,x-span*.5,y+25)
@@ -1112,8 +1139,8 @@ function castDemo(c){
   c.strokeStyle=ink;c.lineWidth=1.7;c.beginPath();c.moveTo(-10,0);c.lineTo(10,0);c.stroke()
   disk(c,'#fffde5',-4,-5,2);c.restore()
  }
- if(clock<1.16||clock>=2.35)directionCue(c,x-span-(w<h?3:14),y,PI)
- else if(go)directionCue(c,min(x+23,w-24),y,0,true)
+ if(clock<1.16||clock>=2.35)directionCue(c,cx-37,y,PI)
+ else if(go)directionCue(c,min(cx+37,w-22),y,0,true)
  else {
   c.beginPath();c.arc(cx,y,ring-1,-PI/2,-PI/2+TAU*ease(1.16,1.62,clock))
   c.strokeStyle=green;c.lineWidth=3;c.stroke()
@@ -1135,8 +1162,7 @@ function showLanding(c,b){
  c.font='italic 900 16px system-ui'
  const labelX=clamp(x,34,w-34)
  c.strokeText(text,labelX,y-28);c.fillStyle='#fff4ce';c.fillText(text,labelX,y-28)
- c.beginPath();c.moveTo(x-6,y-19);c.lineTo(x+6,y-19);c.lineTo(x,y-9);c.closePath()
- c.stroke();c.fillStyle=gold;c.fill()
+ flyMarker(c,x,y-11)
  c.beginPath();c.ellipse(x,y,16,6,0,0,TAU);c.lineWidth=4;c.stroke()
  c.lineWidth=2;c.strokeStyle=gold;c.stroke();c.restore()
 }
@@ -1150,12 +1176,12 @@ function castCue(c,b){
   return
  }
  showLanding(c,b)
- const r=clamp(u*.061,20,31),cx=clamp(b.x,r+8,w-r-8)
+ const r=clamp(u*.064,24,32),cx=clamp(b.x,r+8,w-r-8)
  const cy=clamp(min(b.y-58,waterLevel()-r-31),r+8,h-r-8)
  const timer=b.at===null?0:((b.flick??t)-b.at)/b.delay,go=timer>=.87&&timer<=1.84
  c.save()
- c.beginPath();c.arc(cx,cy,r,0,TAU);c.fillStyle='#221933e8';c.fill()
- c.strokeStyle='#f5e3b77a';c.lineWidth=3;c.stroke()
+ c.beginPath();c.arc(cx,cy,r,0,TAU);c.fillStyle='#144963';c.fill();c.strokeStyle='#24152d';c.lineWidth=10;c.stroke()
+ c.strokeStyle='#9f633e';c.lineWidth=5;c.stroke()
  c.beginPath();c.arc(cx,cy,r,-PI/2,-PI/2+TAU*clamp(timer/.87))
  c.strokeStyle=go?'#caff91':timer>1.84?'#ff916d':'#ffeab4';c.lineWidth=4;c.stroke()
  if(b.drive===1){
@@ -1184,17 +1210,65 @@ function sonPose(){
  kidTime=t
  return kid
 }
+// The glove stays upright on horizontal gestures. Its fingertip leads the motion.
 function directionCue(c,x,y,angle,glow=false){
- c.save();c.translate(x,y);c.rotate(angle)
- c.lineCap='round';c.lineJoin='round'
- for(let j=0;j<2;j++){
-  const q=reduced?.65:(t*1.38+j*.5)%1
-  c.globalAlpha=reduced?1:.38+.62*sin(PI*q)
-  const dx=reduced?j*13-6:(q-.5)*31
-  c.beginPath();c.moveTo(dx-6,-10);c.lineTo(dx+4,0);c.lineTo(dx-6,10)
-  c.lineWidth=7;c.strokeStyle='#172c33ce';c.stroke()
-  c.lineWidth=3.6;c.strokeStyle=glow?'#c6ffa6':'#ffe4a6';c.stroke()
+ const {shape,stroke,ink}=painter(c)
+ const lateral=abs(cos(angle))>.8
+ const demo=mode==='dock'||mode==='aim'
+ const size=demo?.71:clamp(u/450,.86,1.14)
+ const pulse=reduced?0:sin(t*(demo?6:9))
+ const move=demo?pulse*2:pulse*5
+ const edge=25*size+5
+ c.save()
+ c.translate(clamp(x,edge,w-edge),clamp(y,edge,h-edge))
+ if(lateral)c.scale(cos(angle)<0?-1:1,1)
+ else c.rotate(angle)
+ c.translate(move,0);c.scale(size,size);c.lineJoin='round';c.lineCap='round'
+ const color=glow?'#7bf67a':'#ffca48',shade=glow?'#26a974':'#f08035'
+ shape('M-19 -10Q-8 -14 3 -11L20 -12C29 -11 29 -3 21 -2L9 -1Q14 3 10 6Q12 9 7 11Q6 17 -2 16L-16 12Z',color,3)
+ shape('M-15 4Q-3 10 8 7L4 10L6 12Q4 16 -12 12Z',shade,0)
+ stroke('M10 -1L1 -1M10 6L2 5M7 11L0 10M-10 -4Q-3 -8 2 -4L-4 1','#613033',1.8)
+ stroke('M-7 -9L1 -9M5 -8L20 -9','#fff6bb',3)
+ shape('M-23 -11L-14 -12L-13 13L-23 12Z','#ff6941',3)
+ stroke('M-20 -8L-17 -8','#ffec7d',2)
+ for(const [a,b,v] of [[-34,-27,-6],[-39,-28,1],[-32,-27,8]]){
+  const path='M'+a+' '+v+'L'+b+' '+(v-1)
+  stroke(path,ink,5);stroke(path,'#fff3ad',2.3)
  }
+ c.restore()
+}
+// Breaking water and a fleeting fin mark a feeding fish.
+function rise(x,y,r,lit){
+ const c=front,{shape,stroke}=painter(c)
+ const q=reduced?.39:(t*.49+(lit?0:.5))%1
+ c.save();c.translate(x,y);c.lineJoin='round';c.lineCap='round'
+ for(let i=0;i<2;i++){
+  const f=(q+i*.5)%1,R=(.52+.65*f)*r
+  c.globalAlpha=1-f*.8
+  c.beginPath();c.ellipse(0,1,R,.23*R,-.05,.2,PI-.27)
+  c.ellipse(0,1,R,.23*R,-.05,PI+.18,TAU-.3)
+  c.strokeStyle='#15435e';c.lineWidth=4;c.stroke()
+  c.strokeStyle=lit?'#ffdf79':'#c0f5ef';c.lineWidth=2.2;c.stroke()
+ }
+ c.globalAlpha=1
+ const size=clamp(r/42,.7,1.18)
+ c.scale(size,size)
+ c.save();c.scale(1,.4+.6*sin(PI*q))
+ shape('M-14 1Q-1 -4 4 -16Q11 -13 11 1Z',lit?'#ffc447':'#78cfc3',2.4)
+ stroke('M4 -10L1 -4M7 -7L6 -4','#824731',1.6)
+ c.restore()
+ shape('M-18 1L-10 0L-14 -6Q-4 1 5 -1L16 -6L13 -1L21 0Q8 7 -18 1','#fff8d6',1.4)
+ stroke('M-7 6L6 5M-21 -3L-24 -5M18 -8L21 -12','#fff4c9',2.5)
+ c.restore()
+}
+function flyMarker(c,x,y){
+ const {shape,stroke}=painter(c)
+ c.save();c.translate(x,y);c.rotate(-.22);c.lineJoin='round';c.lineCap='round'
+ stroke('M-8 1Q-7 9 0 4L5 1','#251632',3)
+ shape('M-1 0Q-13 -6 -13 -13Q-4 -12 2 -4L1 -12Q8 -10 6 0Z','#fffada',1.8)
+ shape('M-10 -1Q-1 -5 6 -2Q9 1 6 3L-7 3Z','#ff713a',2)
+ stroke('M-3 -2L-3 2M1 -2L1 2','#ffe566',1.8)
+ disk(c,'#281633',7,0,3.4);disk(c,'#fff1c2',7,-1,1.3)
  c.restore()
 }
 function lakeCues(x,y){
@@ -1596,13 +1670,13 @@ function guide(){
   label='Watch the fly'
  }else if(mode==='bite'){
   title='Strike!';label='Set hook'
-  hint=(badSet>0?'Other way! ':'')+(stripSet?'↓ Strip down now':'↑ Lift the rod now')
+  hint=(badSet>0?'Other way! ':'')+(stripSet?'Strip down now':'Lift the rod now')
  }else if(mode==='fight'){
   title=max(.1,left).toFixed(1)+' m'
   if(!small&&!runs){hint='Hook set';label='Hold steady'}
   else if(run){
    label=loose>0?'Line clearing':'Let it run'
-   hint=brakeTime>0?'Release the handle':loose>0?'Let the line run':run>0?'← Pull left and hold':'Pull right and hold →'
+   hint=brakeTime>0?'Release the handle':loose>0?'Let the line run':run>0?'← Pull left and hold':'Pull right and hold'
    cue='free'
   }else if(stress>high){hint=label='Ease off';cue='stop'}
   else if(small){hint='Pull down to strip line';label='Strip down'}
@@ -1922,18 +1996,6 @@ function update(dt){
  }
  if(mode!=='dock'&&mode!=='result')guide()
 }
-function rise(x,y,r,lit){
- const c=front
- c.save()
- for(let i=0;i<3;i++){
-  const q=(t*.68+i/3)%1
-  c.beginPath();c.ellipse(x,y,r*(.4+.83*q),r*(.11+.24*q),0,0,TAU)
-  c.strokeStyle=lit?'#fff7cc':'#fff9e6';c.globalAlpha=(1-q)*.95;c.lineWidth=lit?3:1.75;c.stroke()
- }
- c.globalAlpha=1
- disk(c,'#193c49b0',x,y,4.4);disk(c,lit?'#f99c44':'#ffefc2',x,y,2.6)
- c.restore()
-}
 function aimGuide(tip){
  const x=w*aimX,y=waterLevel()+u*aimY,c=front
  rise(farSpot*w,waterLevel()+u*.058,u*.088,aimX>=splitSpot)
@@ -1985,7 +2047,7 @@ function surface(tip,x,y,flick){
   c.save();c.beginPath();c.arc(x,y,23,-PI/2,-PI/2+TAU*clamp(pressure/(heavy?.88:.52)))
   c.strokeStyle='#caff91';c.lineWidth=3;c.stroke();c.restore()
  }
- if(a&&mode!=='bite'){disk(c,'#803319',x,y,4);disk(c,'#ff8844',x,y-1,3)}
+ if(a&&mode!=='bite')flyMarker(c,x,y-1)
 }
 function render(){
  lake(bg,t)
