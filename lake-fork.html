@@ -1681,7 +1681,12 @@ function guide(){
   }else if(stress>high){hint=label='Ease off';cue='stop'}
   else if(small){hint='Pull down to strip line';label='Strip down'}
   else{
-   hint=stress<low?'Pick up slack':grace>0?'Tap or rub the reel':'Keep the needle in green'
+   // Give each prompt a margin so it doesn't flash on every tap.
+   if(grace>0)reelPace=0
+   else if(stress<low)reelPace=-1
+   else if(stress>.62)reelPace=1
+   else if(stress>.365&&stress<.54)reelPace=0
+   hint=grace>0?'Tap or rub the reel':reelPace<0?'Reel faster!':reelPace>0?'Slow down':'Keep the needle in green'
    label='Tap or rub';cue='wind'
   }
  }
@@ -1763,24 +1768,28 @@ function retrieve(metres,manual){
  }
  
 }
+const spoolStep={tension:.035,metres:.126,travel:.94,brake:.08}
+let reelPace=0
 function tap(){
  if(paper.open)return
  if(mode==='dock'){aim();return}
  if(mode==='aim'){if(!drawback?.pull)cast();return}
  if(mode==='bite'){setHook(stripSet?1:-1);return}
- if(mode!=='fight'||small||t-lastTap<.09)return
- lastTap=t
+ if(mode!=='fight'||small||t-lastTap<.074)return
+ lastTap=max(t,lastTap+.09)
  if(run||!runs){
   // Grabbing a direct-drive handle during the run stops the slipping clutch.
   if(run&&loose<=0){
-   brakeTime=.17;stress+=.17;tipEcho=.5;fx('ratchet',.24,.71)
+   brakeTime=.17;stress+=spoolStep.brake;tipEcho=.5;fx('ratchet',.24,.71)
    if(stress>=1)lose('Line snapped','Let the handle spin freely when the fish runs. Pull the rod sideways to turn the fish.')
   }
   return
  }
- grace=0;stress+=heavy?.054:.049
+ grace=0
+ // A loose line takes a little less effort to pick up than a loaded one.
+ stress+=spoolStep.tension*(stress<low?1.25:1)
  if(stress>=1){lose('Line snapped','Let the needle fall back into green between turns.');return}
- retrieve(stress>=low&&stress<=high?.192:.064,false)
+ retrieve(spoolStep.metres*(stress>=low&&stress<=high?1:.2),false)
 }
 function strip(distance){
  if(!small||mode!=='fight'||t-lastTap<.18)return
@@ -1809,7 +1818,7 @@ function windMove(e){
  else if(step>=2)f.travel+=step
  if(step>=2||!inside){f.x=e.clientX;f.y=e.clientY}
  f.inside=inside
- const click=f.radius*.66
+ const click=f.radius*spoolStep.travel
  if(f.travel>=click&&t-lastTap>=.095){
   f.travel%=click;tap()
  }
@@ -1985,9 +1994,15 @@ function update(dt){
    else{
     // Recoveries alternate with shorter, harder surges. Watch the rod and needle.
     const surge=sin(hooked*2.26+personality*TAU)
-    stress=max(0,stress-dt*((small?.123:heavy?.225:.197)-.051*pose-(small?.036:.089)*surge))
+    const drain=small?.123-.051*pose-.036*surge
+     :(heavy?.219:.197)-.034*pose-(heavy?.062:.052)*surge
+    stress=max(0,stress-dt*drain)
    }
-   slack=stress<=0?slack+dt:0
+   // Occasional taps at zero used to reset the loss timer indefinitely.
+   // Give the angler time to recover, then bleed off slack as tension returns.
+   if(small)slack=stress<=0?slack+dt:0
+   else if(stress<.075)slack+=dt
+   else if(stress>.12)slack=max(0,slack-2*dt)
    if(slack>1.35){lose('Hook slipped',small?'Pull line down in short strips to stay tight.':'Wind in the loose line before the hook slips.');return}
   }
   const goal=run?.55+run*.24:.56+.095*sin(t*1.86)+.12*steer
