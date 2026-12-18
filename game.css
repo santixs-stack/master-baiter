@@ -84,7 +84,7 @@ b{color:var(--gold)}
 #sweet{position:absolute;left:60%;width:22%;height:100%;background:#ffc12d}
 #progress{margin-top:12px;height:7px;overflow:hidden}
 #progress div{background:#54e5ff;height:100%}
-.fight .meter{background:linear-gradient(90deg,#de4d34,#fb9144 13%,#ffcd31 22%,#30ce81 23%,#3dda91 76%,#ffc439 77%,#ff5940 90%)}
+.fight .meter{background:linear-gradient(90deg,#de4d34,#fb9144 13%,#ffcd31 var(--green-start),#30ce81 var(--green-start),#3dda91 var(--green-end),#ffc439 var(--green-end),#ff5940 90%)}
 .fight #sweet{display:none}
 @media(orientation:portrait){#rig{left:50%;width:min(88vw,440px)}#action{height:clamp(62px,8.6dvh,96px);font-size:clamp(1.4rem,3.2dvh,2rem)}#hint{top:21%}}
 @media(max-height:540px) and (orientation:landscape){#rig{left:auto;right:var(--side);translate:none;width:43%;gap:5px;bottom:9px}#action{min-height:46px;height:13dvh;width:86%}#hint{top:var(--top);left:53%;translate:-35%;max-width:45%;font-size:1rem;padding:.55em}#hint.bite{font-size:1.6rem}.status{font-size:.75rem}.status div{padding:0 .6em;gap:.3em}.meters{padding:5px 11px 9px}.meter{height:10px}#progress{margin-top:8px;height:5px}#stats{margin-bottom:6px}#fly{min-height:38px}}

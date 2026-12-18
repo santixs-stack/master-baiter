@@ -1,5 +1,9 @@
 'use strict'
 const $=s=>document.querySelector(s), menu=$('#menu'), water=$('#water'), overlay=$('#overlay'), panel=$('article'), act=$('#action'), flyBtn=$('#fly'), meter=$('.meters'), hint=$('#hint'), cv=$('canvas'), ctx=cv.getContext('2d')
+// Both fishing modes use this range for the bar, tap rewards and warnings.
+const greenLow=.28,greenHigh=.70
+meter.style.setProperty('--green-start',greenLow*100+'%')
+meter.style.setProperty('--green-end',greenHigh*100+'%')
 const icon=id=>'<svg aria-hidden="true"><use href="#'+id+'"/></svg>', clamp=(v,l,h)=>Math.max(l,Math.min(h,v)), rand=(lo,hi)=>lo+Math.random()*(hi-lo)
 const species=[['Largemouth bass',1.2,4.9],['Rainbow trout',.52,2.6],['Brown trout',.65,3.7],['Smallmouth bass',.6,2.9],['Brook trout',.25,1.6],['Golden bass',4.8,7.5]]
 const flies=[['Bass popper','Draws bass to the surface.','#ff6638'],['Elk hair caddis','A dry fly for rising trout.','#ffe098'],['Woolly bugger','A streamer for larger fish. Harder to reel in.','#a7d761']]
@@ -494,14 +498,14 @@ function tapReel(){
  if(stress>=.94){result(false,'Line snapped!','Slow your taps when the tension marker gets close to red.');return}
  const cadence=elapsed-lastClick
  lastClick=elapsed;turn+=104;act.style.setProperty('--turn',turn+'deg')
- const inGreen=stress>=.21&&stress<=.77
+ const inGreen=stress>=greenLow&&stress<=greenHigh
  streak=inGreen?(cadence<.62?streak+1:1):0;bestChain=Math.max(bestChain,streak)
  stress=Math.min(1,stress+(hot>0?.058:.078+fish.level*.014))
  dist+=((inGreen?1:.59)+(hot>0?.46:0)+Math.min(.18,streak*.02))/(chase?(fish.id>=6?40+stage*7:landed?24:18):18+fish.level*23+(fish.id===5?11:0))
  impact=1
  if(!cue('ratchet',.88+stress*.35+rand(-.04,.04),.92))note(350+stress*600,136,.055,0,.13,'triangle')
  if(streak>0&&streak%5===0){bonus+=25;note(980,1450,.16);flash(streak+' chain! <b>+25</b>',.53)}
- if(stress>.77){label('Easy! Let the tension drop.');water.classList.add('tight');act.firstElementChild.innerHTML='Ease off';navigator.vibrate?.(12);note(150,65,.12)}
+ if(stress>greenHigh){label('Easy! Let the tension drop.');water.classList.add('tight');act.firstElementChild.innerHTML='Ease off';navigator.vibrate?.(12);note(150,65,.12)}
  if(levels.length&&dist>=levels[0]){if(fish.id>=6)warnBoss();else unitPull()}
  else if(dist>=1){dist=1;fightUI();phase='land';elapsed=0;water.classList.remove('tight');act.disabled=true;act.firstElementChild.innerHTML='Landed!';flash('Fish landed!',.65);label('In the net!');fizz(2900,.51);navigator.vibrate?.([27,25,45])}
 }
@@ -581,13 +585,13 @@ function fightStep(dt){
  }
  if(elapsed-lastClick>.78)streak=0
  if(notice<=0){
- if(streak>=3&&stress<.78){combo.hidden=false;combo.innerHTML='<b>×'+streak+'</b> chain'}
+ if(streak>=3&&stress<=greenHigh){combo.hidden=false;combo.innerHTML='<b>×'+streak+'</b> chain'}
  else combo.hidden=true
  }
- const red=stress>.78
+ const red=stress>greenHigh
  if(water.classList.contains('tight')!==red)act.firstElementChild.innerHTML=red?'Ease off':icon('reel')+'Tap to reel'
  water.classList.toggle('tight',red)
- label(red?'Easy! Let the tension drop.':stress<.2?'Slack! Tap faster!':hot>0?'Fish stunned! Tap fast!':elapsed<1.5?'Fish on! Tap to reel.':'Keep tapping. Stay in green.')
+ label(red?'Easy! Let the tension drop.':stress<greenLow?'Slack! Tap faster!':hot>0?'Fish stunned! Tap fast!':elapsed<1.5?'Fish on! Tap to reel.':'Keep tapping. Stay in green.')
  fightUI()
 }
 function fightUI(){
@@ -773,7 +777,7 @@ function underwater(dt){
  lineAnchor+=(rodTarget-lineAnchor)*(1-Math.exp(-dt*6.9))
  const anchor=W*lineAnchor
  ctx.beginPath();ctx.moveTo(anchor,-10);ctx.quadraticCurveTo((mx+anchor)*.5+Math.cos(yaw)*(1-stress)*U*.115,my*.4,mx,my)
- line('#0027448c',3.2);line(stress>.78?'#ff964f':'#fff6bc',1.65)
+ line('#0027448c',3.2);line(stress>greenHigh?'#ff964f':'#fff6bc',1.65)
  ctx.save();ctx.translate(x,y);ctx.rotate(slope)
  const img=images[fish.id+1]
  if(img.naturalWidth){
