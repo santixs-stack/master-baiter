@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Master Baiter · Dawn</title>
+<meta name="theme-color" content="#162c3b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="style.css"></head>
+<body>
+<main id="play" data-mode="dock">
+<canvas id="lake"></canvas><canvas id="boat"></canvas><canvas id="surface"></canvas>
+<div id="shade"></div>
+<header id="home">
+<h1>Master Baiter</h1>
+<nav><button id="prev" aria-label="Previous lake">‹</button><span id="location"></span><button id="next" aria-label="Next lake">›</button></nav>
+</header>
+<div id="hud" hidden>
+<strong id="meters"></strong>
+<div id="hint" role="status"></div>
+<button id="pause" aria-label="Pause"><svg viewBox="0 0 32 32"><path stroke-width="4" d="M11 7V25M21 7V25"/></svg></button>
+</div>
+<button id="sound" aria-label="Mute"><svg viewBox="0 0 32 32"><path d="M5 12H10L17 6V26L10 20H5Z"/><path id="waves" d="M21 11Q26 16 21 21M25 7Q33 16 25 25"/></svg></button>
+<button id="book"><svg viewBox="0 0 50 38"><path d="M2 4Q14 0 25 7Q36 0 48 4V34Q37 30 25 36Q13 30 2 34ZM25 7V36"/><path d="M7 11Q13 9 19 12M7 16Q13 14 19 17M30 12Q36 9 42 11M30 17Q36 14 42 16" stroke-width="1.3"/></svg>Field notes</button>
+<button id="reel" aria-label="Cast a line"><svg viewBox="-100 -100 200 200" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+<defs>
+<linearGradient id="metal" x2="30%" y2="100%"><stop stop-color="#fffae2"/><stop offset=".24" stop-color="#bd9961"/><stop offset=".47" stop-color="#fff2c8"/><stop offset=".75" stop-color="#b48550"/><stop offset="1" stop-color="#e5bd79"/></linearGradient>
+<linearGradient id="ivory" x2="70%" y2="100%"><stop stop-color="#fffcde"/><stop offset="1" stop-color="#ddbf94"/></linearGradient>
+<linearGradient id="wood" x2="100%" y2="50%"><stop stop-color="#ffb965"/><stop offset=".63" stop-color="#da672a"/><stop offset="1" stop-color="#863b20"/></linearGradient>
+</defs>
+<circle r="86" cy="4" fill="#111f26" stroke="#75503d" stroke-width="3"/>
+<circle r="85" fill="#152d33" stroke="url(#metal)" stroke-width="4"/>
+<circle r="78" fill="none" stroke="#efd8a3" stroke-width="1"/>
+<g id="spool">
+<circle r="68" fill="#132d32" stroke="#99734c" stroke-width="2"/>
+<g transform="rotate(0)"><path d="M0 -66v6" stroke="#e9c98b" stroke-width="1.4"/></g><g transform="rotate(9)"><path d="M0 -66v3" stroke="#e9c98b" stroke-width="1.4"/></g><g transform="rotate(18)"><path d="M0 -66v3" stroke="#e9c98b" stroke-width="1.4"/></g><g transform="rotate(27)"><path d="M0 -66v3" stroke="#e9c98b" stroke-width="1.4"/></g><g transform="rotate(36)"><path d="M0 -66v3" stroke="#e9c98b" stroke-width="1.4"/></g><g transform="rotate(45)"><path d="M0 -66v6" stroke="#e9c98b" stroke-width="1.4"/></g><g transform="rotate(54)"><path d="M0 -66v3" stroke="#e9c98b" stroke-width="1.4"/></g><g transform="rotate(63)"><path d="M0 -66v3" stroke="#e9c98b" stroke-width="1.4"/></g><g transform="rotate(72)"><path d="M0 -66v3" stroke="#e9c98b" stroke-width="1.4"/></g><g transform="rotate(81)"><path d="M0 -66v3" stroke="#e9c98b" stroke-width="1.4"/></g><g transform="rotate(90)"><path d="M0 -66v6" stroke="#e9c98b" stroke-width="1.4"/></g><g transform="rotate(99)"><path d="M0 -66v3" stroke="#e9c98b" stroke-width="1.4"/></g><g transform="rotate(108)"><path d="M0 -66v3" stroke="#e9c98b" stroke-width="1.4"/></g><g transform="rotate(117)"><path d="M0 -66v3" stroke="#e9c98b" stroke-width="1.4"/></g><g transform="rotate(126)"><path d="M0 -66v3" stroke="#e9c98b" stroke-width="1.4"/></g><g transform="rotate(135)"><path d="M0 -66v6" stroke="#e9c98b" stroke-width="1.4"/></g><g transform="rotate(144)"><path d="M0 -66v3" stroke="#e9c98b" stroke-width="1.4"/></g><g transform="rotate(153)"><path d="M0 -66v3" stroke="#e9c98b" stroke-width="1.4"/></g><g transform="rotate(162)"><path d="M0 -66v3" stroke="#e9c98b" stroke-width="1.4"/></g><g transform="rotate(171)"><path d="M0 -66v3" stroke="#e9c98b" stroke-width="1.4"/></g><g transform="rotate(180)"><path d="M0 -66v6" stroke="#e9c98b" stroke-width="1.4"/></g><g transform="rotate(189)"><path d="M0 -66v3" stroke="#e9c98b" stroke-width="1.4"/></g><g transform="rotate(198)"><path d="M0 -66v3" stroke="#e9c98b" stroke-width="1.4"/></g><g transform="rotate(207)"><path d="M0 -66v3" stroke="#e9c98b" stroke-width="1.4"/></g><g transform="rotate(216)"><path d="M0 -66v3" stroke="#e9c98b" stroke-width="1.4"/></g><g transform="rotate(225)"><path d="M0 -66v6" stroke="#e9c98b" stroke-width="1.4"/></g><g transform="rotate(234)"><path d="M0 -66v3" stroke="#e9c98b" stroke-width="1.4"/></g><g transform="rotate(243)"><path d="M0 -66v3" stroke="#e9c98b" stroke-width="1.4"/></g><g transform="rotate(252)"><path d="M0 -66v3" stroke="#e9c98b" stroke-width="1.4"/></g><g transform="rotate(261)"><path d="M0 -66v3" stroke="#e9c98b" stroke-width="1.4"/></g><g transform="rotate(270)"><path d="M0 -66v6" stroke="#e9c98b" stroke-width="1.4"/></g><g transform="rotate(279)"><path d="M0 -66v3" stroke="#e9c98b" stroke-width="1.4"/></g><g transform="rotate(288)"><path d="M0 -66v3" stroke="#e9c98b" stroke-width="1.4"/></g><g transform="rotate(297)"><path d="M0 -66v3" stroke="#e9c98b" stroke-width="1.4"/></g><g transform="rotate(306)"><path d="M0 -66v3" stroke="#e9c98b" stroke-width="1.4"/></g><g transform="rotate(315)"><path d="M0 -66v6" stroke="#e9c98b" stroke-width="1.4"/></g><g transform="rotate(324)"><path d="M0 -66v3" stroke="#e9c98b" stroke-width="1.4"/></g><g transform="rotate(333)"><path d="M0 -66v3" stroke="#e9c98b" stroke-width="1.4"/></g><g transform="rotate(342)"><path d="M0 -66v3" stroke="#e9c98b" stroke-width="1.4"/></g><g transform="rotate(351)"><path d="M0 -66v3" stroke="#e9c98b" stroke-width="1.4"/></g>
+<circle r="54" fill="none" stroke="#a4794b" stroke-width="19"/>
+<circle r="53" fill="none" stroke="url(#ivory)" stroke-width="19"/>
+<g transform="rotate(0)"><circle cy="-53" r="7" fill="#192f32" stroke="#fff4d2" stroke-width="1"/><path d="M-6 -54q6 -9 12 0" fill="none" stroke="#070f16" stroke-width="2"/></g><g transform="rotate(20)"><circle cy="-53" r="7" fill="#192f32" stroke="#fff4d2" stroke-width="1"/><path d="M-6 -54q6 -9 12 0" fill="none" stroke="#070f16" stroke-width="2"/></g><g transform="rotate(40)"><circle cy="-53" r="7" fill="#192f32" stroke="#fff4d2" stroke-width="1"/><path d="M-6 -54q6 -9 12 0" fill="none" stroke="#070f16" stroke-width="2"/></g><g transform="rotate(60)"><circle cy="-53" r="7" fill="#192f32" stroke="#fff4d2" stroke-width="1"/><path d="M-6 -54q6 -9 12 0" fill="none" stroke="#070f16" stroke-width="2"/></g><g transform="rotate(80)"><circle cy="-53" r="7" fill="#192f32" stroke="#fff4d2" stroke-width="1"/><path d="M-6 -54q6 -9 12 0" fill="none" stroke="#070f16" stroke-width="2"/></g><g transform="rotate(100)"><circle cy="-53" r="7" fill="#192f32" stroke="#fff4d2" stroke-width="1"/><path d="M-6 -54q6 -9 12 0" fill="none" stroke="#070f16" stroke-width="2"/></g><g transform="rotate(120)"><circle cy="-53" r="7" fill="#192f32" stroke="#fff4d2" stroke-width="1"/><path d="M-6 -54q6 -9 12 0" fill="none" stroke="#070f16" stroke-width="2"/></g><g transform="rotate(140)"><circle cy="-53" r="7" fill="#192f32" stroke="#fff4d2" stroke-width="1"/><path d="M-6 -54q6 -9 12 0" fill="none" stroke="#070f16" stroke-width="2"/></g><g transform="rotate(160)"><circle cy="-53" r="7" fill="#192f32" stroke="#fff4d2" stroke-width="1"/><path d="M-6 -54q6 -9 12 0" fill="none" stroke="#070f16" stroke-width="2"/></g><g transform="rotate(180)"><circle cy="-53" r="7" fill="#192f32" stroke="#fff4d2" stroke-width="1"/><path d="M-6 -54q6 -9 12 0" fill="none" stroke="#070f16" stroke-width="2"/></g><g transform="rotate(200)"><circle cy="-53" r="7" fill="#192f32" stroke="#fff4d2" stroke-width="1"/><path d="M-6 -54q6 -9 12 0" fill="none" stroke="#070f16" stroke-width="2"/></g><g transform="rotate(220)"><circle cy="-53" r="7" fill="#192f32" stroke="#fff4d2" stroke-width="1"/><path d="M-6 -54q6 -9 12 0" fill="none" stroke="#070f16" stroke-width="2"/></g><g transform="rotate(240)"><circle cy="-53" r="7" fill="#192f32" stroke="#fff4d2" stroke-width="1"/><path d="M-6 -54q6 -9 12 0" fill="none" stroke="#070f16" stroke-width="2"/></g><g transform="rotate(260)"><circle cy="-53" r="7" fill="#192f32" stroke="#fff4d2" stroke-width="1"/><path d="M-6 -54q6 -9 12 0" fill="none" stroke="#070f16" stroke-width="2"/></g><g transform="rotate(280)"><circle cy="-53" r="7" fill="#192f32" stroke="#fff4d2" stroke-width="1"/><path d="M-6 -54q6 -9 12 0" fill="none" stroke="#070f16" stroke-width="2"/></g><g transform="rotate(300)"><circle cy="-53" r="7" fill="#192f32" stroke="#fff4d2" stroke-width="1"/><path d="M-6 -54q6 -9 12 0" fill="none" stroke="#070f16" stroke-width="2"/></g><g transform="rotate(320)"><circle cy="-53" r="7" fill="#192f32" stroke="#fff4d2" stroke-width="1"/><path d="M-6 -54q6 -9 12 0" fill="none" stroke="#070f16" stroke-width="2"/></g><g transform="rotate(340)"><circle cy="-53" r="7" fill="#192f32" stroke="#fff4d2" stroke-width="1"/><path d="M-6 -54q6 -9 12 0" fill="none" stroke="#070f16" stroke-width="2"/></g>
+<g transform="rotate(0)"><path d="M-5 -45L-3 -17H3L5 -45Z" fill="url(#ivory)"/><path d="M-5 -45L-3 -17" stroke="#a77e55" stroke-width="1.6"/></g><g transform="rotate(60)"><path d="M-5 -45L-3 -17H3L5 -45Z" fill="url(#ivory)"/><path d="M-5 -45L-3 -17" stroke="#a77e55" stroke-width="1.6"/></g><g transform="rotate(120)"><path d="M-5 -45L-3 -17H3L5 -45Z" fill="url(#ivory)"/><path d="M-5 -45L-3 -17" stroke="#a77e55" stroke-width="1.6"/></g><g transform="rotate(180)"><path d="M-5 -45L-3 -17H3L5 -45Z" fill="url(#ivory)"/><path d="M-5 -45L-3 -17" stroke="#a77e55" stroke-width="1.6"/></g><g transform="rotate(240)"><path d="M-5 -45L-3 -17H3L5 -45Z" fill="url(#ivory)"/><path d="M-5 -45L-3 -17" stroke="#a77e55" stroke-width="1.6"/></g><g transform="rotate(300)"><path d="M-5 -45L-3 -17H3L5 -45Z" fill="url(#ivory)"/><path d="M-5 -45L-3 -17" stroke="#a77e55" stroke-width="1.6"/></g>
+<circle r="39" fill="none" stroke="#cb9f69" stroke-width="1"/>
+<g transform="translate(37 38)"><circle r="14" fill="#111e21" cy="3"/><circle r="12" fill="url(#metal)"/><circle cy="-2" r="10" fill="url(#wood)"/><circle cy="-3" r="4" fill="#563121"/><path d="M-2 -1L2 -5" stroke="#ffc880" stroke-width="1.6"/></g>
+<circle cx="-37" cy="-38" r="5.3" fill="url(#metal)"/>
+</g>
+<circle r="23" stroke="#fff1c6" stroke-width="2" fill="#1e3534"/>
+<circle r="18" fill="url(#metal)" stroke="#926436"/>
+<circle r="13" fill="none" stroke="#684729"/>
+<path d="M-7 5L7 -5" stroke="#503827" stroke-width="3"/>
+<g id="gauge" fill="none">
+<path id="track" stroke="#f8e5c3" stroke-width="12"/>
+<path id="green" stroke="#92d070" stroke-width="12"/>
+<path id="danger" stroke="#d97648" stroke-width="12"/>
+<path id="needle" d="M-4 -97H4L2 -70L0 -66L-2 -70Z" stroke="#3e271a" stroke-width="2" fill="#ff7137"/>
+</g></svg></button>
+<div id="verb">Cast a line</div>
+</main>
+<dialog id="paper" aria-labelledby="heading">
+<button id="close" aria-label="Close">×</button>
+<small id="kicker"></small><h2 id="heading"></h2>
+<div id="detail"></div>
+<footer><button id="mainAction"></button><button id="back"></button></footer>
+<div id="ready"></div>
+</dialog>
+<script src="lake.js"></script><script src="boat.js"></script><script src="game.js"></script></body></html>
