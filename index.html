@@ -450,6 +450,30 @@ footer button,#paper[data-view=spread] footer button{font:italic 900 17px/1.1 va
 #home nav #lakes svg{fill:none}
 #paper .destination img{object-position:50% 0%}
 #paper .destination:focus-visible{outline:3px solid #174556;outline-offset:1px}
+/* Clear the ankles and the waterline. Keep the journal by the other controls. */
+@media(orientation:landscape){
+ #play:not([data-footing=boat]) #book{bottom:auto;left:auto;right:calc(var(--edge) + 108px);top:var(--top)}
+ #play:not([data-footing=boat]) #book svg{width:48px}
+ #play:not([data-footing=boat]) #book span{font-size:12px}
+}
+@media(orientation:portrait){
+ #play:not([data-footing=boat]) #book{bottom:calc(var(--bottom) - 4px);left:max(10px,env(safe-area-inset-left))}
+ #play:not([data-footing=boat]) #book svg{width:clamp(42px,9vw,72px)}
+ #play:not([data-footing=boat]) #book span{font-size:clamp(11px,2.2vw,16px)}
+}
+@media(orientation:landscape) and (max-height:520px){
+ #play:not([data-footing=boat]) #home{display:grid;grid-template-columns:auto auto;column-gap:8px;align-items:center}
+ #play:not([data-footing=boat]) #home h1{grid-row:1/3}
+ #play:not([data-footing=boat]) #home h1 img{width:clamp(98px,22vw,155px)}
+ #play:not([data-footing=boat]) #home nav{margin-top:0}
+ #play:not([data-footing=boat]) #home #tripStatus{margin-top:0}
+}
+@media(orientation:landscape) and (max-width:630px){
+ #play:not([data-footing=boat]) #home{column-gap:0}
+ #play:not([data-footing=boat]) #home h1 img{width:18vw}
+ #play:not([data-footing=boat]) #book span{display:none}
+ #play:not([data-footing=boat]) #book svg{width:44px}
+}
 </style></head>
 <body>
 <main id="play" data-mode="dock">
@@ -720,8 +744,10 @@ function layers(c){
   stroke('M154 '+(y+8)+'l11 -1','#c1c4bd',2)
  }
  if(zone===5){
-  shape('M36 -48L193 -44L201 -21L175 8L49 5Z','#547568',3)
-  stroke('M47 -38L190 -34','#263b42',9)
+  shape('M34 -50Q104 -31 196 -49L192 -6Q121 5 38 -8Z','#516658',3)
+  stroke('M37 -37Q107 -18 193 -36','#24313a',11)
+  shape('M142 -36L169 -39L170 -24L143 -20Z','#72797c',2.5)
+  stroke('M148 -32L163 -34','#e1d4aa',3)
  }
 }
 function flower(c,x,y,color){
@@ -745,47 +771,135 @@ function sleevePattern(c,upper,F,length,along){
   stroke('M'+F(length*.45,-20)+'L'+F(length*.44,22),kits[zone][1],3)
  }
 }
-function pier(c,zone){
- const {shape,stroke,ink}=painter(c)
- const [,,,,,,wood,shade]=kits[zone],cap=zone===3?'#a9ffdb':'#ffcf74'
- shape('M-460 -48L422 -29L504 44L489 77L-460 88Z',shade,4)
- for(let j=0;j<4;j++){
-  const y=-45+22*j,x=418+j*22
-  shape('M-450 '+y+'L'+x+' '+(y+6)+'l21 22L-450 '+(y+21)+'Z',j%2?wood:cap,2.5)
-  stroke('M'+(x-145)+' '+(y+16)+'l73 1m8 1h21M22 '+(y+12)+'h85',shade,1.6)
-  disk(c,ink,x-17,y+15,2.7)
+// The near edge runs under the sit bones. Hardware and posts stay behind the feet.
+function pier(c,zone,time){
+ const {shape,stroke,ink}=painter(c),isPine=zone===1
+ const edge=isPine?'#b26136':'#287c77',shade=isPine?'#673639':'#214656'
+ const tops=isPine?['#ec9959','#f4b267']:['#8cceae','#a6dabb']
+ const trim=isPine?'#ffdb90':'#daf5bd'
+ // Piles, cross brace and the dock's shadow under the lip.
+ shape('M-480 13L437 8L475 44L-480 90Z','#12263766',0)
+ shape('M328 63L449 158L451 187L295 68Z',shade,3.4)
+ for(const x of [-19,440]){
+  shape('M'+x+' 24h39l-3 152q-16 9 -35 0Z',shade,3)
+  stroke('M'+(x+28)+' 80l-2 92',edge,7)
+  stroke('M'+(x-8)+' 173q32 9 56 1m-67 7q29 8 76 2','#b7e8d6',3)
+  stroke('M'+(x+3)+' 187l28 2m-22 7h32','#14294299',5)
  }
- shape('M-450 40L506 48L501 82L-450 86Z',wood,3)
- stroke('M-450 45L502 53',cap,5)
- for(const x of [4,414]){
-  shape('M'+x+' 77h32l-2 47l-28 5Z',shade,3)
-  shape('M'+x+' -65l37 4v125l-36 3Z',wood,3)
-  stroke('M'+(x+8)+' -50l1 89m13 -43v35',cap,3)
-  c.beginPath();c.ellipse(x+19,-62,19,7,0,0,TAU);c.fillStyle=cap;c.fill();c.strokeStyle=ink;c.lineWidth=3;c.stroke()
-  for(let j=0;j<4;j++)stroke('M'+(x-2)+' '+(-41+j*6)+'q17 6 40 -2','#ffe5a4',4.5)
-  stroke('M'+(x-20)+' 119q34 -6 76 1m-86 8q34 5 67 1','#cde598',3)
-  disk(c,ink,x+18,50,5);disk(c,'#e9b879',x+17,49,2.7)
+ shape('M-480 30L497 29L491 69L-480 69Z',edge,4)
+ stroke('M-470 60H491',shade,10)
+ stroke('M-470 36H493',trim,4)
+ for(let j=0;j<3;j++){
+  const y=-51+27*j,x=427+j*23
+  shape('M-480 '+y+'H'+x+'l23 27H-480Z',tops[j%2],2.9)
+  stroke('M'+(x-139)+' '+(y+17)+'l63 -1m7 0h29M9 '+(y+11)+'h57M232 '+(y+17)+'l73 -1',edge,1.9)
+  disk(c,ink,x-8,y+12,2.6)
  }
+ for(let x of [14,46,279,425,472]){
+  disk(c,ink,x,49,4);disk(c,trim,x-1,48,2.2)
+ }
+ for(let x of [-16,429]){
+  c.save();c.translate(x,-54)
+  shape('M-16 2h39l2 71q-20 7-40 0Z',edge,3)
+  stroke('M-7 12l1 55M13 33v15',trim,3)
+  c.beginPath();c.ellipse(3,2,20,7,0,0,TAU);c.fillStyle=trim;c.fill();c.strokeStyle=ink;c.lineWidth=3;c.stroke()
+  for(let j=0;j<3;j++)stroke('M-17 '+(21+j*6)+'q19 6 42 -1','#ffe4ac',5)
+  c.restore()
+ }
+ for(let i=0;i<6;i++){
+  const a=i*89+6*sin(time+i)
+  stroke('M'+a+' '+(186+5*sin(time*1.7+i))+'l51 -1','#fff2af99',2.4)
+ }
+ shape('M18 16Q122 1 230 14L255 29H28Z M273 16Q329 3 403 16L422 29H273Z','#52264072',0)
 }
-function wading(c,time){
+// Each lower leg swings about its own knee, with the shoe fixed to the ankle.
+function dockFoot(c,x,y,a,small,far,accent){
+ const {shape,stroke,ink}=painter(c)
+ c.save();c.translate(x,y);c.rotate(a)
+ if(small)c.scale(.66,.66)
+ const skin=far?'#d67f54':'#ffb976',shoe=far?'#293241':accent
+ shape('M-24 -5Q-24 33 -15 59L-14 99L16 103L19 60Q33 4 23 -7Z',skin,3.6)
+ shape('M-22 4Q-23 35 -13 74L-4 80L-7 46L-15 23L22 18L23 1Z',far?'#a95645':'#d98256',0)
+ shape('M-18 67Q-1 72 20 66L20 99H-17Z','#fff1cc',3)
+ stroke('M-16 76Q2 80 19 75',shoe,4)
+ shape('M-23 91Q-4 99 16 85Q27 85 36 105L60 113Q71 117 69 132Q25 142 -23 133L-26 110Z',shoe,4)
+ shape('M-25 125Q20 133 68 122L71 134Q57 144 -23 138Z',far?'#bf995e':'#ffe5ad',3.6)
+ stroke('M8 98L25 95M17 106L33 102M24 113L40 110',far?'#bba99e':'#ffebbf',3.8)
+ stroke('M-16 101L-15 116L3 118','#ffffff8c',3)
+ c.restore()
+}
+function sit(c,time,zone){
+ const {shape,stroke,ink}=painter(c),boot=zone===1?'#905336':'#254763'
+ dockFoot(c,228,22,-.22,false,true,boot)
+ shape('M100 -28L199 -41Q266 -49 258 23L201 39L130 13Z','#906147',3)
+ dockFoot(c,188,42,.09,false,false,boot)
+ shape('M35 -30Q20 16 61 25L143 25L153 55Q186 72 221 51Q234 -39 186 -37L129 -30Z','#dfac70',4)
+ shape('M33 -11Q36 27 84 24L144 23L157 50L177 56L160 2Q104 18 33 -11Z','#ac714c',0)
+ stroke('M154 45Q178 60 222 44M160 0L177 -11M74 0L111 -7',ink,2.5)
+ shape('M72 -9L128 -12L132 12L109 23L76 18Z','#cd905b',2.5)
+ stroke('M76 -4L105 4L129 -7','#553f3b',2.3);disk(c,ink,104,11,2.6)
+ stroke('M185 -29Q215 -26 215 -1','#ffda90',4)
+ const kick=reduced?0:.155*sin(time*2.45)
+ dockFoot(c,395,9,-.29-kick,true,true,boot)
+ shape('M344 -20Q402 -32 410 3L408 20L353 18Z','#544665',3)
+ dockFoot(c,357,19,.09+kick,true,false,zone===1?'#cb5135':'#227f76')
+ shape('M291 -17Q276 8 293 21Q313 28 333 21L334 28Q358 36 377 26L373 -14Q326 -23 291 -17Z','#675680',3)
+ shape('M289 -3L339 4L335 20Q274 30 289 -3Z','#413658',0)
+ stroke('M335 20Q354 26 376 19','#c6a1ae',3)
+}
+// The two anglers stand at different depths. Only their visible hip and thigh
+// contours cross the surface. The knees of the seated sprites are clipped out.
+function riverLegs(c,time,brace,turn){
+ const {shape,stroke,ink}=painter(c)
+ const bend=clamp(brace)*6+turn*3
+ c.save()
+ c.beginPath();c.moveTo(-35,-145);c.lineTo(520,-145)
+ c.lineTo(520,96);c.quadraticCurveTo(350,116+3*sin(time*2),230,95)
+ c.quadraticCurveTo(128,128+3*sin(time*1.5),-35,100);c.closePath();c.clip()
+ // Far leg bends toward the rod. Inside seam falls away behind the near leg.
+ shape('M98 -21L188 -34Q197 -4 191 16L202 36L198 43L'+(228+bend)+' 99L229 146H154L112 53Z','#435953',4)
+ shape('M171 19L192 42L186 47L211 95L185 91L173 63L138 44Z','#70856b',0)
+ stroke('M188 72L210 66M175 85L200 80','#32444a',3.5)
+ shape('M42 -42Q112 -16 188 -39L186 -5Q166 20 144 24L135 42L127 45L118 78L124 85L110 142L24 135L39 89L33 82L44 62L35 55Q24 28 42 -42Z','#788565',4)
+ shape('M37 -23Q72 -4 151 -12L124 14L101 9L126 21L107 47L77 57L105 57L88 102L57 120L116 126L120 86L114 80L123 44L133 39L142 22L165 15L188 -8L188 -33Z','#526851',0)
+ stroke('M46 -6L39 37L47 48M50 64L42 77M44 95L38 110','#b5ba80',5)
+ shape('M52 6L108 13L97 58L46 50Z','#63765b',3)
+ shape('M50 4L110 11L106 29L76 33L48 21Z','#9d9f72',3)
+ disk(c,ink,77,23,3.5)
+ stroke('M130 17L143 21M150 29L171 53M66 76L108 82',ink,2.8)
+ // A narrower bib for Junior. The top of the bib stays behind his hands.
+ shape('M293 25Q332 18 372 23L390 64L387 74L405 129H280L289 77L282 67Z','#617872',3.4)
+ shape('M363 35L384 49L382 74L398 112L372 121L341 80L333 111L305 112L321 72L300 76L328 45Z','#324751',0)
+ stroke('M295 47L291 65L300 70M299 83L295 105','#b3b980',4)
+ stroke('M335 103L341 74L353 69M349 65L370 58','#263344',3)
+ c.restore()
+ // Leave the near hand and cuff in front of the belt.
+ shape('M291 28Q326 31 375 27L383 62Q335 72 284 61Z','#596f62',3)
+ stroke('M288 51Q333 56 381 49','#232936',8)
+ shape('M341 45L361 44L362 58L342 59Z','#9ea584',2.4)
+ stroke('M345 51L357 51','#353b48',3)
+}
+function surfaceRipples(c,time,brace){
  const {shape,stroke}=painter(c)
- for(const [x,w] of [[66,58],[144,62],[294,41],[342,41]]){
-  shape('M'+x+' -15l'+w+' 3l5 81l-6 27l-'+(w-2)+' 1l-5 -51Z','#536e5b',3)
-  stroke('M'+(x+8)+' 9l4 62m3 -31l18 -7','#96a478',4)
-  stroke('M'+(x+w-8)+' 2l-3 49l-12 27','#253c3b',10)
- }
- shape('M286 -21L389 -22L388 43L347 47L338 31L292 47Z','#475937',2.7)
- stroke('M290 -13L386 -14','#7e8c52',4)
- shape('M43 -42Q110 -18 191 -43L207 27L138 40L122 22L60 39Z','#617c5a',3)
- stroke('M44 -26Q113 -6 193 -26','#232934',10)
- for(const [x,rad] of [[136,122],[333,96]]){
-  c.save();c.translate(x,82+3*sin(time*2))
-  c.fillStyle='#27527a'
-  c.beginPath();c.ellipse(0,1,rad,18,0,0,TAU);c.fill()
-  for(let j=0;j<5;j++){
-   const f=(time*.61+j/5)%1
-   c.globalAlpha=(1-f)*.9;c.beginPath();c.ellipse(0,0,rad*(.64+f*.76),10+32*f,0,j%2?-.31:2.7,j%2?2.5:5.9)
-   c.strokeStyle=j%2?'#8abfff':'#ffd8dc';c.lineWidth=3.8;c.stroke()
+ for(const [x,y,r] of [[126,110,108],[340,103,64]]){
+  const v=2*sin(time*1.7+x)
+  c.save();c.translate(x,y+v)
+  // Broken, coloured reflections keep the contact patch transparent.
+  for(let i=0;i<6;i++){
+   const f=i/6,X=sin(2.4*time+3*i+x)*9,Y=3+f*42
+   c.globalAlpha=(1-f)*.56
+   stroke('M'+(X-r*.75)+' '+Y+'q'+r*.36+' 4 '+r*.83+' 0m8 0l'+r*.53+' -2','#183442',7)
+  }
+  c.globalAlpha=.93
+  shape('M'+(-r-4)+' -7Q0 5 '+(r+4)+' -7Q'+r+' 13 0 9Q'+(-r)+' 11 '+(-r-4)+' -7Z','#3182a5',0)
+  stroke('M'+(-r-5)+' -5Q0 6 '+(r+2)+' -6','#baf3ed',3.5)
+  for(let j=0;j<3;j++){
+   const f=(time*.38+j/3+x*.003+.07*brace)%1
+   c.globalAlpha=.84*(1-f)
+   for(const [a,b] of [[.13,1.4],[1.57,2.97],[3.31,3.95],[5.56,6.12]]){
+    c.beginPath();c.ellipse(0,0,r+7+f*70,7+22*f+.9*v,.014*sin(time+x),a,b)
+    c.strokeStyle=j%2?'#92eafa':'#ffdfc2';c.lineWidth=3.7-1.9*f;c.stroke()
+   }
   }
   c.restore()
  }
@@ -895,6 +1009,29 @@ function juniorKit(c,pose,zone){
  stroke(belt,'#302534',7)
  stroke(belt,'#66545c',2)
  stroke(tab,'#ffe698',6)
+}
+// The same upper-body animation meets either a planted belt or a seat.
+// Follow the silhouettes under each wrist so fingers pass in front of clothing.
+const hipCuts=[
+ [143,'M90 276Q121 256 145 261L164 269Q193 276 203 279L226 258L245 256'],
+ [105,'M52 281Q93 245 144 267L162 263L202 262'],
+ [91,'M35 269Q66 240 95 260L100 275L152 286L159 267L184 267'],
+ [120,'M60 286Q88 256 116 265L149 274L193 289L219 266L248 265'],
+ [124,'M69 276Q110 252 157 268L177 260L228 259'],
+ [104,'M37 276Q75 253 91 264L129 272L146 264L183 263L233 257'],
+ [127,'M68 278Q102 253 153 268L172 260L224 262'],
+ [113,'M55 287Q96 260 121 273L163 285L174 260L225 260']
+]
+function ashore(c,boy,k,standing,tilt,lift){
+ const [hip,cut]=hipCuts[boy]
+ c.save()
+ c.translate(standing?337:334,standing?30:-9)
+ c.rotate(tilt)
+ c.scale(.865,.865)
+ c.translate(-hip+3*k.track,-260-min(lift*.3,3))
+ c.clip(new Path2D(cut+'L300 241V0H0V232Z'))
+ sprite(c,1,boy,150,150,300)
+ c.restore()
 }
 
 'use strict'
@@ -1073,7 +1210,8 @@ function rig(canvas){
  const c=canvas.getContext('2d'),{shape,stroke:line,ink}=painter(c)
  return (w,h,t,progress,pump,flick,bend,steer,scale,haul,spin,wind,load,loose,m,k)=>{
   c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,w,h)
-  const portrait=w<h,unit=portrait?min(w/721,h/1000):min(w/1030,h/588)
+  const portrait=w<h,unit=min(portrait?min(w/721,h/1000):min(w/1030,h/588),
+    h/(footing()==='pier'?753:footing()==='wade'?678:588))
   // A wide shot leaves room to see the backcast. Follow the delivery
   // toward the water, keeping the rise at its actual screen position.
   const wide=m?.wide||0,pan=m?.pan||0
@@ -1085,7 +1223,7 @@ function rig(canvas){
   const zone=log.zone,planks=zone===1||zone===3,shallows=zone===5
   const sway=reduced||planks||shallows?0:sin(t*1.6)
   const [, , , , , ,gunwale,hull]=kits[zone]
-  const oy=(portrait?h*.839:h*.864)+sx*(3*sway+4*progress)
+  const oy=hipHeight(w,h,sx)+sx*(3*sway+(planks||shallows?0:4*progress))
   c.save();c.translate(ox,oy);c.scale(sx,sx);c.lineCap='round';c.lineJoin='round'
   const twist=m?.twist||0,reach=m?.reach||0,back=m?.back||0
   const brace=progress*(.25+load*.7)+pump*.22
@@ -1134,8 +1272,10 @@ function rig(canvas){
    const l=f*tipLen*(1-(m ? .045 : .039)*bow*bow)*lerp(1,extent,ease(.32,1,-sin(a)))
    return [gx+l*cos(a)*projection,gy+l*sin(a)]
   }
-  if(planks)pier(c,zone)
-  else if(!shallows){
+  const clock=reduced?0:t
+  if(planks){pier(c,zone,clock);sit(c,clock,zone)}
+  else if(shallows)riverLegs(c,clock,brace,sidePull)
+  else{
   if(zone===2)shape('M-380 -51L466 -45L520 4L-380 38Z','#364d3d',3)
   else{
   // Back gunwale and seat.
@@ -1148,18 +1288,18 @@ function rig(canvas){
   const [face,boy]=reactions(k,load)
   const liftKid=boy===joy&&!reduced?12*abs(sin(age*7)):9*k.pop+(boy===2?4:0)
   // Junior pivots from the seat as the fish changes direction.
-  c.save();c.translate(338,-4)
-  if(!reduced)c.rotate(.015*sin(t*2.2)+.064*k.track+.058*k.reach+.02*effort)
-  if(shallows){c.beginPath();c.rect(-150,-300,350,288);c.clip()}
-  sprite(c,1,boy,(boy===2?35:0)+k.track*5,-111-(shallows?0:liftKid),shallows?262:260)
-  c.restore()
+  const tilt=reduced?0:.015*sin(t*2.2)+.064*k.track+.058*k.reach+.02*effort
+  if(planks||shallows)ashore(c,boy,k,shallows,tilt,liftKid)
+  else{
+   c.save();c.translate(338,-4);c.rotate(tilt)
+   sprite(c,1,boy,(boy===2?35:0)+k.track*5,-111-liftKid,260)
+   c.restore()
+  }
   // Hips stay planted, chest moves around them.
-  if(!shallows){
-  if(planks){c.save();c.beginPath();c.rect(-21,-100,300,111);c.clip()}
+  if(!shallows&&!planks){
   shape('M36 -33Q18 25 83 38L167 27L206 68L265 37Q258 -21 214 -34L160 -55Z','#d1a478')
   shape('M59 -22L127 -28L194 4L169 32L60 32Z','#986153',0)
   line('M199 -25L216 -14L200 -7M218 1L232 28','#4d3340',2)
-  if(planks)c.restore()
   }
   // Hang the spool below the cork on a short reel foot.
   const axisAngle=Math.atan2(sin(angle)*rise,projection*cos(angle)*(fighting?sweep:1))
@@ -1226,13 +1366,8 @@ function rig(canvas){
   // gripping fingers wrap around the front of the cork.
   shirtArm(c,shoulder,elbow,wrist,axis,true)
   rodHand(c,gx,gy,axisAngle,axis)
-  if(shallows)wading(c,reduced?0:t)
-  else if(planks){
-   // The seat faces the water. The edge board hides the bottom of the cels.
-   shape('M-99 3L394 13L411 45L-120 37Z',gunwale,3)
-   line('M-100 9L392 18',zone===1?'#ffd380':'#afffd5',4)
-   for(let j=0;j<6;j++)disk(c,ink,14+72*j,23+j*1.3,2.7)
-  }else{
+  if(shallows)surfaceRipples(c,clock,brace)
+  else if(!planks){
   if(zone===2||zone===4)skiff(c,zone)
   else{
   // Curved red hull and chrome trim cover the cut line of the seated characters.
@@ -1328,7 +1463,7 @@ function castLine(tip,x,y,s){
  const rear=s<.428,dir=rear?-1:1
  const pickup=ease(.063,.248,s),drop=ease(.843,1,s)
  const roll=rear?ease(.201,.422,s):ease(.579,.898,s)
- const anchor=.038*w,sky=h*(w<h?.839:.864)-570*castScale(w,h)-.046*u
+ const anchor=.038*w,sky=hipHeight(w,h,castScale(w,h))-570*castScale(w,h)-.046*u
  // Lift just the working length. Additional line shoots through the
  // guides on delivery rather than being dragged out on the backcast.
  const side=ease(1.05,2.1,w/h)
@@ -1398,7 +1533,16 @@ function drawCast(tip,x,y){
  disk(c,'#3e2033',0,0,3.35);disk(c,'#ff643b',0,0,2.15);disk(c,'#fffbc9',0,-1,1.05)
  c.restore()
 }
-function castScale(w,h){return min((w<h?w/721:w/1030)*.87,h*.001111)}
+function footing(){
+ return log.zone===1||log.zone===3?'pier':log.zone===5?'wade':'boat'
+}
+// Reserve space below the hip for shins and boots, or for the waterline.
+// The rod and both legs of the cast use the same frame of reference.
+function hipHeight(w,h,scale){
+ const base=h*(w<h?.839:.864)
+ return min(base,h-scale*(footing()==='pier'?211:footing()==='wade'?156:0))
+}
+function castScale(w,h){return min((w<h?w/721:w/1030)*.87,h*(footing()==='pier'?.001014:footing()==='wade'?.00107:.001111))}
 
 // A longer, silver trout with a soft dorsal, adipose fin and a spotted tail.
 // Its open lip uses the same (17,61) anchor as the other fish.
@@ -2158,10 +2302,11 @@ function tensionGauge(c){
 function holdingTurn(){return -run*pull>=.99}
 function swipePrompt(c,dir,label,good=false,fixed=false,fill=0,tone=null,down=false){
  const dock=mode==='dock',tall=w<h*(mode==='fight'||mode==='bite'?1:1.24)
- const size=dock?(w<h?min(1.08,w/442,h/785):min(1.04,w/1100,h/536)):
+ const compact=dock&&w<h&&w/h>.58
+ const size=compact?min(1.08,w/655):dock?(w<h?min(1.08,w/442,h/785):min(1.04,w/1100,h/536)):
   tall?min(1.23,w/377,h/603):min(1.19,w/727,h/400)
- const cx=dock?w*(w<h?.5:.666):tall?w*(w>h*.84?.432:.5):w*.528
- const cy=dock?h*(w<h?.46+.54*dockBand/h:.686):tall?(mode==='fight'||mode==='bite'?max(h*.263,121+32*size):max(h*.30,147+32*size)):h*.813
+ const cx=compact?w*.765:dock?w*(w<h?.5:.666):tall?w*(w>h*.84?.432:.5):w*.528
+ const cy=dock?h*(compact?.52:w<h?.427+.573*dockBand/h:.686):tall?(mode==='fight'||mode==='bite'?max(h*.263,121+32*size):max(h*.30,147+32*size)):h*.813
  const ink='#231631',cream='#fff8d6'
  const [gold,depth]=cueColors[tone||(good?'green':'yellow')]
  const stamp=mode==='fight'?(run?min(runAge,hooked-fightPlan.switched):hooked):age
@@ -2487,7 +2632,7 @@ if(location.protocol!=='file:'&&'serviceWorker' in navigator){
   const base=new URL('./',location.href)
   if(reg.scope!==base.href)return
   const current=new URL(location.pathname,base)
-  const cacheName='mb-ink-fork-v29'
+  const cacheName='mb-ink-fork-v30'
   if((await caches.keys()).includes(cacheName)&&await (await caches.open(cacheName)).match(current.href)){offline=true;status()}
  }).catch(()=>{})
 }
@@ -2706,6 +2851,7 @@ function startModel(){model=rig($('boat'))}
 function resize(){
  const width=play.clientWidth,height=play.clientHeight
  if(mode==='dock'&&height>0)dockBand=clamp(($('home').getBoundingClientRect().bottom||height*.205)+6,height*.16,height*.30)
+ play.dataset.footing=footing()
  safeTop=Number.parseFloat(window.getComputedStyle?.($('hud')).top)||10
  if($('location').textContent!==lakeName(log.zone)){
   $('location').textContent=lakeName(log.zone)
