@@ -15,8 +15,9 @@ Catch four fish per trip. Your heaviest wins. Field notes tracks the lake record
 
 - Pull left and keep your finger down. Wait for green, flick right, then lift. Lift before the flick to gather the line and try again. Taps never cast. A longer pull and faster flick reach farther.
 - Tap the orange reel on STRIKE! You can also swipe up after a close cast or down after a far cast.
-- Follow the arrow during a run. Swipe anywhere, hold when the arrow turns green, then change direction when it flips. The angler leans into the turn and the rod flexes as the line tightens. A perfect turn briefly increases how much line you recover. Chain up to three perfect turns for a bigger bonus. Listen for a left or right cue before the next run. Two missed runs lose the fish in normal play.
+- Follow the arrow during a run. Swipe anywhere, hold when the arrow turns green, then change direction when it flips. The angler leans into the turn and the rod flexes as the line tightens. A perfect turn doubles the distance you reel in for four pulls in the green zone. Each gold dot represents one bonus pull. Chain turns for up to six. Listen for a left or right cue before the next run. Two missed runs lose the fish in normal play.
 - Hold, tap or rub the green reel between runs. Release when it glows red. Keep tension in the striped meter’s green center. One in four close fish on average needs short down strokes instead. The rest use the reel for one run. Far fish always use the reel.
+- Open Field notes, then Fish guide to see the 20 species. Your first catch of each species fills in its silhouette and gets a stamp on the photo.
 - Open Field notes, then Trip photos. Tap the picture icon to preview a completed trip and save all four photos as one PNG.
 - The lake theme changes intensity during runs and the final retrieve. Music dips briefly for important sounds. A rising fanfare announces a trophy, and a stereo cue marks a reversal.
 - Controls & sound includes Easy reel, less motion, music and effects. Easy reel gives extra hook time, forgives missed turns and protects against excess tension while holding.
@@ -24,6 +25,6 @@ Catch four fish per trip. Your heaviest wins. Field notes tracks the lake record
 
 For offline play on iPhone or iPad, use Safari’s Share menu to add the game to the Home Screen. Open the installed game online first. Check Field notes for “Offline ready”. The browser and installed app may keep separate saves. Close old game windows between sessions to pick up updates.
 
-Serve the repository root over HTTPS or localhost. No build step is required for these release files. The two HTML entry points should match. Update the cache version in sw.js and the matching readiness check when changing assets.
+Serve the repository root over HTTPS or localhost. No build step is required for these release files. The four HTML entry points should match. Use play.html with a build query for a fresh launch while other tabs are open. Update the cache version in sw.js and the matching readiness check when changing assets.
 
 Music generated with Google Lyria. Fishing effects from ElevenLabs. Caveat is distributed under the SIL Open Font License in Caveat-OFL.txt.
