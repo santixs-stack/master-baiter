@@ -527,6 +527,42 @@ footer button,#paper[data-view=spread] footer button{font:italic 900 17px/1.1 va
  #play[data-still=false]+#paper[data-view=photo] .guideStamp{animation:stampIn .24s .18s both}
 }
 @keyframes stampIn{from{opacity:0;scale:1.18}70%{opacity:1;scale:.96}to{opacity:1;scale:1}}
+
+/* A single row keeps the next goal beside the trip photos. */
+.routeStrip{display:flex;align-items:center;justify-content:center;gap:12px;margin:8px auto 13px;background:#214650;color:#fff8d7;border:2px solid var(--ink);border-radius:9px 6px;line-height:1.12;width:min(100%,485px);padding:4px 9px;min-height:54px;text-align:left;box-shadow:0 2px var(--ink),inset 0 2px #42757b}
+.routeStrip>span:nth-child(2){flex:1}
+.routeStrip strong,.routeStrip small{display:block;letter-spacing:0;text-transform:none}
+.routeStrip strong{font:italic 900 clamp(13px,3.5vw,16px)/1.15 var(--comic)}
+.routeStrip small{color:#b9f4df;font:700 12px/1.15 system-ui;margin-top:2px}
+.routeStrip b,#nextStop{font:900 13px/1.1 var(--comic);color:#ffdb62}
+#nextStop{display:block;max-width:34%;text-align:right}
+#nextStop span{display:inline}
+#paper .lakeStars{font:900 18px/1 system-ui;letter-spacing:0;color:#ffdc48;white-space:nowrap;text-shadow:0 1px var(--ink)}
+#paper .lakeView{position:relative}
+#paper .destination .lakeStars{position:absolute;bottom:4px;margin:0;left:4px;padding:3px 6px 5px;background:#281735;border-radius:6px 3px;font-size:14px}
+#paper .fishCard[aria-pressed=true]{background:#abf1d5;box-shadow:0 2px var(--ink),inset 0 0 0 2px #229e79}
+.fishCard[aria-pressed=true] b{background:#126456;color:#fffde2}
+#paper .fishCard:focus-visible,#tourOpen:focus-visible,#nextStop:focus-visible{outline:3px solid #da5224;outline-offset:2px}
+#paper[data-view=lakes] #heading{font-size:clamp(20px,5vw,31px);margin-inline:34px}
+#paper[data-view=spread] .routeStrip{margin-top:16px}
+#tourOpen{margin:10px auto}
+@media(max-width:410px){
+ .routeStrip{gap:6px;padding-inline:6px}
+ #paper .routeStrip .lakeStars{font-size:14px}
+ #nextStop{font-size:12px}
+ .routeStrip small{font-size:11px}
+ #paper[data-view=lakes] #heading{margin:12px 12px}
+ #paper[data-view=spread] .prints{width:min(96%,44dvh)}
+}
+@media(max-height:520px) and (orientation:landscape){
+ #paper .destination .lakeStars{bottom:3px;font-size:12px;padding:2px 5px 3px}
+ #paper[data-view=lakes] #heading{font-size:21px}
+ #paper .tourTip{font-size:11px;line-height:1.1;margin:9px 0 1px}
+ #paper[data-view=spread] .prints{height:41dvh;width:min(90%,110dvh)}
+ #paper[data-view=spread] .routeStrip{margin:6px auto;min-height:44px;padding-block:0}
+ #paper[data-view=spread] footer{margin-top:7px}
+ #paper[data-view=spread] .print figcaption{font-size:clamp(11px,3.4dvh,15px)}
+}
 </style></head>
 <body>
 <main id="play" data-mode="dock">
@@ -752,10 +788,11 @@ function fishInfo(zone,id){
  const key=speciesId({zone,id})
  return fisheries[zone].find(f=>f.id===key)
 }
-function chooseFish(zone,short,roll=Math.random()){
+function chooseFish(zone,short,roll=Math.random(),target=null){
  const list=fisheries[zone],side=short?'near':'far'
- let chance=roll*list.reduce((total,f)=>total+f[side],0)
- return list.find(f=>(chance-=f[side])<0)||list[list.length-1]
+ const weight=f=>f[side]*(f===target?3:1)
+ let chance=roll*list.reduce((total,f)=>total+weight(f),0)
+ return list.find(f=>(chance-=weight(f))<0)||list[list.length-1]
 }
 function fishWeight(f,short,p){
  return Number((short?lerp(f.light,f.shortMax,p):lerp(f.longMin,f.cap,p)).toFixed(2))
@@ -769,20 +806,22 @@ let alarmUntil=0,strainUntil=0
 function celebrationLength(){return fightPlan.trophy?1.65:.9}
 function reactions(k,load){
  if(mode==='landing'){
-  const pose=fightPlan.trophy&&age<.79?shock:joy
-  return [pose,pose]
+  // Let Junior see the size first, then give Dad his own beat.
+  return fightPlan.trophy?[age<.19?focus:age<.91?shock:joy,age<.60?shock:joy]:
+   [age<.35?0:joy,age<.14?2:joy]
  }
  const reacting=mode==='bite'||k.reach>.16||k.cheer>.17
  const boy=reacting?2:k.look>.34?1:0
  if(mode!=='fight'){
-  const dad=mode==='bite'||mode==='wait'||mode==='dock'&&age%8>5?1:0
+  const dad=mode==='bite'||mode==='wait'||mode==='dock'&&(k.look>.41&&k.answer<.33||age%8>5)?1:0
   return [dad,boy]
  }
  // Hold reactions through successive taps, even if the gauge dips back.
  if(stress>high||slack>.18||stress<.115)alarmUntil=t+.58
  if(t<alarmUntil)return [panic,panic]
  if(fightPlan.trophy&&hooked<1.12)return [shock,shock]
- if(fightPlan.flash===2&&hooked<fightPlan.flashUntil-.55)return [0,joy]
+ if(fightPlan.flash===2&&hooked<fightPlan.flashUntil-.55)return [0,k.won>.38?joy:focus]
+ if(k.recoil>.44)return [2,shock]
  if(load>.53)strainUntil=t+.35
  return [t<strainUntil?2:focus,boy||focus]
 }
@@ -1044,7 +1083,7 @@ function dockFoot(c,x,y,a,size,far,shoe){
  if(far)shape(calf+sock+upper+sole,'#43193625',0)
  c.restore()
 }
-function sit(c,time,zone){
+function sit(c,time,zone,k){
  const {shape,stroke,ink}=painter(c)
  const texas=zone===1
  const dad=texas?['#995438','#653637','#ffc373']:['#285577','#142f51','#99dbdf']
@@ -1063,7 +1102,7 @@ function sit(c,time,zone){
  shape('M68 -11L131 -13L131 0L105 9L70 4Z','#efb979',2.4)
  disk(c,ink,105,3,2.5)
  stroke('M188 -27Q215 -24 214 5','#ffe1a4',4)
- const kick=reduced?0:.135*sin(time*2.45)
+ const kick=reduced?0:.108*sin(time*2.45)*(1-.82*k.scout)+.14*k.cheer*sin(time*11)-.085*k.recoil
  dockFoot(c,395,13,-.26-kick,.64,true,junior)
  shape('M326 -19Q391 -34 404 -13Q415 -5 414 24Q392 32 364 24Z','#33415b',3)
  shape('M365 16Q394 21 414 14L415 23Q390 32 367 24Z','#586885',2.4)
@@ -1101,7 +1140,7 @@ function riverLegs(c,time,brace,turn,pose){
 // The bib and the torso share a waist pivot, including the lift when he cheers.
 function wadingPose(k,tilt,lift,boy){
  const turn=reduced?Number(boy===1):ease(.04,.87,k.look)
- const lean=reduced?0:k.track*3+k.reach*4
+ const lean=reduced?0:k.track*3+k.reach*4-4*k.recoil+3*k.scout
  return {turn,x:337-10*turn+lean,y:30-3*turn-min(lift*.45,5),
   roll:.09*turn+.52*tilt,tilt:tilt-.045*turn}
 }
@@ -1404,12 +1443,14 @@ function buildLake(width,height,ratio=1,zone=log.zone){
    c.fillStyle='#ffbd45';c.fillRect(0,band-3,width,3)
   }
   if(reduced)return
+  if(c===bg)shoreline(c,zone,x,y,bw,bh,time)
   if(view.sun) sunTrack(c,x+bw*view.sun,y+bh*.44,width,bh,time)
   c.save();c.translate(0,band);horizon(c,width,height-band,time);c.restore()
   // Small moving highlights kept below the pier.
   for(let i=0;i<112;i++){
    const p=(i*.618034)%1,cy=y+bh*(.46+.535*p)
    const cx=width*((i*.34793)%1)+sin(time*1.43+i)*width*.013
+   if(zone===0&&cy<y+bh*.48&&cx>x+bw*.39&&cx<x+bw*.84)continue
    c.fillStyle=i%5?'#baf2e8':view.color
    c.globalAlpha=(.5+.5*cos(time*(1+i%4*.19)+i*5.2))**3*.58
    c.beginPath();c.ellipse(cx,cy,bw*(.002+.009*p),.6+p*1.1,0,0,TAU);c.fill()
@@ -1649,9 +1690,12 @@ function rig(canvas){
   const brace=progress*(.25+load*.7)+pump*.22
   const fighting=mode==='fight'||mode==='landing'
   const sidePull=fighting?steer*progress:0
-  const lean=-.189*twist+.042*reach-.025*back-.135*brace+(sidePull<0?.077:.14)*sidePull+.009*sway
+  // Lead a change of direction with the wrist. Let the shoulder and hips
+  // catch up in sequence, with a shorter settling motion after a good turn.
+  const react=reduced?0:.072*k.scout-.085*k.recoil+.051*k.won-.058*k.celebrate
+  const lean=react-.189*twist+.042*reach-.025*back-.135*brace+(sidePull<0?.077:.14)*sidePull+.009*sway
   const effort=mode==='fight'&&run&&!reduced?sin(runAge*12)*1.9:0
-  const breath=sway*2+effort+(reduced?0:1.4*sin(t*2.15))-3*back+3*reach
+  const breath=(reduced?0:4*k.scout-5*k.celebrate-4*k.won)+sway*2+effort+(reduced?0:1.4*sin(t*2.15))-3*back+3*reach
   const windup=reduced?0:(mode==='cast'||mode==='aim'?m?.haul||0:0)
   const cloth=dress(t,zone,lean,breath,reach,back,brace,sidePull,pump+.4*windup)
   // Rotate the shoulder with the same pivot as the collar. Let the
@@ -1661,7 +1705,7 @@ function rig(canvas){
   // In a relaxed pose the elbow points toward the camera. Project
   // the bones into the side view before solving, easing to full reach.
   const ready=1-ease(0,.93,max(abs(flick),reach,progress,back))
-  const gx=m?.gripX??224+8*ready+57*reach-18*back-20*back*(1-back)-12*brace+sidePull*27
+  const gx=(m?.gripX??224+8*ready+57*reach-18*back-20*back*(1-back)-12*brace+sidePull*27)+react*95
   const gy=m?m.gripY+sway*2+effort:-195-17*ready-106*flick-64*progress-34*pump-57*reach-36*back*(1-back)+breath+(portrait?2:12)*sidePull+9*abs(sidePull)
   const angle=-.108-(m?.angle??(.47+.64*progress))-.2*pump+(fighting?-.17*progress+.41*sidePull-(portrait?.18:0)*max(0,sidePull):0)
   const tipLen=portrait?367:348
@@ -1696,11 +1740,11 @@ function rig(canvas){
   }
   // Boy's action cels.
   const [face,boy]=reactions(k,load)
-  const liftKid=boy===joy&&!reduced?12*abs(sin(age*7)):9*k.pop+(boy===2?4:0)
-  const tilt=reduced?0:.015*sin(t*2.2)+.064*k.track+.058*k.reach+.02*effort
+  const liftKid=reduced?0:10*k.pop+4*k.reach-3*k.recoil
+  const tilt=reduced?0:.015*sin(t*2.2)+.064*k.track+.077*k.reach+.038*k.scout-.104*k.recoil-.048*k.look+.02*effort
   const waist=shallows?wadingPose(k,tilt,liftKid,boy):null
   const clock=reduced?0:t
-  if(planks){pier(c,zone,clock);sit(c,clock,zone)}
+  if(planks){pier(c,zone,clock);sit(c,clock,zone,k)}
   else if(shallows)riverLegs(c,clock,brace,sidePull,waist)
   else{
   if(zone===2)shape('M-380 -51L466 -45L520 4L-380 38Z','#364d3d',3)
@@ -1714,7 +1758,8 @@ function rig(canvas){
   if(planks||shallows)ashore(c,boy,k,waist,tilt,liftKid)
   else{
    c.save();c.translate(338,-4);c.rotate(tilt)
-   sprite(c,1,boy,(boy===2?35:0)+k.track*5,-111-liftKid,260)
+   // Register the hip on the seat across all eight poses.
+   sprite(c,1,boy,(143-hipCuts[boy][0])*.865+k.track*4,-111-liftKid,260)
    c.restore()
   }
   // Hips stay planted, chest moves around them.
@@ -1746,7 +1791,7 @@ function rig(canvas){
   jacket(c,cloth)
   // Pivot around the base of the skull so the neck stays beneath the ear.
   const nod=-.045*cloth.turn-.223*(m?.look||0)+progress*.06+.013*sway+
-   (reduced?0:.032*effort+.055*k.track-.085*k.cheer)
+   (reduced?0:.032*effort+.055*k.track-.085*k.cheer+.093*k.answer+.052*k.scout-.071*k.recoil+.038*k.celebrate*sin(age*12))
   c.save()
   c.translate(81+3*cloth.turn,-248-5*cloth.lift-2*cloth.inhale)
   c.rotate(nod)
@@ -2831,18 +2876,26 @@ function sonPose(){
  const pulse=(q,a,b,c,d)=>ease(a,b,q)*(1-ease(c,d,q))
  const delay=.09+.16*personality
  const beat=hooked-delay
- const point=fight?pulse(jump,.045,.32,.69,1):0
+ // Junior spots the approaching fish first. Dad waits for the take.
+ const scout=mode==='wait'?ease(waitTime-.65,waitTime-.26,age):0
+ const landing=mode==='landing',trophy=landing&&fightPlan.trophy
+ const answer=idle?pulse((age+1)%7.8,2.1,2.46,2.88,3.49):0
+ const won=fight&&fightPlan.flash===2&&!run?pulse(hooked-fightPlan.flashUntil+1.15,0,.14,.38,.78):0
+ const switchAge=fight?hooked-fightPlan.switched:10
+ const recoil=fight?pulse(switchAge,0,.09,.16,.41):0
+ const point=fight?pulse(jump,.045,.32,.69,1):scout
+ const celebrate=landing?pulse(age,trophy?.54:.05,trophy?.84:.34,celebrationLength(),celebrationLength()+.38):0
  const cast=mode==='cast'||ready&&drawback?.pull
  const follow=cast?pulse(castPhase(),.1,.26,.44,.64):0
- const turn=cast?follow:idle?pulse((age+1)%7.8,1.46,2.12,3.1,3.95):
+ const turn=cast?follow:idle&&asideUntil>t?1:idle?pulse((age+1)%7.8,1.46,2.12,3.1,3.95):
   ready?.62*pulse(age,.11,.55,1.1,1.52)*(1-clamp(backPhase()*5)):
   watch&&mode==='wait'?pulse(age,0,.27,.45,.84):
   fight?pulse(beat,1.03+personality*.33,1.39+personality*.33,1.72+personality*.33,2.12+personality*.33)*(1-point):0
- const cheer=fight?pulse(beat,0,.23,.54,.96):0
- const pop=fight?cheer*(1+.24*sin(beat*16)):0
+ const cheer=max(won,celebrate,fight?pulse(beat,0,.23,.54,.96):0)
+ const pop=cheer*(1+.22*sin((landing?age:beat)*16))
  const track=cast?-.72*follow+.58*ease(.553,.882,castPhase()):fight?clamp((fishX-.5)*2.5,-1,1):watch?(aimX-.5)*1.5:0
  const amount=reduced?.55:1
- const desired={look:turn,reach:point,cheer,pop,track}
+ const desired={look:turn,reach:point,cheer,pop,track,answer,scout,recoil,won,celebrate}
  for(const k in desired)kid[k]=lerp(kid[k],desired[k]*amount,1-Math.exp(-clamp(t-kidTime,0,.1)*(k==='look'?12:18)))
  kidTime=t
  return kid
@@ -2879,6 +2932,93 @@ function flyMarker(c,x,y){
  shape('M-10 -1Q-1 -5 6 -2Q9 1 6 3L-7 3Z','#ff713a',2)
  stroke('M-3 -2L-3 2M1 -2L1 2','#ffe566',1.8)
  disk(c,'#281633',7,0,3.4);disk(c,'#fff1c2',7,-1,1.3)
+ c.restore()
+}
+
+// Rebuild progress from real catches, including trips from earlier releases.
+// A shared species counts toward the national guide once, and toward each
+// lake only where landed. Nothing is lost when an update adds new goals.
+function lakeProgress(zone){
+ const rows=log.catches.filter(f=>f.trip&&f.zone===zone)
+ const local=collectedSpecies(rows),list=fisheries[zone]
+ const missing=list.filter(f=>!local.has(f.id))
+ const trophy=rows.some(c=>fishInfo(zone,c.id)&&isTrophy(c))
+ const goals=[rows.length>=tripSize,!missing.length,trophy]
+ const stars=goals.filter(Boolean).length
+ return {zone,goals,stars,missing,total:list.length,count:list.length-missing.length,trips:Math.floor(rows.length/tripSize),caught:rows.length}
+}
+function tourProgress(){
+ const lakes=waters.map((_,i)=>lakeProgress(i))
+ const stars=lakes.reduce((n,v)=>n+v.stars,0),done=lakes.filter(v=>v.trips).length
+ const maxStars=lakes.length*3
+ const rank=stars===maxStars?'Master angler':done===lakes.length?'Tour complete':'Six-lake tour'
+ return {lakes,stars,maxStars,done,rank}
+}
+function starLine(v){
+ return '<span class="lakeStars" role="img" aria-label="'+v.stars+' of 3 stars">'+v.goals.map(on=>on?'★':'☆').join('')+'</span>'
+}
+function goalText(v){
+ if(!v.trips)return 'Finish a trip · '+v.caught+'/'+tripSize
+ if(v.missing.length)return 'Local species '+v.count+'/'+v.total
+ return v.goals[2]?'Lake mastered':'Land a trophy'
+}
+function nextStop(tour,zone){
+ // Tour first, then guide, then trophies. Allow any route.
+ const order=Array.from({length:waters.length},(_,i)=>tour.lakes[(zone+i+1)%waters.length])
+ for(let i=0;i<3;i++){
+  const next=order.find(v=>!v.goals[i])
+  if(next)return next
+ }
+}
+function tripRoute(zone){
+ const tour=tourProgress(),here=tour.lakes[zone],next=nextStop(tour,zone)
+ const link=next?'<button type="button" id="nextStop"><span>'+waters[next.zone].name+'</span> ›</button>':''
+ return '<div class="routeStrip">'+starLine(here)+'<span><strong>'+tour.rank+' · '+tour.stars+'/'+tour.maxStars+' ★</strong><small>'+goalText(here)+'</small></span>'+link+'</div>'
+}
+function tourPanel(tour){
+ const v=tour.lakes[log.zone]
+ return '<button type="button" id="tourOpen" class="routeStrip">'+starLine(v)+
+  '<span><strong>'+tour.rank+' · '+tour.stars+'/'+tour.maxStars+' ★</strong><small>'+goalText(v)+'</small></span><b>Map ›</b></button>'
+}
+// Each lake remembers its own pin. An unpinned cast uses the original odds.
+function pinnedFish(zone=log.zone){
+ const target=log.pins?.[zone]
+ return target==null?null:fisheries[zone].find(f=>f.id===target)||null
+}
+function setPin(zone,id){
+ if(!Array.isArray(log.pins))log.pins=[]
+ log.pins[zone]=id
+ save()
+}
+function nearTarget(f){return f.near>f.far}
+function targetCast(f,short,clean){return !!f&&clean&&nearTarget(f)===short}
+function targetMarker(c){
+ if(mode!=='aim'||recovery)return
+ const f=pinnedFish()
+ if(!f)return
+ const close=nearTarget(f),spot=close?nearSpot:farSpot
+ const x=w*spot,y=waterLevel()+u*castDepth(spot)
+ const b=drawback
+ const projected=b?.pull&&!b.keyboard?landingX(b,b.flick==null?.55:b.speed):aimX
+ const linedUp=abs(projected-spot)<clamp(.1*u/w,.035,.055)
+ const tint=linedUp?'#96ffbc':'#ffdf70'
+ c.save();c.lineJoin='round';c.lineCap='round'
+ const r=u*.069
+ c.beginPath();c.ellipse(x,y,r,.34*r,0,0,TAU)
+ c.strokeStyle='#27132e';c.lineWidth=5;c.stroke()
+ c.lineWidth=2.4;c.strokeStyle=tint;c.stroke()
+ // Keep the pin clear of the cast distance, fly and gesture sign.
+ const label=(close?'Close':'Far')+' · '+f.name
+ const size=clamp(u*.036,12,18)
+ c.font='italic 900 '+size+'px system-ui,sans-serif'
+ const width=min(w*.61,c.measureText(label).width+23),cx=clamp(x,width/2+10,w-width/2-9)
+ const cy=y-max(56,u*.137)
+ c.translate(cx,cy)
+ c.beginPath();c.moveTo(-width/2+4,-size);c.lineTo(width/2,-size)
+ c.lineTo(width/2-4,size*.83);c.lineTo(x-cx+7,size*.83);c.lineTo(x-cx,size*1.34)
+ c.lineTo(x-cx-6,size*.83);c.lineTo(-width/2,size*.83);c.closePath()
+ c.fillStyle=tint;c.fill();c.lineWidth=2.8;c.strokeStyle='#24152d';c.stroke()
+ c.fillStyle='#24152d';c.textAlign='center';c.textBaseline='middle';c.fillText(label,0,-size*.11,width-16)
  c.restore()
 }
 
@@ -3006,14 +3146,15 @@ function swipePrompt(c,dir,label,good=false,fixed=false,fill=0,tone=null,down=fa
  const compact=dock&&w<h&&w/h>.58
  const size=compact?min(1.08,w/655):dock?(w<h?min(1.08,w/442,h/785):min(1.04,w/1100,h/536)):
   tall?min(1.23,w/377,h/603):min(1.19,w/727,h/400)
- const cx=compact?w*.765:dock?w*(w<h?.5:.666):tall?w*(w>h*.84?.432:.5):w*.528
+ const castWide=mode==='aim'&&!tall
+ const cx=compact?w*.765:dock?w*(w<h?.5:.666):tall?w*(w>h*.84?.432:.5):w*(castWide?.614:.528)
  const cy=dock?h*(compact?.52:w<h?.427+.573*dockBand/h:.686):tall?(mode==='fight'||mode==='bite'?max(h*.263,121+32*size):max(h*.30,147+32*size)):h*.813
  const ink='#231631',cream='#fff8d6'
  const [gold,depth]=cueColors[tone||(good?'green':'yellow')]
  const stamp=mode==='fight'?(run?min(runAge,hooked-fightPlan.switched):hooked):age
  const hit=reduced?0:sin(PI*clamp(stamp/.24))
  const pulse=reduced||fixed?0:sin(t*7)
- c.save();c.translate(cx+dir*pulse*3,cy);c.scale(size*(1+.052*hit),size*(1+.052*hit))
+ c.save();c.translate(cx+dir*pulse*3,cy);if(castWide)c.scale(.9,.9);c.scale(size*(1+.052*hit),size*(1+.052*hit))
  c.rotate(dir*.018);c.lineJoin='round';c.lineCap='round'
  const {shape,stroke}=painter(c)
  if(!dir){
@@ -3160,7 +3301,7 @@ function tripStatus(){
  const {label,done}=daily(log.zone)
  $('mission').textContent=(done>=2?'✓ ':done+'/2  ')+label
  $('mission').dataset.won=String(done>=2)
- $('tripStatus').textContent=n? n+' of 4 caught · Best '+biggest(rows.slice(0,n)).kg+' kg':'Catch four · Biggest fish wins'
+ $('tripStatus').textContent=n? n+' of 4 caught · Best '+biggest(rows.slice(0,n)).kg+' kg':rows.length?'Trip '+(1+Math.floor(rows.length/tripSize))+' · '+goalText(lakeProgress(log.zone)):'Catch four · Biggest fish wins'
 
 }
 function guideStamp(c,n){
@@ -3266,8 +3407,10 @@ function spread(c){
  const numbers=firstCatchNumbers()
  const cards=rows.map((v,j)=>'<button type="button" id="print'+j+'" class="print'+(winner===v?' best'+((v.shot==='junior')!==numbers.has(v)?' reverse':''):'')+'" aria-label="View '+speciesName(v)+', '+v.kg+' kg'+(numbers.has(v)?', new species '+numbers.get(v)+' of '+Object.keys(species).length:'')+'">'+printCard(v,j,numbers.get(v))+'</button>').join('')
  modal(lakeName(c.zone)+' · Trip '+c.trip,'Biggest fish · '+winner.kg+' kg',
-  '<button type="button" id="saveTrip" aria-label="Trip postcard" title="Trip postcard" disabled><svg viewBox="0 0 28 28" aria-hidden="true"><rect x="2" y="5" width="24" height="18" rx="2"/><path d="M3 19l6-7 6 7 4-4 7 6"/><circle cx="18" cy="10" r="2"/></svg></button><div class="prints">' +cards+'</div>', 'Fish again',()=>{selectLake(c.zone);aim()},'Back to lake',dock)
+  '<button type="button" id="saveTrip" aria-label="Trip postcard" title="Trip postcard" disabled><svg viewBox="0 0 28 28" aria-hidden="true"><rect x="2" y="5" width="24" height="18" rx="2"/><path d="M3 19l6-7 6 7 4-4 7 6"/><circle cx="18" cy="10" r="2"/></svg></button><div class="prints">' +cards+'</div>'+tripRoute(c.zone), 'Fish again',()=>{selectLake(c.zone);aim()},'Back to lake',dock)
  paper.dataset.view='spread'
+ const next=nextStop(tourProgress(),c.zone)
+ if(next)$('nextStop').onclick=()=>fishGuide(next.zone)
  const hits=rows.filter(v=>v.clean).length
  if(hits)$('kicker').textContent+=' · '+hits+' clean cast'+(hits===1?'':'s')
  const postcard=$('saveTrip')
@@ -3371,7 +3514,7 @@ if(location.protocol!=='file:'&&'serviceWorker' in navigator){
   const base=new URL('./',location.href)
   if(reg.scope!==base.href)return
   const current=new URL(location.pathname,base)
-  const cacheName='mb-ink-fork-v40'
+  const cacheName='mb-ink-fork-v41'
   if((await caches.keys()).includes(cacheName)&&await (await caches.open(cacheName)).match(current.href)){offline=true;status()}
  }).catch(()=>{})
 }
@@ -3628,7 +3771,7 @@ let start=null,aimX=farSpot,aimY=.062,small=false,byHand=false,stripSet=false,wa
     hooked=0,loose=0,runAge=0,pressure=0,dragClick=0,hand=0,pull=0,lift=0,
     steer=0,pose=0,wind=0,fishX=.6,fishV=0,tipEcho=0,badSet=0,brakeTime=0
 let drawback=null,castGrade='',personality=0,kidTime=0,clean=false,controlled=true,strips=0,maxLoss=0,runStart=0
-const kid={look:0,reach:0,cheer:0,pop:0,track:0}
+const kid={look:0,reach:0,cheer:0,pop:0,track:0,answer:0,scout:0,recoil:0,won:0,celebrate:0}
 let castTime=2,reelFinger=null,breach='leap',nextBreak=0,nearBreak=false
 const systemMotion=window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches||false
 let reduced=log.reduced??systemMotion
@@ -3684,7 +3827,8 @@ function aim(){
  count=atLake().length
  heavy=false
  run=runs=steer=pull=lift=hand=wind=0;stress=.4;target=spin
- aimX=farSpot;aimY=.058;change('aim')
+ const pin=pinnedFish()
+ aimX=pin&&nearTarget(pin)?nearSpot:farSpot;aimY=castDepth(aimX);change('aim')
 }
 function point(x,y){
  aimX=clamp(x/w,.54,.88)
@@ -3699,7 +3843,9 @@ function cast(grade=''){
  clean=grade==='Clean cast'&&accurate
  castGrade=clean?'Clean cast':grade==='Clean cast'?'Wide cast':grade||'Watch the fly'
  controlled=true;strips=maxLoss=0;personality=Math.random()
- const targetFish=chooseFish(log.zone,small)
+ const pin=pinnedFish(),boost=targetCast(pin,small,clean)
+ if(boost)castGrade='On target'
+ const targetFish=chooseFish(log.zone,small,Math.random(),boost?pin:null)
  id=targetFish.id
  const roll=Math.random()**(clean?.86:accurate&&!grade?1.62:2.35)
  kg=fishWeight(targetFish,small,roll)
@@ -3904,14 +4050,15 @@ function selectLake(zone){
  soundOn();signal('page')
 }
 function lakePicker(){
+ const tour=tourProgress()
  const cards=waters.map((v,i)=>{
-  const n=log.catches.filter(c=>c.trip&&c.zone===i).length
+  const n=tour.lakes[i].caught
   return '<button class="destination" id="goLake'+i+'" aria-pressed="'+(log.zone===i)+'">'+
-   '<img alt="" src="'+v.art+'"><strong>'+v.state+'</strong>'+
-   '<span>'+v.name+'</span><small>'+v.view+'</small>'+
-   (n?'<b>'+(n%tripSize?n%tripSize+'/4':'★ '+Math.floor(n/tripSize))+'</b>':'')+'</button>'
+   '<div class="lakeView"><img alt="" src="'+v.art+'"><strong>'+v.state+'</strong>'+starLine(tour.lakes[i])+'</div>'+
+   '<span>'+v.name+'</span><small>'+v.view+'</small>'+ 
+   (n?'<b>'+(n%tripSize?n%tripSize+'/4':'✓ '+Math.floor(n/tripSize))+'</b>':'')+'</button>'
  }).join('')
- modal('Texas · Florida · Oregon','Pick a lake','<div class="destinations">'+cards+'</div><p class="tourTip">Tap a sparkling landmark before casting to hear from Junior.</p>','Back to dock',dock)
+ modal('Texas · Florida · Oregon · '+tour.done+'/6 trips finished',tour.rank+' · '+tour.stars+'/18 ★','<div class="destinations">'+cards+'</div><p class="tourTip">Earn a star for each goal at a lake<br>One trip · Every local species · One trophy</p>','Back to dock',dock)
  paper.dataset.view='lakes'
  waters.forEach((_,i)=>$('goLake'+i).onclick=()=>selectLake(i))
 }
@@ -4165,6 +4312,7 @@ function land(){
  const shot=shots[(trip-1)%shots.length][count%tripSize]
  const previous=atLake(),record=previous.length>0&&+kg.toFixed(2)>+biggest(previous).kg
  log.catches.unshift({zone:log.zone,record,chain:fightPlan.bestChain,id,kg:kg.toFixed(2),when:Date.now(),trip,shot,clean,controlled,small,byHand,strips,style:fightPlan.style,perfect:fightPlan.perfect,turns:fightPlan.turns,seconds:Math.round(hooked),turned:!byHand&&runs>0&&maxLoss<=2.35})
+ if(pinnedFish()?.id===id)log.pins[log.zone]=null
  release();save();change('landing');fx('spray',.52,.92)
 }
 $('book').onclick=journal
@@ -4204,9 +4352,10 @@ function journal(){
  const dailyRow='<div class="goal"><b>Today · '+min(2,goal.done)+'/2</b> '+goal.label+'</div>'
  const album=n?'<div class="switches"><button id="record" class="tab">Best fish</button><button id="lastTrip" class="tab">'+(n>=4?'Trip photos':'Last catch')+'</button></div>':'<p>Catch four fish to fill a page. Your biggest wins.</p>'
  const guideButton='<button class="tab guideOpen" id="guideOpen">Fish guide <b>'+collectionCount(rows)+' / '+fisheries[log.zone].length+' here</b></button>'
- modal(waters[log.zone].name+' · '+(n%4)+' of 4','Field notes',recap+dailyRow+'<div class="badges">'+badges+'</div>'+guideButton+album,'Fish now',again,log.catches.length?'All catches':'How to fish',log.catches.length?()=>entry():()=>settings(journal))
+ modal(waters[log.zone].name+' · '+(n%4)+' of 4','Field notes',recap+tourPanel(tourProgress())+dailyRow+'<div class="badges">'+badges+'</div>'+guideButton+album,'Fish now',again,log.catches.length?'All catches':'How to fish',log.catches.length?()=>entry():()=>settings(journal))
  paper.dataset.view='journal'
  $('guideOpen').onclick=()=>fishGuide()
+ $('tourOpen').onclick=lakePicker
  if(n){
   $('record').onclick=()=>entry(log.catches.indexOf(record),false,journal)
   $('lastTrip').onclick=()=>n>=4?spread(rows[n%4]):entry(log.catches.indexOf(rows[0]),false,journal)
@@ -4250,26 +4399,34 @@ function fishGuide(zone=log.zone){
   return history.length?biggest(history):null
  })
  const known=collectedSpecies(log.catches),tally=known.size,total=Object.keys(species).length
+ const pin=pinnedFish(zone)
  const cards=list.map((f,i)=>{
   const record=best[i],stamp=record?(isTrophy(record)?'★ ':'✓ ')+record.kg+' kg':''
-  const hint=f.near>f.far?'Cast close':'Cast far'
-  const tag=record?'button':'div',found=known.has(f.id)
+  const picked=pin===f,hint=nearTarget(f)?'close':'far'
+  const tag='button',found=known.has(f.id)
   const status=found?'Collected':'Uncaught'
-  return '<'+tag+' class="fishCard '+(record?'caught':found?'known':'unseen')+'" id="fishCard'+i+'"'+(record?' type="button" aria-label="View best '+f.name+', '+record.kg+' kg"':'')+'>'+
+  return '<'+tag+' class="fishCard '+(record?'caught':found?'known':'unseen')+'" id="fishCard'+i+'"'+(record?' type="button" aria-label="View best '+f.name+', '+record.kg+' kg"':' type="button" aria-pressed="'+picked+'" aria-label="'+(picked?'Unpin ':'Target ')+f.name+', cast '+hint+'"')+'>'+
     '<canvas width="246" height="128" id="speciesPic'+i+'" aria-hidden="true"></canvas>'+
     '<span><strong><span class="guideStatus">'+status+'. </span>'+f.name+'</strong><small>'+f.rarity+' · '+f.style+'</small>'+
     '<span class="targetKg">★ '+f.trophy+' kg</span></span>'+
-    '<b>'+(stamp||(found?'✓ ':'')+hint)+'</b></'+tag+'>'
+    '<b>'+(stamp||(picked?'✓ Pinned':'Pin · '+hint))+'</b></'+tag+'>'
  }).join('')
  const nav='<div class="guideNav"><button id="prevGuide" aria-label="Previous lake">‹</button><strong>'+waters[zone].name+' · '+collectionCount(rows)+'/'+list.length+' caught here</strong><button id="nextGuide" aria-label="Next lake">›</button></div>'
- modal('Collection · '+tally+' / '+total,'Fish guide',nav+'<div class="guideList">'+cards+'</div><p class="keyGuide">Catch a species once to reveal it at every lake.<br>★ Trophy weight · Tap a catch for your best photo.</p>',
-  'Fish here',()=>{if(log.zone!==zone)selectLake(zone);again()},'Field notes',journal)
+ modal('Collection · '+tally+' / '+total,'Fish guide',nav+'<div class="guideList">'+cards+'</div><p class="keyGuide">Pin a missing fish. A clean cast at its marker improves your odds.<br>★ Trophy weight · Tap a catch for its best photo.</p>',
+  pin?'Fish '+(nearTarget(pin)?'close':'far'):'Fish here',()=>{if(log.zone!==zone)selectLake(zone);again()},'Field notes',journal)
  paper.dataset.view='guide';albumBack=journal
  $('prevGuide').onclick=()=>fishGuide((zone+waters.length-1)%waters.length)
  $('nextGuide').onclick=()=>fishGuide((zone+1)%waters.length)
  list.forEach((f,i)=>{
   guideIcon($('speciesPic'+i).getContext('2d'),f,known.has(f.id))
-  if(best[i])$('fishCard'+i).onclick=()=>entry(log.catches.indexOf(best[i]),false,()=>fishGuide(zone),'Fish guide')
+  const card=$('fishCard'+i)
+  if(best[i])card.onclick=()=>entry(log.catches.indexOf(best[i]),false,()=>fishGuide(zone),'Fish guide')
+  else card.onclick=()=>{
+   const scroll=paper.scrollTop
+   setPin(zone,pin===f?null:f.id);signal('page')
+   fishGuide(zone);paper.scrollTop=scroll
+   $('fishCard'+i).focus?.({preventScroll:true})
+  }
  })
 }
 
@@ -4329,13 +4486,136 @@ function update(dt){
  if(mode!=='dock'&&mode!=='result')guide()
 }
 
+// The far bank moves with the painted crop. Boats and birds travel at
+// constant lake coordinates so the camera can't push them onto dry land.
+function shoreline(c,zone,x,y,bw,bh,time){
+ const p=(time/([1,17,23,38,52,48][zone])+[0,.12,.15,.38,.25,.21][zone])%1
+ const sx=bw/680,sy=bh/330,unit=min(sx,sy*1.55)
+ const {shape,stroke}=painter(c)
+ c.save()
+ c.translate(x,y)
+ c.lineCap='round';c.lineJoin='round'
+ if(zone===0){
+  // Shack windows warm up independently. Their reflections break on the waves.
+  c.scale(sx,sy)
+  c.globalCompositeOperation='screen'
+  for(const [X,Y,R] of [[349,81,12],[375,87,9],[435,87,16],[460,83,12],[493,79,17],[520,93,9]]){
+   const glow=.68+.18*sin(time*2.1+X)+.09*cos(time*4.4+Y)
+   const light=c.createRadialGradient(X,Y,1,X,Y,R)
+   light.addColorStop(0,'#ffdd61');light.addColorStop(1,'#ff741000')
+   c.globalAlpha=glow;disk(c,light,X,Y,R)
+   for(let j=0;j<10;j++){
+    const q=(j+.3)/10,yy=153+q*75+sin(2*time+j)
+    const xx=X+sin(j*45+X+time*2)*(3+q*5)
+    c.globalAlpha=glow*(1-q)*(.58+.37*sin(time*4+X+j*11))
+    stroke('M'+xx+' '+yy+'h'+(4+q*12),'#ffb44e',1.5)
+   }
+  }
+  c.restore();return
+ }
+ if(zone===1){
+  // The bridge rail hides the bottom of the tires.
+  c.scale(sx,sy);c.beginPath();c.rect(65,42,550,25);c.clip()
+  c.translate(-10+p*720,65)
+  shape('M-27 0V-6H-16L-14 -11H-6L-2 -6L4 -5L5 0Z','#ff8340',1.2)
+  shape('M-13 -6L-12 -10H-7L-4 -6Z','#95ecff',.9)
+  stroke('M-26 -5H-17M2 -4H4','#fff7c9',1.5)
+  stroke('M-28 0H-37','#413143',1.4)
+  shape('M-68 -6H-47L-30 -8L-36 -2H-63Z','#fde1aa',1.1)
+  stroke('M-63 -4H-37','#ce4631',1.5)
+  for(const x of [-50,-21,-2]){disk(c,'#2a2034',x,0,2.7);disk(c,'#c7cdcb',x,0,1.1)}
+  c.restore();return
+ }
+ if(zone===5){
+  // Low banks of mist drift in front of the trees at different speeds.
+  c.save();c.scale(sx,sy)
+  for(let j=0;j<6;j++){
+   const X=(j*151+time*(j%2?3.1:1.9))%1010-165,Y=120+j%3*6
+   const haze=c.createRadialGradient(0,0,0,0,0,1)
+   haze.addColorStop(0,'#d7e6ff76');haze.addColorStop(1,'#b4dafa00')
+   c.save();c.translate(X,Y);c.scale(145,8+1.2*sin(time+j));disk(c,haze,0,0,1);c.restore()
+  }
+  c.restore()
+ }
+ // A broken reflection and trailing wake locate each visitor on the water.
+ const dir=zone===2||zone===4?-1:1
+ const X=(dir===1?p:1-p)*830-75
+ const water=[0,0,139,156,144,143][zone],size=[0,0,.74,.66,.64,.66][zone]
+ const Y=zone===2?93+7*sin(time*1.42):water+.68*sin(time*3)
+ c.translate(X*sx,water*sy);c.scale(dir*unit*size,unit*size)
+ const bob=(Y-water)*sy/(unit*size)
+ if(zone===2){
+  const wing=sin(time*5.6),tip=sin(time*5.6-.75)
+  c.save();c.translate(0,bob)
+  const tail=-36-4*tip
+  stroke('M-12 -1L-39 3M-12 -1L-36 6','#512341',1.8)
+  shape('M-4 -1Q-16 '+(-30*wing)+' -31 '+(-40*tip)+'Q-7 '+(-24*wing)+' 9 -3Z','#e6afb3',1.4)
+  shape('M-22 1Q-8 -10 9 -5Q19 -5 18 -11Q15 -19 27 -17L29 -13Q23 -14 24 -8Q22 11 -10 5Z','#fff8dc',1.6)
+  shape('M27 -17L44 -14L27 -13Z','#fda525',1)
+  disk(c,'#2d1835',25,-15,1.2)
+  shape('M6 -3Q-4 '+(-29*wing-8)+' '+tail+' '+(-42*tip-6)+'L-27 '+(-26*tip-5)+'L-33 '+(-27*tip-4)+'Q-18 '+(-11*wing+9)+' -8 2Z','#fff5dc',1.5)
+  c.restore()
+  c.globalAlpha=.26
+  for(let j=0;j<5;j++)stroke('M'+(-19+j*5)+' '+(6+j*3)+'h'+(33-j*4),'#fbeccd',1.9)
+  c.restore();return
+ }
+ const reach=zone===5?24:48
+ for(let j=0;j<9;j++){
+  const q=(time*.43+j/9)%1
+  c.globalAlpha=.64*(1-q)
+  stroke('M'+(9-q*reach*2.4)+' '+(2+q*(j%2?9:-6))+'h'+(8+q*22),'#faf8da',1.65)
+ }
+ c.globalAlpha=1
+ c.translate(0,bob)
+ if(zone===3){
+  const phase=time*3.3,arm=sin(phase)
+  shape('M-45 -4Q0 0 47 -6L38 1Q0 8 -36 2Z','#ff7834',1.7)
+  stroke('M-34 -2Q3 2 36 -3','#ffe987',2)
+  c.save();c.rotate(.12*arm)
+  shape('M-11 -4L-9 -20Q-2 -25 4 -19L10 -5Z','#e74434',1.6)
+  disk(c,'#352039',-3,-26,5)
+  stroke('M-11 -29H5','#ffe6a2',3)
+  stroke('M-8 -16L4 -11L'+(10+arm*5)+' -15','#472038',4)
+  stroke('M-8 -16L4 -11L'+(10+arm*5)+' -15','#ffd79b',2)
+  c.translate(7+arm*6,-14);c.rotate(.83*cos(phase))
+  stroke('M0 -18V20','#332641',2)
+  shape('M-1 12L-3 21Q0 25 3 21L1 12ZM-1 -12L-3 -22H3L1 -12Z','#ffcf4a',1.2)
+  c.restore()
+ }else if(zone===4){
+  c.rotate(.042*sin(time*.81))
+  shape('M-38 -6L38 -8L24 1H-31Z','#fffbcd',1.8)
+  stroke('M-32 -3H28','#d74427',2.5)
+  stroke('M-3 -7V-77','#301735',2.2)
+  shape('M-7 -76Q-35 -42 -32 -12L-7 -14Z','#ffe9bd',1.5)
+  shape('M1 -67L29 -13L1 -12Z','#fff7d8',1.3)
+  shape('M-8 -57L-8 -42L-25 -39L-19 -53Z','#ff7252',1)
+  stroke('M1 -74L13 -70L1 -68','#ffa53d',2)
+ }else{
+  const dip=ease(.05,.32,time%8)*(1-ease(.81,1.2,time%8))
+  shape('M-21 -7Q-8 -13 9 -8L15 -1Q-10 6 -21 -7Z','#18213c',1.5)
+  stroke('M-12 -6L-5 -7M-9 -3H1','#fff4e5',1.8)
+  c.save();c.translate(10,-4);c.rotate(dip*1.28)
+  stroke('M-3 0L3 -11','#19152b',9)
+  stroke('M-2 -7L5 -5','#fffaea',2.2)
+  disk(c,'#192038',5,-12,6)
+  shape('M8 -14L20 -13L9 -10Z','#372446',1)
+  disk(c,'#ff5d38',6,-13,1.35);c.restore()
+ }
+ for(let j=0;j<6;j++){
+  c.globalAlpha=.54-j*.075
+  const dx=sin(time*3+j*8)*7
+  stroke('M'+(dx-reach*.56)+' '+(5+j*3)+'h'+(reach*(1.23-j*.12)),j%2?'#fbf5e0':['','','','#ff8632','#ffd58e','#242046'][zone],1.9)
+ }
+ c.restore()
+}
+
 // Shallow ripples, flying swallows and small reflections share the lake clock.
 function horizon(c,W,H,clock){
  if(reduced)return
  c.save()
  const span=min(W,H)
  c.lineCap='round'
- for(let j=0;j<3;j++){
+ for(let j=0;j<(log.zone===2?0:3);j++){
   const x=((clock*.026+1.36)%1.32-.16)*W-j*span*.041
   const y=H*.204+span*(.022*sin(clock*.56+j*.2)-j*.015)
   const wing=span*.013,beat=sin(clock*8-j*1.2)
@@ -4687,6 +4967,7 @@ function render(){
  if(mode==='bite')strikeClock(front,x,y)
  if(mode==='fight')fishWake(front,x,y)
  if(mode==='aim'||mode==='dock')castCue(front,drawback)
+ if(mode==='aim')targetMarker(front)
  lakeEdge(front)
  if(view.panel>0)fightPanel(front,view.panel)
  dockAside(front)
