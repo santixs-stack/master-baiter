@@ -336,11 +336,15 @@ footer button,#paper[data-view=spread] footer button{font:italic 900 17px/1.1 va
 .badges span{border:2px dashed #a26138;border-radius:7px;padding:6px 0;color:#713f27;font:800 14px var(--comic)}
 .badges .earned{color:#fff3b9;background:#176459;border:2px solid #25162b;box-shadow:inset 0 -3px #103e3f}
 #paper button:focus-visible,main button:focus-visible{outline:3px solid #fff;box-shadow:0 0 0 6px #1e1442}
-#paper[data-view=settings] footer{position:sticky;bottom:0;z-index:1;padding:4px 0}
+#paper[data-view=settings][open]{display:flex;flex-direction:column;overflow:hidden}
+#paper[data-view=settings] #detail{min-height:0;overflow:auto;overscroll-behavior:contain;touch-action:pan-y;padding:0 3px 5px}
+#paper[data-view=settings] footer{width:100%;flex:none}
+#paper[data-view=settings] .switches{margin-top:5px}
+#paper[data-view=settings] #heading{margin-inline:32px}
 @media(orientation:portrait){
  #options{left:max(12px,env(safe-area-inset-left));right:auto}
  #home{top:calc(var(--top) + 36px)}
- #startTip{top:auto;bottom:calc(var(--bottom) + 6px);max-width:36vw;font-size:clamp(12px,3.3vw,16px);padding:6px 7px 8px;text-align:center;left:46%}
+ #startTip{top:auto;bottom:calc(var(--bottom) + 6px);max-width:33vw;font-size:clamp(12px,3.3vw,16px);padding:6px 5px 8px;text-align:center;left:47%}
  #tripStatus{margin:8px auto;font-size:clamp(14px,4.6vw,21px)}
  #play[data-mode=fight] #reel{--rim:clamp(102px,min(33vw,18dvh),172px)}
 }
@@ -360,7 +364,18 @@ footer button,#paper[data-view=spread] footer button{font:italic 900 17px/1.1 va
  #paper[data-view=journal] #heading{margin:3px auto 8px}
  .badges span{padding:2px;font-size:12px}
  #paper .switches .tab{min-height:44px}
- #paper[data-view=settings] .switches{grid-template-columns:repeat(4,1fr)}
+ #paper[data-view=settings]{padding:10px 12px 12px}
+ #paper[data-view=settings] #heading{font-size:24px;margin:4px 39px 8px}
+ #paper[data-view=settings] .switches{margin:4px 0 9px}
+ #paper[data-view=settings] .switches .tab{font-size:13px}
+ #paper[data-view=settings] footer{margin-top:6px}
+ #paper[data-view=settings] #ready{display:none}
+ #paper[data-view=settings] #detail{border-block:1px solid #994d263d}
+ #home h1 img{width:min(28vw,42vh)}
+ #tripStatus{margin-top:1px}
+}
+@media(max-height:520px) and (min-width:565px){
+ #paper[data-view=settings] .switches{grid-template-columns:repeat(4,1fr);gap:6px}
 }
 #play[data-still=true] *{animation:none!important;transition:none!important}
 @media(prefers-reduced-motion:reduce){#paper[open],#play *{animation:none!important;transition:none!important}}
@@ -373,7 +388,7 @@ footer button,#paper[data-view=spread] footer button{font:italic 900 17px/1.1 va
  #paper[data-view=photo] #ready{margin-top:7px}
 }
 @media(max-width:365px) and (orientation:portrait){
- #startTip{font-size:11px;width:34%;padding:5px;left:46%}
+ #startTip{font-size:11px;width:33%;padding:5px;left:48%}
  #book span{font-size:13px}
  #book svg{width:54px}
  #play[data-mode=dock] #reel{--rim:30vw}
@@ -1695,7 +1710,7 @@ if(location.protocol!=='file:'&&'serviceWorker' in navigator){
   const base=new URL('./',location.href)
   if(reg.scope!==base.href)return
   const current=new URL(location.pathname,base)
-  if((await caches.keys()).includes('mb-ink-fork-v18')&&await (await caches.open('mb-ink-fork-v18')).match(current.href)){offline=true;status()}
+  if((await caches.keys()).includes('mb-ink-fork-v19')&&await (await caches.open('mb-ink-fork-v19')).match(current.href)){offline=true;status()}
  }).catch(()=>{})
 }
 
@@ -1929,11 +1944,11 @@ function guide(){
   label='Cast here'
  }else if(mode==='cast'||mode==='wait'){
   title=mode==='cast'?castGrade+' · '+length.toFixed(1)+' m':'Watch the fly'
-  hint=mode==='cast'?'':stripSet?'On the bite, swipe down':'On the bite, swipe up'
+  hint=mode==='cast'?'':'Tap the reel when it bites'
   label='Watch the fly'
  }else if(mode==='bite'){
   title='Strike!';label='Set hook'
-  hint=(badSet>0?'Other way! ':'')+(stripSet?'Swipe down ↓':'Swipe up ↑')
+  hint=(badSet>0?'Other way! ':'')+(stripSet?'Tap reel or swipe ↓':'Tap reel or swipe ↑')
  }else if(mode==='fight'){
   title=(fightPlan.trophy?'Trophy · ':'')+max(.1,left).toFixed(1)+' m'
   if(!byHand&&!runs){hint='Hook set';label='Hold steady'}
@@ -1957,7 +1972,7 @@ function guide(){
   }
  }
  if(mode==='fight'&&!run&&!byHand&&!fightPlan.warning&&stress>.62)hint='Release the reel'
- if(mode==='fight'&&run&&runAge>runLeg().effort+1.05&&pressure<runLeg().effort*.6)hint=run>0?'Quick! Drag left':'Quick! Drag right'
+ if(mode==='fight'&&run&&brakeTime<=0&&runAge>runLeg().effort+1.05&&pressure<runLeg().effort*.6)hint=run>0?'Quick! Drag left':'Quick! Drag right'
  if(mode==='fight'&&run&&loose<=0&&brakeTime<=0&&-run*steer>.65)hint='Keep holding'
  if(play.dataset.cue!==cue)play.dataset.cue=cue
  if(reel.getAttribute?.('aria-label')!==label||reel.getAttribute('aria-disabled')!==String(reel.disabled||mode==='fight'&&(byHand||!!run||!!fightPlan.warning||!runs))){
@@ -2030,7 +2045,8 @@ function readout(){
   const leg=runLeg()
   meter.style?.setProperty('--fill',100*clamp(pressure/leg.effort)+'%')
   label='Run '+runs+' / '+f.legs.length
-  if(f.misses&&!log.assist){label+=' · Last chance';tone='bad'}
+  if(brakeTime>0){label="Release the handle";tone="bad"}
+  else if(f.misses&&!log.assist){label+=' · Last chance';tone='bad'}
   else if(-run*steer>.65){label+=' · Turning';tone='good'}
  }else{
   if($('cursor').style)$('cursor').style.left=100*clamp(stress)+'%'
@@ -2122,14 +2138,16 @@ function fightStep(dt){
    if(dragClick>96){dragClick%=96;fx('ratchet',.31,.92+.45*pace)}
    pressure+=dt*resistance
   }
-  stress=clamp(stress+(.61+.12*wrong+.08*abs(pose)-stress)*dt*2.9,.1,1)
+  // Pinning the spool holds tension until the clutch slips again.
+  const runningLoad=.61+.12*wrong+.08*abs(pose)
+  if(!brakeTime||stress<runningLoad)stress=clamp(stress+(runningLoad-stress)*dt*2.9,.1,1)
   if(leg.reverse&&!plan.turned&&pressure>=leg.effort*.5){
    run=-run;plan.turned=true;plan.switched=hooked;plan.direction=-run
    tipEcho=1;fx('spray',.53,.92);signal('turn')
   }
   // A weak response costs line first. A second missed turn ends the fight.
   const won=pressure>=leg.effort,limit=leg.effort+2.3+(log.assist?2:0)
-  if(!brakeTime&&loose<=0&&(won||runAge>=limit)){
+  if(loose<=0&&(won||runAge>=limit)){
    if(won){
     plan.turns++
     const crisp=runAge<leg.effort+(runs===1&&!small?1.92:leg.reverse?1.3:.93)
@@ -2140,7 +2158,7 @@ function fightStep(dt){
     if(plan.misses>=2&&!log.assist){lose('Bass escaped','On a run, drag anywhere in the arrow’s direction and hold. When the arrow flips, slide back.');return}
    }
    plan.flashUntil=hooked+1.15
-   run=0;stress=.40;grace=1.3;slack=0;tipEcho=1;plan.rest=.95
+   run=brakeTime=0;stress=.40;grace=1.3;slack=0;tipEcho=1;plan.rest=.95
    if(runs===plan.legs.length)nextBreak=1.22
    fx('spray',.33)
   }
@@ -2371,14 +2389,14 @@ function land(){
 }
 $('book').onclick=journal
 function pauseCard(){
- const text=mode==='fight'?(run?'Drag against the fish. Keep holding until the arrow changes.':byHand?'Pull down in short strokes. Let the line relax between pulls.':'Hold the reel to wind. Release as the needle leaves green.'):mode==='bite'?'Follow the arrow now.':'Tap a ripple or pull left, wait for green and flick right.'
+ const text=mode==='fight'?(run?'Drag in the arrow’s direction and hold. If it flips, drag back.':byHand?'Pull down in short strokes. Let the line relax between pulls.':'Hold the reel to wind. Release as the needle leaves green.'):mode==='bite'?'Tap the reel as soon as you resume.':mode==='wait'||mode==='cast'?'Wait until you see Strike! Then tap the reel once.':'Tap a ripple or pull left, wait for green and flick right.'
  modal('Lake Fork · '+(count%4)+' of 4','Paused','<p>'+text+'</p><button class="tab" id="tune">Controls &amp; sound</button>','Resume',resume,'End cast',dock)
  $('tune').onclick=()=>settings(pauseCard)
 }
 function settings(back){
  const choices=[['music','Music'],['effects','Sounds'],['assist','Easy reel'],['reduced','Less motion']]
  const buttons=choices.map(([key,name])=>'<button class="tab" id="opt'+key+'">'+name+' <b></b></button>').join('')
- modal('Tackle box','Controls & sound','<div class="switches">'+buttons+'</div><p class="note">Easy reel gives you longer to hook a fish, forgives missed turns and limits tension while holding.</p><div class="how"><p><b>Cast</b> Tap a ripple, or pull left, wait for green and flick right. Longer pulls reach bigger bass.</p><p><b>Hook</b> Swipe with the arrow or tap the reel.</p><p><b>Turn</b> Drag and hold in the arrow’s direction. Slide back when it flips. Miss twice and the bass escapes.</p><p><b>Land</b> Hold, tap or rub the reel. Let go above green. If the arrow points down, swipe in short strokes.</p><p><b>Keyboard</b> ↑ far, ↓ near, ← draw, → cast. Use Space to hook or reel, arrows to steer, Esc to pause.</p></div>','Done',back)
+ modal('Tackle box','Controls & sound','<div class="switches">'+buttons+'</div><p class="note">Easy reel gives you longer to hook a fish, forgives missed turns and limits tension while holding.</p><div class="how"><p><b>Cast</b> Tap a ripple. For control, pull left, wait for green and flick right. Bigger bass swim farther out.</p><p><b>Hook</b> Tap the reel on Strike! Or swipe with the arrow.</p><p><b>Turn</b> Drag and hold in the arrow’s direction. Slide back when it flips. Miss twice and the bass escapes.</p><p><b>Land</b> Hold, tap or rub the reel. Let go above green. If the arrow points down, swipe in short strokes.</p><p><b>Keyboard</b> ↑ far, ↓ near, ← draw, → cast. Use Space to hook or reel, arrows to steer, Esc to pause.</p></div>','Done',back)
  paper.dataset.view='settings'
  albumBack=back
  for(const [key,name] of choices){
@@ -2445,7 +2463,7 @@ function update(dt){
  if(mode==='cast'&&age>=castTime){fx('plop',.46);change('wait')}
  else if(mode==='wait'&&age>=waitTime){change('bite');fx('plop',.72,.79);signal('bite')}
  else if(mode==='bite'&&age>biteWindow()){
-  lose('Missed the take',stripSet?'When the bass takes the fly, swipe down to pull the line tight.':'When the fly disappears, swipe up to lift the rod.');return
+  lose('Missed the take','Wait for Strike! Then tap the reel once or swipe '+(stripSet?'down.':'up.'));return
  }
  if(fight){
   hooked+=dt
