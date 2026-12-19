@@ -364,8 +364,8 @@ footer button,#paper[data-view=spread] footer button{font:italic 900 17px/1.1 va
  #book svg{width:54px}
  #play[data-mode=dock] #reel{--rim:30vw}
 }
-#paper #saveTrip{position:absolute;left:9px;top:9px;border:3px solid var(--ink);border-radius:13px 10px;background:#78e1cc;box-shadow:0 3px var(--ink),inset 0 -4px #35ada4;color:var(--ink);z-index:3}
-#saveTrip:disabled{opacity:.52}
+#paper #savePrize,#paper #saveTrip{position:absolute;left:9px;top:9px;border:3px solid var(--ink);border-radius:13px 10px;background:#78e1cc;box-shadow:0 3px var(--ink),inset 0 -4px #35ada4;color:var(--ink);z-index:3}
+#savePrize:disabled,#saveTrip:disabled{opacity:.52}
 #paper #souvenir{position:static;display:block;width:auto;height:auto;max-width:100%;max-height:54dvh;margin:0 auto 14px;transform:rotate(-1deg);box-shadow:0 4px 10px #31142e4d}
 @media(orientation:landscape) and (max-height:540px){
  #paper[data-view=postcard]{padding:22px 13px 16px;width:min(94vw,610px);min-height:76dvh;padding-left:min(43vw,260px)}
@@ -563,6 +563,24 @@ footer button,#paper[data-view=spread] footer button{font:italic 900 17px/1.1 va
  #paper[data-view=spread] footer{margin-top:7px}
  #paper[data-view=spread] .print figcaption{font-size:clamp(11px,3.4dvh,15px)}
 }
+
+#paper #trophies{width:100%;color:#ffdd5a;background:#382135;box-shadow:0 3px var(--ink),inset 0 0 0 2px #cd812b}
+#trophies b{color:#fffae6;font:800 12px system-ui}
+#paper .fishCard.prize{background:linear-gradient(125deg,#ffe088,#fff7dc 48%);box-shadow:0 2px var(--ink),inset 0 0 0 2px #ffb933}
+.fishCard.prize b{background:#412336;color:#fff6da}
+.fishCard.prize b small{color:#ffcf40;text-align:center}
+#paper figure.goldPrint,#paper .print figure.goldPrint{background:linear-gradient(145deg,#ffdb5a,#fff8c2 26%,#ffd869 61%,#fff6c5 90%);box-shadow:0 4px 0 #b86029,0 6px 10px #270f2566,inset 0 0 0 2px #f79024}
+#paper #savePrize{background:#ffd252;box-shadow:0 3px var(--ink),inset 0 -4px #e18429}
+#paper #savePrize svg{width:22px}
+#paper[data-view=photo]:has(#savePrize) #kicker{padding-inline:42px}
+@media(orientation:landscape) and (max-height:540px){
+ #paper[data-view=photo] #savePrize{left:1%;top:4px}
+ #paper[data-view=photo]:has(#savePrize) #kicker{padding-inline:0 32px}
+}
+#paper .prizeGoal{width:min(95%,340px);margin:21px auto 15px;background:#fff5d6;border:3px solid var(--ink);border-radius:10px;box-shadow:0 3px var(--ink);padding:9px}
+.prizeGoal canvas{position:static;display:block;width:min(80%,32dvh);height:auto;margin:auto}
+.prizeGoal strong,.prizeGoal small{display:block;color:var(--ink)}
+.prizeGoal small{font-size:13px}
 </style></head>
 <body>
 <main id="play" data-mode="dock">
@@ -2630,6 +2648,7 @@ function netCatch(tip,x,y,view){
  }
  // Push the submerged rim in from the angler's side. Move in screen
  // space so the pan cannot make the hoop retreat as it reaches the fish.
+ if(fightPlan.trophy)goldWake(c,xc,yc,r,q)
  const reach=ease(.22,1.08,q)
  const nx=lerp(-r*1.05,xc,reach),ny=yc+(1-reach)*u*.29+u*.063*sin(PI*reach)
  const rising=ease(.45,1.04,q),fatigue=1-ease(.68,2.27,q)
@@ -3034,6 +3053,7 @@ const actions={
  quickStrip:['SWIPE DOWN','orange','hand','Swipe down faster to take up slack'],
  bonus:['REEL ×2!','green','wind','Reel in green for double distance'],
  wind:['REEL IN!','green','wind','Hold or tap the reel'],
+ rush:['REEL FAST!','orange','wind','Fish coming toward you. Reel fast'],
  faster:['REEL FASTER!','orange','wind','Reel faster to take up slack'],
  home:['BRING IT HOME!','gold','wind','Reel in the last metre']
 }
@@ -3050,6 +3070,7 @@ function battleCue(){
  if(fightPlan.warning)return 'release'
  if(reelPace>0)return 'ease'
  if(byHand)return reelPace<0?'quickStrip':'strip'
+ if(fightPlan.surging)return 'rush'
  if(reelPace<0)return 'faster'
  return fightPlan.bonus&&stress>=low?'bonus':finalStretch()?'home':'wind'
 }
@@ -3197,6 +3218,15 @@ function swipePrompt(c,dir,label,good=false,fixed=false,fill=0,tone=null,down=fa
   stroke('M-108 -20L80 -20L79 -29L105 -9',cream,3)
   // Follow the hold on the arrow itself, including through a reversal.
   if(mode==='fight'&&run){
+   // The far edge flickers just before a reversal. Keep the current
+   // direction and green HOLD until the turn actually starts.
+   if(fightPlan.coiling){
+    const edge=reduced?0:3*sin(t*25)
+    c.save();c.translate(edge,0)
+    stroke('M-102 -19L-120 0L-102 19',ink,9)
+    stroke('M-102 -19L-120 0L-102 19','#ffab42',4)
+    c.restore()
+   }
    stroke('M-114 20H82',ink,5)
    if(fill>0)stroke('M-114 20H'+(-114+196*fill),cream,3.2)
   }
@@ -3226,6 +3256,177 @@ function swipeCoach(c){
 }
 function castPromptVisible(){
  return mode==='aim'&&!recovery&&!(retryCast&&start&&!drawback)
+}
+
+// A trophy belongs to the species and the lake where it was caught.
+// Replay the same milestone even if the angler has since beaten that weight.
+function trophyFish(c){
+ return !!(c?.trip&&fishInfo(c.zone,c.id)&&isTrophy(c))
+}
+function distinction(c){
+ const older=log.catches.slice(log.catches.indexOf(c)+1)
+ const same=older.filter(row=>row.trip&&row.zone===c.zone&&speciesId(row)===speciesId(c))
+ if(!older.some(trophyFish))return 'First trophy'
+ if(c.record)return 'New lake best'
+ if(!same.some(trophyFish))return 'First of this species here'
+ const prior=+biggest(same).kg
+ if(prior<+c.kg)return 'Species best · +'+(+c.kg-prior).toFixed(2)+' kg'
+ return 'Local trophy #'+(1+same.filter(trophyFish).length)
+}
+function trophyShelf(){
+ const haul=log.catches.filter(trophyFish)
+ if(!haul.length){
+  const lakeFish=fisheries[log.zone],pick=lakeFish.find(f=>f.id===pinnedFish()?.id)||
+   lakeFish.reduce((a,b)=>a.far>b.far?a:b)
+  modal('0 / '+Object.keys(species).length+' species','Trophy case',
+   '<div class="prizeGoal"><canvas id="speciesPic0" width="246" height="128"></canvas><strong>'+pick.name+' · '+pick.trophy+' kg</strong><small>'+lakeName(log.zone)+'</small></div>'+
+   '<p class="keyGuide">Try a far cast. Reach the ★ weight in the Fish Guide to earn a gold print. Your biggest trophy of each species goes here.</p>',
+   'Fish guide',()=>fishGuide(),'Field notes',journal)
+  paper.dataset.view='guide';albumBack=journal
+  guideIcon($('speciesPic0').getContext('2d'),pick,collectedSpecies(log.catches).has(pick.id))
+  return
+ }
+ const best=new Map(),counts=new Map()
+ for(const row of haul){
+  const key=speciesId(row)
+  counts.set(key,(counts.get(key)||0)+1)
+  if(!best.has(key)||+row.kg>+best.get(key).kg)best.set(key,row)
+ }
+ const rows=[...best.values()]
+ const list=rows.map((row,i)=>{
+  const copies=counts.get(speciesId(row))
+  return '<button type="button" class="fishCard prize" id="prize'+i+'"><canvas width="246" height="128" id="speciesPic'+i+'" aria-hidden="true"></canvas>'+
+   '<span><strong>'+speciesName(row)+'</strong><small>'+lakeName(row.zone)+'</small></span>'+
+   '<b>'+row.kg+' kg<small>★ × '+copies+'</small></b></button>'
+ }).join('')
+ modal(haul.length+' '+(haul.length===1?'trophy':'trophies')+' · '+rows.length+' / '+Object.keys(species).length+' species','Trophy case',
+  '<div class="guideList">'+list+'</div><p class="keyGuide">Your biggest trophy of each species. Tap a fish for its photo.</p>',
+  'Field notes',journal,'Fish guide',()=>fishGuide())
+ paper.dataset.view='guide';albumBack=journal
+ rows.forEach((row,i)=>{
+  guideIcon($('speciesPic'+i).getContext('2d'),fishInfo(row.zone,row.id),true)
+  $('prize'+i).onclick=()=>entry(log.catches.indexOf(row),false,trophyShelf,'Trophy case')
+ })
+}
+// Put the medallion directly on the print, including saved postcards.
+// Leave both top corners free for the species stamp and the trip winner.
+function prizeSeal(c){
+ const {shape,stroke,ink}=painter(c)
+ c.save();c.translate(53,387);c.rotate(-.13);c.lineJoin='round'
+ shape('M-26 12L-32 56L-14 45L-3 59L2 21L11 57L22 45L38 52L26 9Z','#e5492b',4)
+ stroke('M-18 27L-21 42M19 24L23 39','#ffac45',4)
+ disk(c,ink,0,2,40);disk(c,'#f58b24',0,0,36)
+ disk(c,'#fff193',0,-3,34);disk(c,'#e8a133',0,-1,30);disk(c,'#502136',0,0,26)
+ shape('M0 -23L7 -9L23 -7L11 5L14 20L0 13L-14 20L-11 4L-23 -7L-7 -9Z','#ffcd32',2)
+ shape('M0 -22L0 -1L-21 -7L-7 -9Z M0 -1L14 19L0 12Z M0 -1L7 -9L22 -7Z','#fff5af',0)
+ c.restore()
+}
+function goldWake(c,x,y,r,q){
+ if(q<1.08)return
+ const reveal=reduced?1:ease(1.08,1.58,q)
+ c.save();c.translate(x,y)
+ const glow=c.createRadialGradient(0,0,.14*r,0,0,1.69*r)
+ glow.addColorStop(0,'#fff2af');glow.addColorStop(.53,'#ffbb356b');glow.addColorStop(1,'#ffbc2d00')
+ c.globalAlpha=reveal;c.fillStyle=glow;c.fillRect(-2*r,-2*r,4*r,4*r)
+ if(!reduced){
+  c.rotate(.1*(q-1.08))
+  for(let i=0;i<25;i++){
+   c.rotate(TAU/25);c.globalAlpha=reveal*(.15+.055*sin(i*7))
+   const end=r*(1.24+.57*reveal+.17*cos(i*4))
+   poly(c,'#fff7a4',r*.48,0,end,-.045*end,end,.033*end)
+  }
+ }
+ c.restore()
+}
+function trophyReveal(c,fish,elapsed,xc,yc,r){
+ const ink='#28162f',cream='#fff9d3',gold='#ffda45'
+ const q=reduced?1:ease(1.18,1.49,elapsed)
+ const reveal=reduced?1:ease(1.38,1.99,elapsed)
+ const flash=reduced?0:sin(PI*clamp((elapsed-1.93)/.4))
+ const s=min(w/352,h/352,1.52),x=w*.5
+ const y=clamp(yc-r*.81,62*s,h*.23)
+ const {shape,stroke}=painter(c)
+ c.save();c.lineJoin='round';c.lineCap='round';c.textAlign='center';c.textBaseline='middle'
+ if(!reduced)for(let i=0;i<18;i++){
+  const t=(elapsed-1.20-i%4*.13)/1.13
+  if(t<=0||t>=1)continue
+  const a=i*2.4,dist=r*(.67+t*.85)
+  c.save();c.translate(xc+dist*cos(a),yc+dist*.56*sin(a)-r*.75*t*(1-t))
+  const scale=(.55+.58*(i%3)/2)*s*sin(PI*t)
+  c.scale(scale,scale);c.rotate(a+t*.64)
+  shape('M0 -12L3 -3L9 0L3 3L0 12L-3 3L-9 0L-3 -3Z',i%2?gold:cream,1.9);c.restore()
+ }
+ c.save();c.translate(x,y+(1-q)*23*s);c.rotate(-.038)
+ const k=s*q*(1+.085*sin(PI*q)+flash*.038)
+ if(k<.001){c.restore();c.restore();return}
+ c.scale(k,k)
+ // Notched satin tails and a stepped, inked plaque.
+ shape('M-105 -19L-166 -23L-149 -2L-166 17L-105 24Z M105 -19L166 -23L149 -2L166 17L105 24Z','#ee5c29',4)
+ shape('M-113 -27L-80 -26L-72 -38L71 -38L80 -27L115 -28L110 29L-110 29Z','#cd6625',5)
+ shape('M-114 -30L-81 -30L-72 -42L72 -42L81 -30L115 -31L110 22L-111 22Z',gold,4)
+ stroke('M-108 -24L-79 -24L-69 -36L67 -36L76 -24L108 -25',cream,3)
+ shape('M-83 -16H84L78 23H-79Z',ink,3)
+ c.font='italic 900 19px system-ui,sans-serif';c.fillStyle=ink
+ c.fillText('TROPHY CATCH',0,-27,151)
+ c.font='italic 900 37px system-ui,sans-serif';c.fillStyle=flash>.15?'#fff':cream
+ c.fillText((+fish.kg*(.74+.26*reveal)).toFixed(2)+' kg',0,3,146)
+ for(const side of [-1,1]){
+  c.save();c.translate(side*95,-3);c.scale(.76,.76)
+  shape('M0 -15L4 -5L15 -4L7 4L9 15L0 9L-9 15L-7 4L-15 -4L-4 -5Z',ink,2);c.restore()
+ }
+ c.restore()
+ c.translate(x,clamp(yc+r*.95,h*.78,h-47*s))
+ c.scale(s,s);c.globalAlpha=reduced?1:ease(1.46,1.78,elapsed)
+ function label(words,dy,size,color){
+  c.font='italic 900 '+size+'px system-ui,sans-serif';c.lineWidth=6;c.strokeStyle=ink
+  c.strokeText(words,0,dy,301);c.fillStyle=color;c.fillText(words,0,dy,301)
+ }
+ label(speciesName(fish).toUpperCase(),0,24,cream)
+ if(reveal>=.94)label(fightPlan.honor,26,18,gold)
+ c.restore()
+}
+
+// Keep the framed original in the album. Export a separate keepsake with
+// the actual weight, date and lake instead of a screenshot of the menus.
+function trophyPrint(canvas,fish,frame){
+ const c=canvas.getContext('2d'),ink='#26162b',cream='#fff7d7',gold='#ffdb5b'
+ c.save();c.scale(canvas.width/600,canvas.height/850)
+ c.lineJoin='round';c.textAlign='center';c.textBaseline='middle'
+ c.fillStyle=ink;c.fillRect(0,0,600,850)
+ const warm=c.createLinearGradient(0,0,430,850)
+ warm.addColorStop(0,'#f5a12b');warm.addColorStop(.36,'#fff5af');warm.addColorStop(.68,'#ffbf31');warm.addColorStop(1,'#fff09f')
+ c.fillStyle=warm;c.fillRect(7,7,586,836)
+ c.fillStyle=ink;c.fillRect(13,13,574,824)
+ c.fillStyle=cream;c.fillRect(23,23,554,804)
+ c.fillStyle='#16443f';c.fillRect(23,23,554,115)
+ c.strokeStyle=ink;c.lineWidth=6
+ c.drawImage(frame,40,110,520,520);c.strokeRect(40,110,520,520)
+ c.fillStyle=gold;c.font='italic 900 22px system-ui, sans-serif';c.fillText('★   TROPHY CATCH   ★',300,48)
+ c.fillStyle=cream;c.font='italic 900 36px system-ui, sans-serif'
+ c.fillText(lakeName(fish.zone).toUpperCase(),300,82,512)
+ c.save();c.translate(300,628);c.rotate(-.043)
+ const {shape}=painter(c)
+ shape('M-136 -28H136L124 3L136 34H-136L-124 0Z',gold,5)
+ c.font='italic 900 46px system-ui, sans-serif';c.fillStyle=ink;c.fillText(fish.kg+' kg',0,1,204)
+ c.restore()
+ c.fillStyle=ink;c.font='700 57px Caveat, cursive';c.fillText(speciesName(fish),300,708,507)
+ c.font='italic 900 23px system-ui,sans-serif';c.fillStyle='#8f3626'
+ c.fillText(distinction(fish).toUpperCase(),300,758,492)
+ const date=new Date(fish.when).toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'})
+ const turn=fish.chain>1?'   /   '+fish.chain+' perfect in a row':''
+ c.fillStyle=ink;c.font='bold 19px system-ui, sans-serif';c.fillText(date+turn,300,796,497)
+ c.restore()
+}
+function trophyPreview(fish,back){
+ const frame=$('shot0')
+ modal(lakeName(fish.zone),'Trophy print','<canvas id="souvenir" width="1200" height="1700" role="img" aria-label="'+speciesName(fish)+' trophy, '+fish.kg+' kg"></canvas>','Save PNG',()=>{
+  const link=document.createElement('a')
+  link.download=(speciesName(fish)+'-'+fish.kg+'kg').replaceAll(' ','-')+'.png'
+  link.href=$('souvenir').toDataURL('image/png')
+  link.click()
+ },'Back to photo',back)
+ paper.dataset.view='postcard';albumBack=back
+ trophyPrint($('souvenir'),fish,frame)
 }
 
 // Rotate by situation without consuming any of the fishing simulation's randomness.
@@ -3316,7 +3517,7 @@ function printCard(c,i,n){
  const place=(c.trip?lakeName(c.zone):archiveWaters[c.zone])
  const title=speciesName(c)+' · '+c.kg+' kg'
  const image='<canvas id="shot'+i+'" width="456" height="456" role="img" aria-label="'+title+'"></canvas>'
- return '<figure>'+image+guideStamp(c,n)+'<figcaption>'+title+'<br><span>'+place+'<br>'+day+'</span></figcaption></figure>'
+ return '<figure'+(trophyFish(c)?' class="goldPrint"':'')+'>'+image+guideStamp(c,n)+'<figcaption>'+title+'<br><span>'+place+'<br>'+day+'</span></figcaption></figure>'
 }
 // Rebuild the saved shot from its lake, pose and species. No photo data in storage.
 // Reuse the same portrait for a saved fish in its single print and trip spread.
@@ -3334,6 +3535,7 @@ function expose(c,i,ready=()=>{}){
  }
  const photo=portraits[c.shot]
  const pen=panel.getContext('2d')
+ const finish=()=>{if(trophyFish(c))prizeSeal(pen);ready()}
  if(photo){
   const im=new Image()
   im.onload=()=>{
@@ -3343,7 +3545,7 @@ function expose(c,i,ready=()=>{}){
     pen.drawImage(backdrop,0,0,backdrop.naturalHeight*.66,backdrop.naturalHeight*.66,0,0,456,456)
    }else buildLake(456,456,1,c.zone)(pen,c.when*.001)
    familyPrint(pen,{...c,id:speciesId(c)},im)
-   ready()
+   finish()
   }
   im.onerror=()=>{if(panel.isConnected)expose({...c,shot:'jump'},i,ready)}
   im.src=photo
@@ -3376,7 +3578,7 @@ function expose(c,i,ready=()=>{}){
  inkBass(pen,x,y,size,angle,net?4:2,net?.12:.72,speciesId(c))
  if(net)hoop(pen,225,213,215,1,true)
  else {spray(pen,splash,336,.21,90+size*.22,661);attachedLine(pen,[0,-12],fishLip(x,y,size,angle),size,16)}
- pen.restore();ready()
+ pen.restore();finish()
 }
 function entry(i=0,newFish=false,back=null,backLabel=''){
  const n=log.catches.length
@@ -3384,23 +3586,30 @@ function entry(i=0,newFish=false,back=null,backLabel=''){
  const c=log.catches[i],trip=c.trip?tripOf(c):[],complete=trip.length===tripSize
  const record=c.trip&&log.catches.slice(i+1).every(b=>!b.trip||b.zone!==c.zone||+b.kg<+c.kg)
  const number=firstCatchNumbers().get(c)
- const caption=newFish?(isTrophy(c)?'Trophy catch':record?'Lake best':'Catch')+' · '+trip.length+' of 4':!c.trip?'Archive':lakeName(c.zone)+' · Trip '+c.trip
- modal(caption,c.kg+' kg',printCard(c,0,number)+(newFish?quip(isTrophy(c)?'trophy':record||+c.kg>=1.6?'best':'catch'):''),
+ const prize=trophyFish(c)
+ const souvenir=prize?'<button type="button" id="savePrize" aria-label="Trophy print" title="Trophy print" disabled><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M3 17V24H25V17M14 3V18M7 11L14 18L21 11" fill="none" stroke="currentColor" stroke-width="3"/></svg></button>':''
+ const caption=newFish?(prize?'Trophy catch':record?'Lake best':'Catch')+' · '+trip.length+' of 4':!c.trip?'Archive':lakeName(c.zone)+' · Trip '+c.trip
+ modal(caption,c.kg+' kg',souvenir+printCard(c,0,number)+(newFish?quip(prize?'trophy':record||+c.kg>=1.6?'best':'catch'):''),
   back?backLabel||(back===journal?'Field notes':'Back to trip'):newFish?'Cast again':complete?'Trip photos':'Back to lake',
   back||(newFish?again:complete?()=>spread(c):dock),
   back?'':newFish?'Back to lake':n>1?i===n-1?'Latest':'Older':'',newFish?dock:()=>entry((i+1)%n))
  if(c.trip){
   const goal=daily(c.zone)
-  const quality=[c.clean?'Clean cast':'',c.chain>1?c.chain+' perfect in a row':c.perfect?c.perfect+' perfect '+(c.perfect===1?'turn':'turns'):c.turned?'Quick turn':'',c.controlled?'Steady hand':''].filter(Boolean)
+  const quality=[prize?distinction(c):'',c.clean?'Clean cast':'',c.chain>1?c.chain+' perfect in a row':c.perfect?c.perfect+' perfect '+(c.perfect===1?'turn':'turns'):c.turned?'Quick turn':'',c.controlled?'Steady hand':''].filter(Boolean)
   if(newFish&&goal.done>=2)quality.push('Daily ✓')
   if(quality.length)$('kicker').textContent=caption+' · '+quality.slice(0,2).join(' · ')
   if(c.seconds&&$('detail').insertAdjacentHTML){
    const type=c.byHand?'Hand line':c.style==='Diver'||c.style==='Jumper'||c.style==='Sprinter'?c.style:'Reel'
-   $('detail').insertAdjacentHTML('beforeend','<div class="resultStats">'+type+' · '+Number(c.seconds)+' s'+(!c.byHand?' · '+Number(c.turns)+' turns':'')+'</div>')
+   $('detail').insertAdjacentHTML('beforeend','<div class="resultStats">'+(prize&&!newFish?'★ Trophy · ':'')+type+' · '+Number(c.seconds)+' s'+(!c.byHand?' · '+Number(c.turns)+' turns':'')+'</div>')
   }
  }
  paper.dataset.view=c.trip?'photo':'plain'
- albumBack=back;expose(c,0)
+ albumBack=back
+ if(prize){
+  const button=$('savePrize')
+  button.onclick=()=>trophyPreview(c,()=>entry(i,newFish,back,backLabel))
+  expose(c,0,()=>{button.disabled=false})
+ }else expose(c,0)
 }
 function spread(c){
  const rows=tripOf(c).reverse(),winner=biggest(rows)
@@ -3412,7 +3621,9 @@ function spread(c){
  const next=nextStop(tourProgress(),c.zone)
  if(next)$('nextStop').onclick=()=>fishGuide(next.zone)
  const hits=rows.filter(v=>v.clean).length
- if(hits)$('kicker').textContent+=' · '+hits+' clean cast'+(hits===1?'':'s')
+ const trophies=rows.filter(trophyFish).length
+ if(trophies)$('kicker').textContent+=' · ★ '+trophies+(trophies===1?' trophy':' trophies')
+ else if(hits)$('kicker').textContent+=' · '+hits+' clean cast'+(hits===1?'':'s')
  const postcard=$('saveTrip')
  let pending=tripSize
  postcard.onclick=()=>tripPreview(rows,winner)
@@ -3514,7 +3725,7 @@ if(location.protocol!=='file:'&&'serviceWorker' in navigator){
   const base=new URL('./',location.href)
   if(reg.scope!==base.href)return
   const current=new URL(location.pathname,base)
-  const cacheName='mb-ink-fork-v42'
+  const cacheName='mb-ink-fork-v43'
   if((await caches.keys()).includes(cacheName)&&await (await caches.open(cacheName)).match(current.href)){offline=true;status()}
  }).catch(()=>{})
 }
@@ -3689,11 +3900,11 @@ function mixLevels(){
 const notes={
  cast:[659,988],bite:[784,1175],perfect:[587,880,1175],turn:[587,784],miss:[330,247],
  big:[147,220,294,440,587],switch:[659,494,988],home:[392,523,784],
- slack:[330,262],danger:[196,165],run:[440,330],catch:[392,494,587,784],trophy:[392,494,587,784,988,1175],page:[523]
+ crown:[587,740,880,1175],rush:[784,587,880],slack:[330,262],danger:[196,165],run:[440,330],catch:[392,494,587,784],trophy:[392,494,587,784,988,1175],page:[523]
 }
 function signal(event,pan=0,transpose=1){
  if(!audio?.createOscillator||log.mute||!log.effects)return
- const win=event==='catch'||event==='trophy'
+ const crown=event==='crown',win=crown||event==='catch'||event==='trophy'
  const big=event==='big',shimmer=event==='perfect'||win
  if(win||big)makeRoom(.39,win?.76:.52)
  else if(event==='bite'||event==='switch'||event==='run'||event==='perfect'||event==='home')makeRoom(.53,.27)
@@ -3711,14 +3922,15 @@ function signal(event,pan=0,transpose=1){
   gain.gain.exponentialRampToValueAtTime(.0001,start+decay)
   source.connect(gain);gain.connect(output);source.start(start);source.stop(start+decay+.015)
  }
- const beat=win?.104:big?.067:event==='switch'?.046:.071
- const decay=win?.55:big?.38:shimmer?.32:.23
+ const beat=crown?.022:win?.104:big?.067:event==='switch'?.046:.071
+ const decay=crown?1.09:win?.55:big?.38:shimmer?.32:.23
  notes[event].forEach((pitch,i)=>{
   const start=audio.currentTime+i*beat,hz=pitch*transpose
   const timbre=big||event==='danger'||event==='run'||event==='switch'?'triangle':'sine'
-  voice(hz,start,decay,event==='bite'?.101:big?.088:.062,timbre)
+  voice(hz,start,decay,crown?.036:event==='bite'?.101:big?.088:.062,timbre)
   if(shimmer)voice(hz*2.01,start+.01,decay*.6,.012,'sine')
  })
+ if(crown)voice(146.83,audio.currentTime,.92,.074,'triangle')
  if(big)voice(73.42,audio.currentTime,.61,.12,'sine')
 }
 
@@ -3902,38 +4114,49 @@ function planFight(){
  const type=fishInfo(log.zone,id)
  const {trophy:trophyKg,cap,big,light,shortMax,longMin}=type
  const trophy=!small&&kg>=trophyKg
- const count=byHand?0:small?1:trophy?7:heavy?5:3
  const power=small?clamp((kg-light)/(shortMax-light)):trophy?clamp((kg-trophyKg)/(cap-trophyKg)):
              heavy?clamp((kg-big)/(trophyKg-big)):clamp((kg-longMin)/(big-longMin))
  const step=byHand?.238-.047*power:small?.125-.024*power:trophy?.078-.007*power:
             heavy?.088-.009*power:.098-.011*power
  const push=small?.62:trophy?1.60:heavy?1.25:.87
- // Pick one change of direction per pair of later runs on a big fish.
- const style=type.style
+ // Freeze a fish's choices at the hook. Rendering, frame rate and pausing
+ // must never reroll a run. The first turn is always a straight pull.
+ const roll=randomFor((personality*4294967296)^(id*7919))
+ const style=type.style,sprint=style==='Sprinter',dive=style==='Diver'
+ const variation=roll()
+ const count=byHand?0:small?1:(trophy?7:heavy?5:3)+(variation<.24?-1:variation>.76?1:0)
  const legs=[]
+ let dir=personality<.5?1:-1,streak=0,last=0,turnsLeft=trophy?3:heavy?2:1
+ const rushAt=!small&&roll()<(sprint?.94:dive?.45:.7)?Math.floor(roll()*(count-1)):-1
  for(let i=0;i<count;i++){
-  const fade=i/max(1,count-1)
-  const strength=(.98+.16*power+.08*sin(personality*TAU+i*4.2))*(1-.21*fade)
-  const pair=Math.floor((i-1)/2)
-  const turnHere=(i-1)%2===(sin(personality*TAU+pair*4.2)>0?1:0)
+  const fade=i/max(1,count-1),fresh=i===0
+  // Avoid three identical opening directions, but allow consecutive
+  // attacks on one bank. Each leg has at most one sign change.
+  if(!fresh&&(streak===2||roll()>.4))dir=-last
+  streak=dir===last?streak+1:1;last=dir
+  const reverse=!fresh&&turnsLeft>0&&(roll()<(sprint?.65:dive?.32:.47)||heavy&&count-i<=turnsLeft)
+  if(reverse)turnsLeft--
+  const strength=(.9+.16*power+.17*roll())*(1-.25*fade)
+  const leap=!small&&!dive&&roll()<(sprint?.42:.74)
   legs.push({
-   // Each checkpoint is crossed only once, even after giving back line.
-   at:1-(i+(i?.11*sin(personality*TAU+i*2):0))/count,
-   effort:type.resistance*push*strength*(style==='Diver'?1.13:style==='Sprinter'?.9:1),
-   speed:type.pace*(trophy?1.72:heavy?1.49:1.24)*strength*(style==='Sprinter'?1.12:style==='Diver'?.92:1),
-   reverse:i>0&&(heavy?turnHere:i===1&&personality<.42),
-   leap:style==='Jumper'?i%2===1||i===2:style==='Sprinter'&&(i===1||i>1&&sin(i*4+TAU*personality)>.23)
+   direction:dir,reverse,leap,rush:i===rushAt,
+   at:1-(i+(fresh?0:(roll()-.5)*.57))/count,
+   effort:type.resistance*push*strength*(dive?1.13:sprint?.9:1),
+   speed:type.pace*(trophy?1.72:heavy?1.49:1.24)*strength*(sprint?1.12:dive?.92:1),
+   switchAt:.34+roll()*.31,warning:.62+roll()*.33,
+   burst:.26+roll()*.39,span:.76+.24*roll()
   })
  }
  fightPlan={distance:length,style,tipSide:0,tipSpeed:0,trail:new Float32Array(11),swim:1,tail:t*10,misses:0,turns:0,perfect:0,chain:0,bestChain:0,flash:0,warningSound:'',legs,step:step*(.96+.08*personality),trophy,direction:personality<.5?1:-1,
-  turned:false,warning:0,switched:-10,rest:0,bonus:0}
+  surging:false,charge:0,rushStart:0,rushEnd:0,turned:false,warning:0,switched:-10,rest:0,bonus:0}
 }
 function runLeg(){return fightPlan.legs[runs-1]}
 function beginRun(){
  const plan=fightPlan
  runStart=left;runs++
- run=plan.direction
- plan.direction=-run
+ run=runLeg().direction
+ plan.direction=plan.legs[runs]?.direction||-run
+ plan.surging=false;plan.charge=0;plan.rushStart=0;plan.coiling=false
  plan.turned=false;plan.warning=0;plan.flash=0;keyWind=0
  runAge=pressure=dragClick=brakeTime=grace=0
  reelFinger=null;target=spin
@@ -3954,7 +4177,7 @@ function fightStep(dt){
  else if(next&&runs&&!run){
   // Warn before the clutch releases, including for a fast rub.
   if(!plan.warning&&left<=length*next.at+plan.step*1.6){
-   plan.warning=hooked+.62;plan.bonus=0;reelFinger=null;keyWind=0;signal('run',-plan.direction)
+   plan.warning=hooked+next.warning;plan.rushStart=0;plan.bonus=0;reelFinger=null;keyWind=0;signal('run',-plan.direction)
   }
   if(plan.warning&&hooked>=plan.warning)beginRun()
  }
@@ -3962,7 +4185,12 @@ function fightStep(dt){
   const leg=runLeg()
   runAge+=dt
   const resistance=clamp(-run*steer),wrong=clamp(run*steer)
-  const pace=leg.speed*(.85+.15*cos(runAge*4))*(1-.44*resistance+.15*wrong)
+  // Sprinters bolt, divers load the rod, jumpers kick on re-entry.
+  const phase=pressure/leg.effort
+  const crest=plan.style==='Jumper'&&leg.leap ? .63 : leg.burst
+  const burst=clamp(1-abs(phase-crest)/(plan.style==='Diver'?.38:.24))
+  plan.charge=burst*burst*(3-2*burst)
+  const pace=leg.speed*(.72+plan.charge*(plan.style==='Sprinter'?.81:plan.style==='Diver'?.39:.59))*(1-.44*resistance+.15*wrong)
   brakeTime=max(0,brakeTime-dt)
   const out=brakeTime>0?0:pace*dt,fromHand=min(out,loose),fromReel=out-fromHand
   loose-=fromHand;left+=out;maxLoss=max(maxLoss,left-runStart)
@@ -3973,10 +4201,12 @@ function fightStep(dt){
    pressure+=dt*resistance
   }
   // Pinning the spool holds tension until the clutch slips again.
-  const runningLoad=.61+.12*wrong+.08*abs(pose)
+  const runningLoad=.56+.12*wrong+.08*abs(pose)+plan.charge*(plan.style==='Diver'?.13:.083)
   if(!brakeTime||stress<runningLoad)stress=clamp(stress+(runningLoad-stress)*dt*2.9,.1,1)
-  if(leg.reverse&&!plan.turned&&pressure>=leg.effort*.5){
-   run=-run;plan.turned=true;plan.switched=hooked;plan.direction=-run
+  plan.coiling=leg.reverse&&!plan.turned&&pressure>=max(.12,leg.effort*leg.switchAt-.32)
+  if(leg.reverse&&!plan.turned&&pressure>=leg.effort*leg.switchAt){
+   plan.coiling=false
+   run=-run;plan.turned=true;plan.switched=hooked
    tipEcho=1;fx('spray',.53,.92);signal('switch',-run)
   }
   // A weak response costs line first. A second missed turn ends the fight.
@@ -3997,17 +4227,30 @@ function fightStep(dt){
    }
    plan.flashUntil=hooked+1.15
    run=brakeTime=0;stress=.40;grace=1.3;slack=0;tipEcho=1;plan.rest=plan.flash===1 ? .95 : 0
+   plan.charge=0;plan.coiling=false
+   if(won&&leg.rush){
+    plan.rushStart=hooked+1.18
+    plan.rushEnd=plan.rushStart+1.26
+   }
    if(runs===plan.legs.length)nextBreak=1.22
    fx('spray',.33)
   }
  }else if(byHand||runs){
+  // A fish racing back toward the boat buys a short fast retrieve.
+  // Never overlap the release warning or add a new input.
+  if(plan.rushStart&&plan.bonus>0&&hooked>=plan.rushStart){
+   plan.rushStart=hooked+.1;plan.rushEnd=plan.rushStart+1.26
+  }
+  const rushing=!!plan.rushStart&&hooked>=plan.rushStart&&hooked<plan.rushEnd&&!plan.warning
+  if(rushing&&!plan.surging){signal('rush');tipEcho=.8}
+  plan.surging=rushing
   if(stress>high||stress<low)controlled=false
-  if(grace>0)grace-=dt
+  if(grace>0&&!rushing)grace-=dt
   else{
    const surge=sin(hooked*2.26+personality*TAU)
    const drain=byHand?.147-.045*pose-.037*surge:
       (heavy?.219:.204)-.034*pose-(heavy?.062:.052)*surge
-   stress=max(0,stress-dt*drain)
+   stress=max(0,stress-dt*(rushing&&!log.assist?max(.265,drain):drain))
    plan.rest=max(0,plan.rest-dt)
   }
   if(byHand)slack=stress<=0?slack+dt:0
@@ -4020,7 +4263,7 @@ function takeLine(){
  const f=fightPlan,green=stress>=low&&stress<=high
  const bonus=green&&f.bonus>0
  if(bonus)f.bonus--
- const gain=f.step*(1+.22*f.rest+.12*clamp(1-left/length))
+ const gain=f.step*(f.surging?1.55:1)*(1+.22*f.rest+.12*clamp(1-left/length))
  retrieve(gain*(bonus?2:green?1:.2),false,bonus)
 }
 
@@ -4275,7 +4518,7 @@ window.addEventListener('keydown',e=>{
  }
 })
 window.addEventListener('blur',release)
-window.addEventListener('keyup',e=>{if(e.key===' ')keyWind=0;if(e.key==='ArrowLeft'||e.key==='ArrowRight')pull=0;if(e.key==='ArrowUp')lift=0})
+window.addEventListener('keyup',e=>{if(e.key===' ')keyWind=0;if(e.key==='ArrowLeft'&&pull<0||e.key==='ArrowRight'&&pull>0)pull=0;if(e.key==='ArrowUp')lift=0})
 
 function modal(label,title,content,primary,action,secondary='',other=null){
  paper.dataset.view='plain';albumBack=null
@@ -4312,6 +4555,7 @@ function land(){
  const shot=shots[(trip-1)%shots.length][count%tripSize]
  const previous=atLake(),record=previous.length>0&&+kg.toFixed(2)>+biggest(previous).kg
  log.catches.unshift({zone:log.zone,record,chain:fightPlan.bestChain,id,kg:kg.toFixed(2),when:Date.now(),trip,shot,clean,controlled,small,byHand,strips,style:fightPlan.style,perfect:fightPlan.perfect,turns:fightPlan.turns,seconds:Math.round(hooked),turned:!byHand&&runs>0&&maxLoss<=2.35})
+ if(fightPlan.trophy)fightPlan.honor=distinction(log.catches[0])
  if(pinnedFish()?.id===id)log.pins[log.zone]=null
  release();save();change('landing');fx('spray',.52,.92)
 }
@@ -4324,7 +4568,7 @@ function pauseCard(){
 function settings(back){
  const choices=[['music','Music'],['effects','Sounds'],['assist','Easy reel'],['reduced','Less motion']]
  const buttons=choices.map(([key,name])=>'<button class="tab" id="opt'+key+'">'+name+' <b></b></button>').join('')
- modal('Tackle box','Controls & sound','<div class="switches">'+buttons+'</div><p class="note">Easy reel gives you longer to hook a fish, forgives missed turns and limits tension while holding.</p><div class="how"><p><b>Cast</b> Pull left and keep your finger down. When the green arrow appears, flick right and lift. Lift early to cancel. A longer pull and faster flick reach bigger fish.</p><p><b>Hook</b> Tap the orange reel on Strike! You can also swipe up for a close cast or down for a far cast.</p><p><b>Turn</b> Swipe anywhere in the arrow’s direction. Keep your finger down when it turns green. Swipe back when the arrow flips. A perfect turn doubles your next four green reel clicks. Chain perfect turns for up to six. Each gold dot is one bonus pull. Miss twice and the fish escapes.</p><p><b>Land</b> Hold, tap or rub the green reel. Release on red. Keep the marker in the green zone. For hand line, swipe down in short strokes.</p><p><b>Keyboard</b> ↑ far, ↓ near, ← draw, → cast. Use Space to hook or reel, arrows to steer, Esc to pause.</p></div>','Done',back)
+ modal('Tackle box','Controls & sound','<div class="switches">'+buttons+'</div><p class="note">Easy reel gives you longer to hook a fish, forgives missed turns and limits tension while holding.</p><div class="how"><p><b>Cast</b> Pull left and keep your finger down. When the green arrow appears, flick right and lift. Lift early to cancel. A longer pull and faster flick reach bigger fish.</p><p><b>Hook</b> Tap the orange reel on Strike! You can also swipe up for a close cast or down for a far cast.</p><p><b>Turn</b> Swipe anywhere in the arrow’s direction. Keep your finger down when it turns green. An orange notch warns of a turn. Swipe back when the arrow flips. A perfect turn doubles your next four green reel clicks. Chain perfect turns for up to six. Each gold dot is one bonus pull. Miss twice and the fish escapes.</p><p><b>Land</b> Hold, tap or rub the green reel. Release on red. Keep the marker in the green zone. On Reel Fast, wind as the fish races toward you. For hand line, swipe down in short strokes.</p><p><b>Keyboard</b> ↑ far, ↓ near, ← draw, → cast. Use Space to hook or reel, arrows to steer, Esc to pause.</p></div>','Done',back)
  paper.dataset.view='settings'
  albumBack=back
  for(const [key,name] of choices){
@@ -4352,8 +4596,11 @@ function journal(){
  const dailyRow='<div class="goal"><b>Today · '+min(2,goal.done)+'/2</b> '+goal.label+'</div>'
  const album=n?'<div class="switches"><button id="record" class="tab">Best fish</button><button id="lastTrip" class="tab">'+(n>=4?'Trip photos':'Last catch')+'</button></div>':'<p>Catch four fish to fill a page. Your biggest wins.</p>'
  const guideButton='<button class="tab guideOpen" id="guideOpen">Fish guide <b>'+collectionCount(rows)+' / '+fisheries[log.zone].length+' here</b></button>'
- modal(waters[log.zone].name+' · '+(n%4)+' of 4','Field notes',recap+tourPanel(tourProgress())+dailyRow+'<div class="badges">'+badges+'</div>'+guideButton+album,'Fish now',again,log.catches.length?'All catches':'How to fish',log.catches.length?()=>entry():()=>settings(journal))
+ const tally=collectionCount(log.catches.filter(trophyFish))
+ const prizes='<button class="tab" id="trophies">★ Trophy case <b>'+tally+' / '+Object.keys(species).length+' species</b></button>'
+ modal(waters[log.zone].name+' · '+(n%4)+' of 4','Field notes',recap+tourPanel(tourProgress())+dailyRow+'<div class="badges">'+badges+'</div>'+guideButton+prizes+album,'Fish now',again,log.catches.length?'All catches':'How to fish',log.catches.length?()=>entry():()=>settings(journal))
  paper.dataset.view='journal'
+ $('trophies').onclick=trophyShelf
  $('guideOpen').onclick=()=>fishGuide()
  $('tourOpen').onclick=lakePicker
  if(n){
@@ -4441,7 +4688,11 @@ function update(dt){
   const netAge=age-celebrationLength()
   if(netAge>=.86&&netAge-dt<.86)fx('plop',.43,.74)
   if(netAge>=1.19&&netAge-dt<1.19){fx('spray',.42,.83);signal(fightPlan.trophy?'trophy':'catch')}
-  if(netAge>=2.48){change('result');fx('camera',.45);if(atLake().length%tripSize===0)spread(log.catches[0]);else entry(0,true);return}
+  if(fightPlan.trophy&&netAge>=1.99&&netAge-dt<1.99){
+   signal('crown')
+   $('aside').textContent='Trophy catch. '+speciesName(log.catches[0])+', '+log.catches[0].kg+' kg. '+fightPlan.honor
+  }
+  if(netAge>=(fightPlan.trophy?3.27:2.48)){change('result');fx('camera',.45);if(atLake().length%tripSize===0)spread(log.catches[0]);else entry(0,true);return}
   progress=1;stress=lerp(.43,.11,ease(.7,1.5,age));pose=0;steer*=Math.exp(-dt*6);flexTackle(dt)
   spin+=clamp(target-spin,-1900*dt,1900*dt)
   return
@@ -4479,7 +4730,8 @@ function update(dt){
   const alert=stress>high?'danger':stress<low&&!run&&!fightPlan.warning?'slack':''
   if(alert&&alert!==fightPlan.warningSound)signal(alert)
   if(alert||stress<.55&&stress>.365)fightPlan.warningSound=alert
-  const goal=run?.55+run*.24:.56+.095*sin(t*1.86)+.12*steer
+  const goal=run?.55+run*runLeg().span*(.195+.113*fightPlan.charge):
+   fightPlan.surging?.19:.56+.095*sin(t*1.86)+.12*steer
   fishV+=((goal-fishX)*13-fishV*5.5)*dt
   fishX=clamp(fishX+fishV*dt,.16,.84)
  }
@@ -4652,13 +4904,14 @@ function lakeEdge(c){
  c.restore()
 }
 function fishWake(c,x,y){
- if(reduced||mode!=='fight'||!run)return
+ if(reduced||mode!=='fight'||(!run&&!fightPlan.surging))return
+ const dir=run||-1,force=run?.8+.65*fightPlan.charge:1.46
  c.save()
  for(let i=0;i<9;i++){
   const q=(i/9+runAge*1.8)%1
   c.globalAlpha=.76*(1-q)
-  const dx=x-run*u*.106*q,dy=y+sin(i*17)*u*.034*q
-  c.beginPath();c.moveTo(dx,dy);c.lineTo(dx-run*(2+u*.019*q),dy+sin(i)*3)
+  const dx=x-dir*u*.106*q*force,dy=y+sin(i*17)*u*.034*q
+  c.beginPath();c.moveTo(dx,dy);c.lineTo(dx-dir*(2+u*.019*q)*force,dy+sin(i)*3)
   c.lineWidth=1.7;c.strokeStyle='#faf6cd';c.stroke()
  }
  c.restore()
@@ -4762,11 +5015,12 @@ function landingRibbon(c,elapsed,xc,yc,r){
  if(elapsed<1.18)return
  const fish=log.catches[0]
  if(!fish)return
+ if(fightPlan.trophy)return trophyReveal(c,fish,elapsed,xc,yc,r)
  const q=reduced?1:ease(1.18,1.49,elapsed)
  const size=clamp(u*.072,22,46),s=size/30
  const x=clamp(xc,108*s,w-108*s)
  const y=clamp(yc-r*.81-size,52*s,h*.33)
- const title=fish.record?'NEW LAKE BEST':fightPlan.trophy?'TROPHY CATCH':fish.clean?'CLEAN CAST':speciesName(fish).toUpperCase()
+ const title=fish.record?'NEW LAKE BEST':fish.clean?'CLEAN CAST':speciesName(fish).toUpperCase()
  c.save();c.translate(x,y+(1-q)*size);c.rotate(-.045)
  const scale=s*(q+(reduced?0:.16*sin(PI*q)))
  c.scale(scale,scale);c.lineJoin='round'
@@ -4805,9 +5059,10 @@ function lakeCamera(){
  const drift=clamp(fishX-.55,-.26,.26)
  const line=lerp(aimX,close,near)+drift*(portrait?.24:.36)*(1-near)
  const x=lerp(clamp(line,portrait?.68:.555,.9),portrait?.448:.436,panel)
- const y=lerp(lerp(aimY,.155,near)+.009*sin(t*3.2),.142,panel)
+ const surge=fighting&&fightPlan.surging&&!reduced?sin(PI*clamp((hooked-fightPlan.rushStart)/1.26)):0
+ const y=lerp(lerp(aimY,.155,near)+.009*sin(t*3.2)+.055*surge,.142,panel)
  const zoom=1+(reduced?0:.067*ease(-.97,-.49,flight)*(1-travel*(1-near)))
- return {near,scale,x,y,zoom,panel}
+ return {near,scale,x:x-.086*surge,y,zoom,panel}
 }
 
 // Draw at the actual aspect ratio. The water can stretch, the fish cannot.
@@ -4951,7 +5206,7 @@ function render(){
  // As a fish clears the surface, its weight briefly comes off the rod.
  const unload=mode==='fight'&&!reduced&&(breach==='leap'||breach==='skip')?
   .16*ease(.12,.34,jump)*(1-ease(.49,breaks[breach].hit,jump)):0
- const load=clamp(stress-unload+.06*tipEcho*sin(t*36)+.11*abs(steer))
+ const load=clamp(stress-unload+(mode==='fight'&&run&&!reduced?.14*fightPlan.charge:0)+.06*tipEcho*sin(t*36)+.11*abs(steer))
  const pump=.49*stroke+.59*pose+.047*tipEcho*sin(t*32)+(landing?.73*ease(0,.53,age):0)
  let tip=model(w,h,t,progress,pump,flick,bend,steer,view.scale,motion?.haul||hand,spin*PI/180,wind,load,fight?min(1,loose):0,motion,sonPose())
  front.clearRect(0,0,w,h)
