@@ -629,11 +629,13 @@ family.src='family.webp'
 const splitSpot=.706,nearSpot=.59,farSpot=.813
 const waterLevel=()=>h*(w<h?.535:.48)
 function buildLake(width,height){
- const draw=(c,time)=>{
+ const draw=(c,time,camera)=>{
   c.fillStyle='#14697c'
   c.fillRect(0,0,width,height)
   if(!backdrop.naturalWidth)return
-  const bh=height,bw=Math.max(width,bh*1.19),x=(width-bw)*.648,y=0
+  const pan=reduced?0:camera?.pan||0
+  const bh=height*(1+.057*pan),bw=Math.max(width*(1+.16*pan),bh*1.19)
+  const x=(width-bw)*.648+width*.103*pan,y=(height-bh)*.5
   c.drawImage(backdrop,x,y,bw,bh)
   if(reduced)return
   horizon(c,width,height,time)
@@ -758,7 +760,12 @@ function rig(canvas){
  return (w,h,t,progress,pump,flick,bend,steer,scale,haul,spin,wind,load,loose,m,k)=>{
   c.setTransform(d,0,0,d,0,0);c.clearRect(0,0,w,h)
   const portrait=w<h,unit=portrait?min(w/721,h/1000):min(w/1030,h/588)
-  const sx=unit*(1+.05*progress),ox=portrait?16*unit:max(16*unit,(w-1150*unit)*.18)
+  // A wide shot leaves room to see the backcast. Follow the delivery
+  // toward the water, keeping the rise at its actual screen position.
+  const wide=m?.wide||0,pan=m?.pan||0
+  const sx=lerp(unit*(1+.05*progress),castScale(w,h),wide)
+  const origin=portrait?16*unit:max(16*unit,(w-1150*unit)*.18)
+  const ox=lerp(origin,min(358*sx,w*.245-59*sx),pan)
   const sway=reduced?0:sin(t*1.6)
   const oy=(portrait?h*.839:h*.864)+sx*(3*sway+4*progress)
   c.save();c.translate(ox,oy);c.scale(sx,sx);c.lineCap='round';c.lineJoin='round'
@@ -774,16 +781,22 @@ function rig(canvas){
   // In a relaxed pose the elbow points toward the camera. Project
   // the bones into the side view before solving, easing to full reach.
   const ready=1-ease(0,.93,max(abs(flick),reach,progress,back))
-  const gx=224+8*ready+57*reach-18*back-20*back*(1-back)-12*brace+steer*13*progress
-  const gy=-195-17*ready-106*flick-64*progress-34*pump-57*reach-36*back*(1-back)+breath
+  const gx=m?.gripX??224+8*ready+57*reach-18*back-20*back*(1-back)-12*brace+steer*13*progress
+  const gy=m?m.gripY+breath:-195-17*ready-106*flick-64*progress-34*pump-57*reach-36*back*(1-back)+breath
   const angle=-.108-(m?.angle??(.47+.64*progress))-.2*pump-.18*progress*steer
   const tipLen=portrait?367:348
+  // In the narrow side view the rod points into the lake, out of plane.
+  const narrow=1-ease(1.1,1.94,w/h)
+  const forward=m?ease(.518,.638,castPhase()):0
+  const side=1-.19*narrow
+  const available=(w*aimX-ox-.072*u)/sx-gx
+  const projection=lerp(side,clamp(available/(tipLen*max(.1,cos(angle))),.18,side),forward)
   const rod=(f)=>{
    const bow=(m?.flex||0)*.98+progress*(.31+load*.84+.025*effort)
-   const a=angle+f*.46*bow
+   const a=angle+f*(m ? .51 : .46)*bow
    const extent=clamp((gy+oy/sx-16)/tipLen,.25,1)
-   const l=f*tipLen*(1-.039*bow*bow)*lerp(1,extent,ease(.32,1,-sin(a)))
-   return [gx+l*cos(a),gy+l*sin(a)]
+   const l=f*tipLen*(1-(m ? .045 : .039)*bow*bow)*lerp(1,extent,ease(.32,1,-sin(a)))
+   return [gx+l*cos(a)*projection,gy+l*sin(a)]
   }
   // Back gunwale and seat.
   shape('M-380 81L-380 -46Q138 -56 474 -52L523 -30L373 96Z','#8b4142')
@@ -810,7 +823,7 @@ function rig(canvas){
   lastDraw=t
   const engage=mode==='fight'&&!byHand&&!run?ease(.24,.67,progress):0
   grip=mode==='dock'||m?0:lerp(grip,engage,1-Math.exp(-dt*19))
-  const off=[lerp(227+33*reach-44*haul,crank[0],grip),
+  const off=m?[227-23*back-30*haul,-143-44*back+22*haul-24*reach+breath]:[lerp(227+33*reach-44*haul,crank[0],grip),
              lerp(gy+69+83*haul+back*29,crank[1],grip)]
   const farElbow=[151+reach*18+sin(lean)*78-17*haul+grip*(off[0]-rx)*.26,
                   -95+37*haul-24*progress-13*back+grip*(off[1]-ry)*.26]
@@ -818,7 +831,7 @@ function rig(canvas){
   shirtArm(c,[145+sin(lean)*148,-177+breath],farElbow,off,farAxis,false)
   c.save();c.translate(100,-30+breath);c.rotate(lean);c.translate(-100,30)
   jacket(c)
-  c.save();c.translate(108,-292);c.rotate(-back*.16+progress*.06+.013*sway+(reduced?0:.032*effort+.055*k.track-.085*k.cheer))
+  c.save();c.translate(108,-292);c.rotate(-.223*(m?.look||0)+progress*.06+.013*sway+(reduced?0:.032*effort+.055*k.track-.085*k.cheer))
   sprite(c,0,face,0,0,181);c.restore();c.restore()
   // Flex travels to the tip after the wrist stop.
   const path=Array.from({length:25},(_,j)=>rod(j/24))
@@ -826,7 +839,7 @@ function rig(canvas){
    const a=path[j-1],b=path[j],seg='M'+a+'L'+b
    line(seg,ink,7.4-j*.19);line(seg,j%6?'#b26b37':'#ffd570',4.6-j*.16)
   }
-  line('M'+off+'Q'+(off[0]+16)+' '+(off[1]+39+loose*28)+' '+[gx+8,gy]+'L'+path.map(([x,y])=>[x+5,y+5]).join('L'),'#ffed86',1.6)
+  line('M'+off+'Q'+(off[0]+16)+' '+(off[1]+39+loose*28)+' '+[gx+8,gy]+'L'+path.map(([x,y],j)=>[x+5*(1-j/24),y+5*(1-j/24)]).join('L'),'#ffed86',1.6)
   c.save();c.translate(gx,gy);c.rotate(angle)
   shape('M-58 -5L-42 -5L-38 -9L38 -8L44 0L39 8L-38 9L-42 5L-58 5Z','#ebb36b')
   line('M-39 0L37 -2','#fff2bc',3);line('M-31 -7V7M29 -7V7','#7c4637',2)
@@ -892,51 +905,102 @@ function ease(a,b,value){
  const q=clamp((value-a)/(b-a))
  return q*q*(3-2*q)
 }
-// The angler starts low and lifts into a back stop. A longer line needs
-// more time to extend on each side of the stroke.
+function castPhase(){
+ return mode==='aim'?backPhase():mode==='cast'?clamp(age/castTime):1
+}
+// The hand accelerates into two abrupt stops. The tip is still bent
+// at each stop, springs past straight, then damps out during the pause.
 function castingPose(){
- const s=mode==='aim'?backPhase():mode==='cast'?age/castTime:1
- const back=ease(0,.22,s),drive=ease(.428,.584,s),lower=ease(.81,1,s)
- const recoil=(stop)=>s<stop?0:sin((s-stop)*72)*Math.exp(-24*(s-stop))
- const flex=-.92*sin(back*PI)+.36*recoil(.22)+.91*sin(drive*PI)-.42*recoil(.584)
- const load=mode==='aim'?drawback?.load??1:castLoad
- const angle=.36+1.59*back-1.06*drive-.53*lower-.42*(1-load)*(back-drive)
- const bearing=Math.atan((aimX-.5)*w/u*1.6)
- const windup=ease(0,.18,s),shift=ease(.408,.558,s),finish=ease(.65,1,s)
- const reach=ease(.448,.618,s)-finish
- return {angle,flex,bearing,back:back-drive,arm:back-.59*drive-.41*lower-.27*(1-load)*(back-drive),
-  haul:.86*sin(PI*drive)+.48*sin(PI*back),reach:reach*(.7+.3*load),twist:(windup-1.54*shift+.54*finish)*(.6+.4*load),
-  shoulder:windup-shift,look:ease(.085,.26,s)-ease(.382,.54,s),
-  view:reduced?0:(ease(0,.17,s)-ease(.64,.99,s)),feed:ease(.56,.73,s)-lower}
+ const s=castPhase(),load=mode==='aim'?drawback?.load??1:castLoad
+ const stop=(start,end)=>{
+  const v=clamp((s-start)/(end-start))
+  return v*v*(1.7-.7*v)
+ }
+ const bend=(begin,stop,straight)=>{
+  if(s<=stop)return ease(begin,stop,s)
+  const q=(s-stop)/(straight-stop)
+  return q<1?cos(q*PI/2):-sin((q-1)*2.8)*Math.exp(-2.5*(q-1))*.34
+ }
+ const lift=stop(0,.194),drive=stop(.428,.577)
+ const back=lift-drive,lower=ease(.728,.985,s),reach=drive-lower
+ const elbow=ease(0,.198,s)-ease(.42,.574,s)
+ const wrist=ease(.118,.199,s)-ease(.47,.58,s)
+ const close=(1-ease(.54,.77,aimX))*(1-ease(.9,1.3,w/h))*ease(.522,.656,s)
+ const angle=.36+1.31*back+(.36+.14*load)*wrist+.48*reach+.148*close+.17*lower*ease(1.6,2.14,h/w)
+ const flex=(.81+.19*load)*(1.04*bend(.055,.194,.247)-1.23*bend(.438,.577,.631))
+ const look=ease(.016,.17,s)-ease(.502,.632,s)
+ const turn=ease(0,.184,s)-ease(.389,.567,s)
+ return {angle,flex,back,reach,look,arm:elbow+.44*reach,
+  gripX:232-33*elbow+30*reach-17*close,gripY:-212-94*elbow-49*reach,
+  haul:ease(.12,.236,s)-ease(.29,.426,s)+ease(.472,.58,s)-ease(.6,.77,s),
+  twist:.39*turn-.28*(ease(.431,.595,s)-ease(.66,.94,s)),
+  wide:reduced?1:1-ease(.68,.997,s),pan:reduced?.42:1-ease(.423,.81,s)}
+}
+// A traveling fold. The rod leg grows while the fly leg runs out.
+// The leader rolls over last, clearing the tip before dropping to the rise.
+function castLine(tip,x,y,s){
+ const rear=s<.428,dir=rear?-1:1
+ const pickup=ease(.063,.248,s),drop=ease(.843,1,s)
+ const roll=rear?ease(.201,.422,s):ease(.579,.898,s)
+ const anchor=.038*w,sky=h*(w<h?.839:.864)-570*castScale(w,h)-.046*u
+ // Lift just the working length. Additional line shoots through the
+ // guides on delivery rather than being dragged out on the backcast.
+ const side=ease(1.05,2.1,w/h)
+ const startX=rear?w*lerp(.92-.23*pickup,.661-.206*pickup,side):anchor
+ const startY=rear?waterLevel()+u*.06:sky
+ const endX=rear?anchor:x-.035*u*(1-drop),endY=rear?sky:y-.145*u
+ const a=tip[0],b=tip[1]
+ const noseX=lerp(a,endX,roll)
+ const noseY=lerp(b,endY,roll)-u*(rear?.013:.024)*sin(PI*roll)
+ const radius=min(u*(rear?.032:.041),.28*abs(endX-a)+u*.014)*sin(PI*roll)**.68
+ const tipX=lerp(startX,endX,roll)
+ const flyX=lerp(tipX,noseX,ease(.71,1,roll)*.68)
+ const rise=rear?pickup:ease(.579,.699,s)
+ // The top leg stays above the chord through the rod tip, even
+ // while the hand starts lowering the rod on a short delivery.
+ const plane=lerp(b,noseY,clamp(dir*(flyX-a)/max(1,dir*(noseX-a))))
+ const flyY=lerp(startY,min(plane,noseY)-2*radius,rise)
+ const sag=u*(.011+.069*drop)*roll
+ const trailingSag=u*(.044*(1-rise)*(rear?1:ease(.428,.52,s))+.008*sin(PI*roll))
+ return {noseX,noseY:lerp(noseY,y,drop),radius,dir,flyX,flyY:lerp(flyY,y,drop),sag,trailingSag}
 }
 function drawCast(tip,x,y){
- const c=front,s=mode==='aim'?backPhase():clamp(age/castTime),side=-1
- // Perspective projection of two straight legs and a round loop nose.
- // The trailing leg gets shorter as the nose moves away from the rod.
- const A=[tip[0],tip[1]]
- const back=[-.12*u,h*.14]
- const fore=[x,y-u*.15]
- const rear=s<.428,step=rear?ease(.14,.424,s):ease(.515,.888,s)
- const pickup=rear?ease(.012,.195,s):ease(.428,.57,s)
- const settle=ease(.82,1,s)
- const blend=(a,b,t)=>[lerp(a[0],b[0],t),lerp(a[1],b[1],t)]
- const source=rear?[x,y]:back,goal=rear?back:fore
- const knee=blend(A,goal,step)
- const r=u*(rear?.043:.054)*sin(PI*clamp(step))**.54*pickup
- const out=(rear?1:-1)*side
- const top=[knee[0],knee[1]-2*r]
- const trailing=blend(source,[source[0],knee[1]-2*r],pickup)
- const end=blend(blend(trailing,top,step),[x,y],settle)
+ const c=front,s=castPhase()
+ const {noseX:nx,noseY:ny,radius:r,dir,flyX:fx,flyY:fy,sag,trailingSag}=castLine(tip,x,y,s)
+ const [a,b]=tip,upper=ny-2*r
  c.save();c.lineCap='round';c.lineJoin='round'
- c.beginPath();c.moveTo(...A)
- c.quadraticCurveTo((A[0]+knee[0])*.5,(A[1]+knee[1])*.5+u*(.014+.02*settle),...knee)
- c.bezierCurveTo(knee[0]+out*r*1.35,knee[1],top[0]+out*r*1.35,top[1],...top)
- c.quadraticCurveTo((top[0]+end[0])*.5,(top[1]+end[1])*.5+.018*u*(1-pickup),...end)
- c.strokeStyle='#2b28377d';c.lineWidth=3.1;c.stroke()
- c.strokeStyle='#fff2bc';c.lineWidth=1.6;c.stroke()
- disk(c,'#642b1e',...end,2.6);disk(c,'#ffb560',end[0],end[1]-1,1.6)
+ const weight=clamp(u/385,.9,1.65)
+ function stroke(width,color){
+  c.lineWidth=(width+1.7)*weight;c.strokeStyle='#25172ad4';c.stroke()
+  c.lineWidth=width*weight;c.strokeStyle=color;c.stroke()
+ }
+ c.beginPath();c.moveTo(a,b)
+ c.bezierCurveTo(lerp(a,nx,.33),lerp(b,ny,.33)+sag*.67,lerp(a,nx,.67),lerp(b,ny,.67)+sag*.67,nx,ny)
+ if(r>.01){
+  c.bezierCurveTo(nx+dir*r*1.333,ny,nx+dir*r*1.333,upper,nx,upper)
+ }
+ const lineEnd=1-ease(.88,1,s)
+ stroke(1.16+.88*lineEnd,'#ffed92')
+ if(r>1){
+  c.beginPath();c.arc(nx,ny-r,r,dir===1?-.69:PI-.69,dir===1?.69:PI+.69)
+  c.lineWidth=2.2*weight;c.strokeStyle='#fffde4';c.stroke()
+ }
+ // Keep the fly leg fine and give its last section a little drag.
+ if(s<.428||s>.579){
+  if(abs(nx-fx)+abs(upper-fy)>.1){
+   c.beginPath();c.moveTo(nx,upper)
+   c.bezierCurveTo(lerp(nx,fx,.29),upper,lerp(nx,fx,.61),lerp(upper,fy,.63)+trailingSag,fx,fy)
+   stroke(1.5,'#fff8d3')
+  }
+ }else{
+  c.beginPath();c.moveTo(a,b);c.quadraticCurveTo((a+fx)/2,(b+fy)/2+u*.011,fx,fy)
+  stroke(2,'#ffed92')
+ }
+ c.translate(fx,fy);c.scale(weight,weight)
+ disk(c,'#3e2033',0,0,3.35);disk(c,'#ff643b',0,0,2.15);disk(c,'#fffbc9',0,-1,1.05)
  c.restore()
 }
+function castScale(w,h){return min((w<h?w/721:w/1030)*.87,h*.001111)}
 
 // Local coordinates are shared by the line anchor, gill, fin and tail joints.
 // Keep the eye and lip stable even on the biggest tail kick.
@@ -1307,10 +1371,7 @@ function finishStroke(e){
  aimX=landingX(b,b.speed)
  aimY=castDepth(aimX)
  if(!straight)aimY=clamp(aimY+(e.clientY-b.root)/u*.35,.03,.16)
- const releasePhase=backPhase()
  cast(rating)
- age=castTime*max(.428,releasePhase)
- if(releasePhase>=.43)fx('whip',.5,1.05)
 }
 function castGuide(b){
  if(!b?.pull)return ['Cast','Pull farther left for more distance']
@@ -1426,16 +1487,18 @@ function sonPose(){
  const delay=.09+.16*personality
  const beat=hooked-delay
  const point=fight?pulse(jump,.045,.32,.69,1):0
- const turn=idle?pulse((age+1)%7.8,1.46,2.12,3.1,3.95):
+ const cast=mode==='cast'||ready&&drawback?.pull
+ const follow=cast?pulse(castPhase(),.1,.26,.44,.64):0
+ const turn=cast?follow:idle?pulse((age+1)%7.8,1.46,2.12,3.1,3.95):
   ready?.62*pulse(age,.11,.55,1.1,1.52)*(1-clamp(backPhase()*5)):
   watch&&mode==='wait'?pulse(age,0,.27,.45,.84):
   fight?pulse(beat,1.03+personality*.33,1.39+personality*.33,1.72+personality*.33,2.12+personality*.33)*(1-point):0
  const cheer=fight?pulse(beat,0,.23,.54,.96):0
  const pop=fight?cheer*(1+.24*sin(beat*16)):0
- const track=fight?clamp((fishX-.5)*2.5,-1,1):watch?(aimX-.5)*1.5:0
+ const track=cast?-.72*follow+.58*ease(.553,.882,castPhase()):fight?clamp((fishX-.5)*2.5,-1,1):watch?(aimX-.5)*1.5:0
  const amount=reduced?.55:1
  const desired={look:turn,reach:point,cheer,pop,track}
- for(const k in desired)kid[k]=lerp(kid[k],desired[k]*amount,1-Math.exp(-min(.1,t-kidTime)*(k==='look'?12:18)))
+ for(const k in desired)kid[k]=lerp(kid[k],desired[k]*amount,1-Math.exp(-clamp(t-kidTime,0,.1)*(k==='look'?12:18)))
  kidTime=t
  return kid
 }
@@ -1710,7 +1773,7 @@ if(location.protocol!=='file:'&&'serviceWorker' in navigator){
   const base=new URL('./',location.href)
   if(reg.scope!==base.href)return
   const current=new URL(location.pathname,base)
-  if((await caches.keys()).includes('mb-ink-fork-v19')&&await (await caches.open('mb-ink-fork-v19')).match(current.href)){offline=true;status()}
+  if((await caches.keys()).includes('mb-ink-fork-v20')&&await (await caches.open('mb-ink-fork-v20')).match(current.href)){offline=true;status()}
  }).catch(()=>{})
 }
 
@@ -2009,16 +2072,17 @@ function cast(grade=''){
  kg=Number((small?.29+roll*1.11:.98+roll*(cap-.98)).toFixed(2))
  heavy=kg>=3.6
  stripSet=!small
- castLoad=drawback?.load??(small?.28:.86)
+ castLoad=grade?(drawback?.load??1):(small?.28:.86)
  castSpeed=drawback?.speed??.55
  length=left=castMetres(aimX)
  waitTime=(clean?.93:accurate&&!grade?1.46:2.32)+Math.random()*.78
  loose=small?1.5:.55+(stripSet?.22:0)
  stress=.4;slack=0;jump=1;lastTap=-10;grace=1.35;fishX=aimX;fishV=0
  castTime=1.65+length*.078-.28*castSpeed
+ const releasePhase=backPhase()
  badSet=0;change('cast')
  if(clean)signal('cast')
- if(grade)age=castTime*.428
+ if(grade)age=castTime*releasePhase
  else fx('whip',.31,.84)
 }
 function setHook(direction){
@@ -2437,7 +2501,7 @@ function update(dt){
  if(mode==='aim'&&drawback){
   const b=drawback,delay=b.at===null?0:clamp((t-b.at)/b.delay)
   const phase=b.drive ? .428+.087*b.drive : .22*clamp(b.pull*5)+.207*delay
-  b.phase=min(phase,(b.phase||0)+dt*1.8)
+  b.phase=clamp(phase,b.phase||0,(b.phase||0)+dt*1.55)
  }
  const fight=mode==='fight'
  if(mode==='landing'){
@@ -2459,7 +2523,7 @@ function update(dt){
  steer=lerp(steer,want,1-Math.exp(-dt*17))
  pose=lerp(pose,lift,1-Math.exp(-dt*15))
  progress=lerp(progress,fight?1:mode==='bite'?.19:0,1-Math.exp(-dt*4.8))
- if(mode==='cast'&&age>=castTime*.43&&age-dt<castTime*.43)fx('whip',.5,1.05)
+ if(mode==='cast'&&age>=castTime*.532&&age-dt<castTime*.532)fx('whip',.5,1.05)
  if(mode==='cast'&&age>=castTime){fx('plop',.46);change('wait')}
  else if(mode==='wait'&&age>=waitTime){change('bite');fx('plop',.72,.79);signal('bite')}
  else if(mode==='bite'&&age>biteWindow()){
@@ -2617,9 +2681,9 @@ function surface(tip,x,y,flick){
  }
 }
 function render(){
- lake(bg,t)
  const landing=mode==='landing',fight=mode==='fight'||landing
  const motion=['aim','cast','wait','bite'].includes(mode)?castingPose():null,flick=motion?.arm||0
+ lake(bg,t,motion)
  // Keep the action on open water when the camera is close to the shoulders.
  const x=w*(fight?lerp(aimX,(w<h?.757:.716)+(fishX-.55)*(w<h?.31:.42),progress):aimX)
  const y=waterLevel()+u*(fight?(.06+.096*clamp(1-left/(length+1))+.009*sin(t*3.2)):aimY)
