@@ -504,6 +504,29 @@ footer button,#paper[data-view=spread] footer button{font:italic 900 17px/1.1 va
  .fishCard{gap:4px;padding-right:5px;grid-template-columns:24% 1fr auto}
  .fishCard b,.fishCard small{font-size:10px}
 }
+
+.guideStatus{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+.fishCard.unseen{background:#f8efd9}
+.fishCard.known b{background:#c0e8ce;color:#11453e}
+
+/* Print the milestone on the photo. Keep the water, faces and grip clear. */
+.guideStamp{--lean:-5deg;position:absolute;right:-3%;top:4%;display:grid;justify-items:center;gap:2px;background:#10675b;color:#fffcdf;transform:rotate(var(--lean));border:2px solid var(--ink);border-radius:6px 3px;box-shadow:0 2px var(--ink),inset 0 0 0 1.5px #7ed5b6;padding:6px 9px 5px;pointer-events:none;white-space:nowrap;text-transform:uppercase;font:italic 1000 clamp(12px,1.9dvh,16px)/1 var(--comic);letter-spacing:-.03em}
+.guideStamp.onLeft{--lean:5deg;left:-3%;right:auto}
+.guideStamp b{font:900 .73em/1.1 var(--comic);color:#ffe074;letter-spacing:.02em}
+.guideStamp.complete{background:#753667;box-shadow:0 2px var(--ink),inset 0 0 0 1.5px #ffdd6d}
+#paper[data-view=photo] figure{container-type:inline-size}
+#paper[data-view=photo] .guideStamp{font-size:clamp(10px,5.4cqi,17px)}
+#paper .print .guideStamp{font-size:clamp(9px,2.3vw,12px);padding:4px 5px;top:0;gap:1px}
+#paper .print .guideStamp b{display:none}
+@media (max-width:430px),(max-height:520px){
+ #paper .print .guideStamp strong{font-size:0}
+ #paper .print .guideStamp strong:after{content:"New";font-size:11px}
+ #paper .print .guideStamp.complete strong:after{content:"20/20"}
+}
+@media(prefers-reduced-motion:no-preference){
+ #play[data-still=false]+#paper[data-view=photo] .guideStamp{animation:stampIn .24s .18s both}
+}
+@keyframes stampIn{from{opacity:0;scale:1.18}70%{opacity:1;scale:.96}to{opacity:1;scale:1}}
 </style></head>
 <body>
 <main id="play" data-mode="dock">
@@ -3046,12 +3069,19 @@ function tripStatus(){
  $('tripStatus').textContent=n? n+' of 4 caught · Best '+biggest(rows.slice(0,n)).kg+' kg':'Catch four · Biggest fish wins'
 
 }
-function printCard(c,i){
+function guideStamp(c,n){
+ if(!n)return ''
+ const total=Object.keys(species).length,done=n===total
+ return '<span class="guideStamp'+(c.shot==='junior'?' onLeft':'')+(done?' complete':'')+'">'+
+  '<strong>'+(done?'Guide complete':'New species')+'</strong>'+
+  '<b>Fish guide · '+n+'/'+total+'</b></span>'
+}
+function printCard(c,i,n){
  const day=new Date(c.when).toLocaleString('en-US',{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'})
  const place=(c.trip?lakeName(c.zone):archiveWaters[c.zone])
  const title=speciesName(c)+' · '+c.kg+' kg'
  const image='<canvas id="shot'+i+'" width="456" height="456" role="img" aria-label="'+title+'"></canvas>'
- return '<figure>'+image+'<figcaption>'+title+'<br><span>'+place+'<br>'+day+'</span></figcaption></figure>'
+ return '<figure>'+image+guideStamp(c,n)+'<figcaption>'+title+'<br><span>'+place+'<br>'+day+'</span></figcaption></figure>'
 }
 // Rebuild the saved shot from its lake, pose and species. No photo data in storage.
 // Reuse the same portrait for a saved fish in its single print and trip spread.
@@ -3118,9 +3148,9 @@ function entry(i=0,newFish=false,back=null,backLabel=''){
  if(!n){modal('Trip photos',waters[log.zone].name,'<p>Land four fish. Your heaviest catch wins the trip.</p><p>Pull left, keep touching the screen and flick right on green. Most close fish take the reel. If you see a down arrow after hooking one, pull down in short strokes. Distant fish always take the reel.</p>','Cast a line',again);return}
  const c=log.catches[i],trip=c.trip?tripOf(c):[],complete=trip.length===tripSize
  const record=c.trip&&log.catches.slice(i+1).every(b=>!b.trip||b.zone!==c.zone||+b.kg<+c.kg)
- const firstSpecies=newFish&&!log.catches.slice(i+1).some(b=>b.trip&&speciesId(b)===speciesId(c))
- const caption=newFish?(isTrophy(c)?'Trophy catch':firstSpecies?'New species':record?'Lake best':'Catch')+' · '+trip.length+' of 4':!c.trip?'Archive':lakeName(c.zone)+' · Trip '+c.trip
- modal(caption,c.kg+' kg',printCard(c,0)+(newFish?quip(isTrophy(c)?'trophy':record||+c.kg>=1.6?'best':'catch'):''),
+ const number=firstCatchNumbers().get(c)
+ const caption=newFish?(isTrophy(c)?'Trophy catch':record?'Lake best':'Catch')+' · '+trip.length+' of 4':!c.trip?'Archive':lakeName(c.zone)+' · Trip '+c.trip
+ modal(caption,c.kg+' kg',printCard(c,0,number)+(newFish?quip(isTrophy(c)?'trophy':record||+c.kg>=1.6?'best':'catch'):''),
   back?backLabel||(back===journal?'Field notes':'Back to trip'):newFish?'Cast again':complete?'Trip photos':'Back to lake',
   back||(newFish?again:complete?()=>spread(c):dock),
   back?'':newFish?'Back to lake':n>1?i===n-1?'Latest':'Older':'',newFish?dock:()=>entry((i+1)%n))
@@ -3139,7 +3169,8 @@ function entry(i=0,newFish=false,back=null,backLabel=''){
 }
 function spread(c){
  const rows=tripOf(c).reverse(),winner=biggest(rows)
- const cards=rows.map((v,j)=>'<button type="button" id="print'+j+'" class="print'+(winner===v?' best'+(v.shot==='junior'?' reverse':''):'')+'" aria-label="View '+speciesName(v)+', '+v.kg+' kg">'+printCard(v,j)+'</button>').join('')
+ const numbers=firstCatchNumbers()
+ const cards=rows.map((v,j)=>'<button type="button" id="print'+j+'" class="print'+(winner===v?' best'+((v.shot==='junior')!==numbers.has(v)?' reverse':''):'')+'" aria-label="View '+speciesName(v)+', '+v.kg+' kg'+(numbers.has(v)?', new species '+numbers.get(v)+' of '+Object.keys(species).length:'')+'">'+printCard(v,j,numbers.get(v))+'</button>').join('')
  modal(lakeName(c.zone)+' · Trip '+c.trip,'Biggest fish · '+winner.kg+' kg',
   '<button type="button" id="saveTrip" aria-label="Trip postcard" title="Trip postcard" disabled><svg viewBox="0 0 28 28" aria-hidden="true"><rect x="2" y="5" width="24" height="18" rx="2"/><path d="M3 19l6-7 6 7 4-4 7 6"/><circle cx="18" cy="10" r="2"/></svg></button><div class="prints">' +cards+'</div>', 'Fish again',()=>{selectLake(c.zone);aim()},'Back to lake',dock)
  paper.dataset.view='spread'
@@ -3179,6 +3210,7 @@ function renderPostcard(canvas,rows,winner,frames){
  c.save();c.translate(720,263);c.rotate(-.023)
  c.fillStyle=ink;c.fillRect(-382,-37,764,74)
  c.fillStyle=gold;c.font='900 36px system-ui, sans-serif';c.fillText('TRIP '+String(first.trip).padStart(2,'0')+'   /   '+date.toUpperCase(),0,-2,717);c.restore()
+ const numbers=firstCatchNumbers()
  rows.forEach((fish,i)=>{
   c.save();c.translate(i%2?1032:408,i<2?660:1320);c.rotate([-.052,.041,.037,-.045][i])
   c.save();c.shadowColor='#190b24bf';c.shadowOffsetY=14;c.shadowBlur=19
@@ -3186,8 +3218,20 @@ function renderPostcard(canvas,rows,winner,frames){
   c.strokeStyle=ink;c.lineWidth=5;c.strokeRect(-292,-318,584,636)
   c.drawImage(frames[i],-271,-296,542,542);c.lineWidth=3;c.strokeRect(-271,-296,542,542)
   c.fillStyle=ink;c.font='700 47px Caveat, cursive';c.fillText(speciesName(fish)+' · '+fish.kg+' kg',0,280,540)
+  const number=numbers.get(fish),side=fish.shot==='junior'?-1:1
+  if(number){
+   c.save();c.translate(side*173,-284);c.rotate(-side*.055)
+   c.fillStyle=ink;c.fillRect(-109,-39,218,82)
+   c.fillStyle='#10675b';c.fillRect(-104,-34,208,68)
+   c.fillStyle=ivory;c.font='italic 900 26px system-ui, sans-serif'
+   const total=Object.keys(species).length
+   c.fillText(number===total?'GUIDE COMPLETE':'NEW SPECIES',0,-13,193)
+   c.fillStyle=gold;c.font='900 20px system-ui, sans-serif';c.fillText('FISH GUIDE  '+number+'/'+total,0,15,184)
+   c.restore()
+  }
   if(fish===winner){
-   c.translate(fish.shot==='junior'?-171:171,-299);c.rotate(fish.shot==='junior'?-.06:.06);c.scale(.75,.75)
+   const edge=number?-side:side
+   c.translate(edge*171,-299);c.rotate(edge*.06);c.scale(.75,.75)
    c.fillStyle=ink;c.fillRect(-162,-42,324,90);c.fillStyle=gold;c.fillRect(-155,-36,310,72)
    c.font='italic 900 36px system-ui, sans-serif';c.fillStyle=ink;c.fillText('★ BIGGEST',0,-1,283)
   }
@@ -3233,7 +3277,7 @@ if(location.protocol!=='file:'&&'serviceWorker' in navigator){
   const base=new URL('./',location.href)
   if(reg.scope!==base.href)return
   const current=new URL(location.pathname,base)
-  const cacheName='mb-ink-fork-v37'
+  const cacheName='mb-ink-fork-v38'
   if((await caches.keys()).includes(cacheName)&&await (await caches.open(cacheName)).match(current.href)){offline=true;status()}
  }).catch(()=>{})
 }
@@ -4074,11 +4118,33 @@ function journal(){
 
 // Derive the guide from existing catches, including trips saved before
 // Florida bass had a separate drawing. Browsing lakes never changes a cast.
-function collectionCount(rows){
- return new Set(rows.filter(f=>f.trip&&species[speciesId(f)]).map(speciesId)).size
+function collectedSpecies(rows){
+ return new Set(rows.filter(f=>f.trip&&species[speciesId(f)]).map(speciesId))
 }
-function guideIcon(c,f){
+function collectionCount(rows){return collectedSpecies(rows).size}
+
+// Tint only the opaque part of the actual fish drawing. The whiskers,
+// tail and fins stay identical when the guide fills in the color.
+function guideIcon(c,f,found){
+ c.save()
+ c.clearRect(0,0,246,128)
  inkBass(c,123,64,228,-.075,2,.13,f.id)
+ if(!found){
+  c.globalCompositeOperation='source-in'
+  c.fillStyle='#727782';c.fillRect(0,0,246,128)
+ }
+ c.restore()
+}
+// Saves are newest first. Keep the number earned on the original photo,
+// including earlier trips and species found in several lakes.
+function firstCatchNumbers(){
+ const numbers=new Map(),seen=new Set()
+ for(let i=log.catches.length-1;i>=0;i--){
+  const fish=log.catches[i],key=speciesId(fish)
+  if(!fish.trip||!species[key]||seen.has(key))continue
+  seen.add(key);numbers.set(fish,seen.size)
+ }
+ return numbers
 }
 function fishGuide(zone=log.zone){
  const list=fisheries[zone],rows=log.catches.filter(f=>f.trip&&f.zone===zone)
@@ -4086,25 +4152,26 @@ function fishGuide(zone=log.zone){
   const history=rows.filter(c=>speciesId(c)===f.id)
   return history.length?biggest(history):null
  })
- const tally=collectionCount(log.catches),total=Object.keys(species).length
+ const known=collectedSpecies(log.catches),tally=known.size,total=Object.keys(species).length
  const cards=list.map((f,i)=>{
   const record=best[i],stamp=record?(isTrophy(record)?'★ ':'✓ ')+record.kg+' kg':''
   const hint=f.near>f.far?'Cast close':'Cast far'
-  const tag=record?'button':'div'
-  return '<'+tag+' class="fishCard '+(record?'caught':'')+'" id="fishCard'+i+'"'+(record?' type="button" aria-label="View best '+f.name+', '+record.kg+' kg"':'')+'>'+
+  const tag=record?'button':'div',found=known.has(f.id)
+  const status=found?'Collected':'Uncaught'
+  return '<'+tag+' class="fishCard '+(record?'caught':found?'known':'unseen')+'" id="fishCard'+i+'"'+(record?' type="button" aria-label="View best '+f.name+', '+record.kg+' kg"':'')+'>'+
     '<canvas width="246" height="128" id="speciesPic'+i+'" aria-hidden="true"></canvas>'+
-    '<span><strong>'+f.name+'</strong><small>'+f.rarity+' · '+f.style+'</small>'+
+    '<span><strong><span class="guideStatus">'+status+'. </span>'+f.name+'</strong><small>'+f.rarity+' · '+f.style+'</small>'+
     '<span class="targetKg">★ '+f.trophy+' kg</span></span>'+
-    '<b>'+(stamp||hint)+'</b></'+tag+'>'
+    '<b>'+(stamp||(found?'✓ ':'')+hint)+'</b></'+tag+'>'
  }).join('')
- const nav='<div class="guideNav"><button id="prevGuide" aria-label="Previous lake">‹</button><strong>'+waters[zone].name+' · '+collectionCount(rows)+'/'+list.length+'</strong><button id="nextGuide" aria-label="Next lake">›</button></div>'
- modal('Collection · '+tally+' / '+total,'Fish guide',nav+'<div class="guideList">'+cards+'</div><p class="keyGuide">★ Trophy weight · Tap a catch for its best photo.</p>',
+ const nav='<div class="guideNav"><button id="prevGuide" aria-label="Previous lake">‹</button><strong>'+waters[zone].name+' · '+collectionCount(rows)+'/'+list.length+' caught here</strong><button id="nextGuide" aria-label="Next lake">›</button></div>'
+ modal('Collection · '+tally+' / '+total,'Fish guide',nav+'<div class="guideList">'+cards+'</div><p class="keyGuide">Catch a species once to reveal it at every lake.<br>★ Trophy weight · Tap a catch for your best photo.</p>',
   'Fish here',()=>{if(log.zone!==zone)selectLake(zone);again()},'Field notes',journal)
  paper.dataset.view='guide';albumBack=journal
  $('prevGuide').onclick=()=>fishGuide((zone+waters.length-1)%waters.length)
  $('nextGuide').onclick=()=>fishGuide((zone+1)%waters.length)
  list.forEach((f,i)=>{
-  guideIcon($('speciesPic'+i).getContext('2d'),f)
+  guideIcon($('speciesPic'+i).getContext('2d'),f,known.has(f.id))
   if(best[i])$('fishCard'+i).onclick=()=>entry(log.catches.indexOf(best[i]),false,()=>fishGuide(zone),'Fish guide')
  })
 }
