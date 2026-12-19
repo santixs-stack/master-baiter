@@ -2152,23 +2152,95 @@ function attachedLine(c,tip,lip,size,sag,under=0,trail=null){
  disk(c,'#fff1ad',r*.31,-r*.28,r*.36)
  c.restore()
 }
-// Track the submerged silhouette from its mouth. A run turns it around
-// this point, so neither the leader nor the wake jumps to the far flank.
+// Use one clock for the fish, rod kick, water contact and sound. A sprinter
+// skims the surface, a diver shakes its head and a jumper clears the water.
+const breaks={
+ leap:{seconds:.98,hit:.69,lift:.71,pitch:.94,impact:.57},
+ skip:{seconds:.76,hit:.65,lift:.40,pitch:.46,impact:.43},
+ head:{seconds:.89,hit:.67,lift:.055,pitch:.79,impact:.34},
+ roll:{seconds:.71,hit:.64,lift:.16,pitch:.38,impact:.25}
+}
+function breakWater(big){
+ const {style}=fightPlan
+ breach=small?'roll':style==='Diver'?'head':big?(style==='Jumper'?'leap':'skip'):style==='Jumper'?'head':'roll'
+ jump=0
+ fx('spray',breaks[breach].impact,heavy?.94:1.12)
+}
+function advanceBreak(dt){
+ if(jump>=1)return
+ const b=breaks[breach],prior=jump
+ jump=min(1,jump+dt/b.seconds)
+ if(prior<b.hit&&jump>=b.hit){
+  fx('plop',b.impact,heavy?.84:small?1.23:1.02)
+  tipEcho=b.impact*1.44
+ }
+}
+// Start at the fly, then pivot around the fish's centre of mass in flight.
+// Project the lip from the same transform used to paint the fish.
 function fishPose(x,y,view){
- const a=4*jump*(1-jump),side=fightPlan.swim
- const sx=(side<0?-1:1)*(.17+.83*abs(side)),sy=.51+.09*a
+ const b=breaks[breach],q=jump,side=fightPlan.swim
+ const air=breach==='leap'||breach==='skip'
+ const a=ease(.035,.23,q)*(1-ease(b.hit,b.hit+.20,q))
+ const show=reduced?0:a
+ const flight=clamp((q-.105)/(b.hit+.005))
+ const arc=4*flight*(1-flight)
+ const sx=(side<0?-1:1)*(.17+.83*abs(side)),sy=.51+.49*show
  const sz=u*(.08+.00059*printLength(kg,id))*(1+.27*view.near)
- const angle=.07*sin(t*7)+.09+a*.13
- const lip=[x,y+(2+sz*.04)*(1-a)*ease(0,.17,hooked)]
- const delta=fishLip(0,0,sz,angle,sx,sy)
- return {a,sz,angle,sx,sy,lip,cx:x-delta[0],cy:lip[1]-delta[1]}
+ const shake=sin(q*TAU*3.2)*(.06+.1*Number(!air))
+ const tilt=air?b.pitch*(1-1.78*flight)+shake:b.pitch*(1-ease(.49,.81,q)*1.31)+shake
+ const angle=lerp(.07*sin(t*7)+.09,tilt,show)
+ const [dx,dy]=fishLip(0,0,sz,angle,sx,sy)
+ const depth=(2+sz*.04)*ease(0,.17,hooked)
+ const drift=(air?.44:.18)*(.5-flight)
+ const center=clamp(x+sx*sz*drift,.56*sz,w-.56*sz)
+ const cx=lerp(x-dx,center,show)
+ // Leave room for the tension gauge on short displays and arrows on tall ones.
+ const ceiling=w<h?max(.263*h+62,204):safeTop+76
+ const lift=min(sz*b.lift,max(0,y-ceiling-sz*.44))
+ const cy=lerp(y+depth-dy,y+sz*(air?.135:.11)-arc*lift,show)
+ return {a,show,sz,angle,sx,sy,lip:[cx+dx,cy+dy],cx,cy,water:y,air}
 }
 function hookedBass(c,p){
- c.save()
- c.translate(p.cx,p.cy);c.scale(p.sx,p.sy)
- c.globalAlpha=.16+.1*p.a
- inkBass(c,0,0,p.sz,p.angle,t*(run?16:10),run?1.15:.65,id,true)
+ const {cx,cy,water,sz,angle,sx,sy,show}=p
+ const phase=fightPlan.tail,energy=lerp(run?1.15:.65,1.38,show)
+ const cut=(water-cy)/sy
+ if(show>0){
+  c.save();c.translate(cx,water+sz*.035)
+  c.fillStyle='#0b253d';c.globalAlpha=.38*show
+  const width=sz*(.45-.13*clamp(cut/sz))
+  c.beginPath();c.ellipse(0,0,width,.057*sz,0,0,TAU);c.fill();c.restore()
+ }
+ c.save();c.translate(cx,cy);c.scale(sx,sy)
+ if(cut<sz*.68){
+  c.save()
+  if(show>0){c.beginPath();c.rect(-sz,cut,2*sz,2*sz);c.clip()}
+  c.globalAlpha=.16+.13*show
+  inkBass(c,0,0,sz,angle,phase,energy,id,true)
+  c.restore()
+ }
+ if(show>0){
+  c.globalAlpha=ease(0,.44,show)
+  fishSkin(0,0,sz,angle,phase,energy,cut)
+ }
  c.restore()
+}
+function breakSpray(c,p,x,y){
+ if(jump>=1||reduced)return
+ const b=breaks[breach],r=p.sz*(p.air?1:.64)
+ const contact=(jump-b.hit)/(1-b.hit)
+ spray(c,x,y,jump*1.83,r*.85,97)
+ if(contact>=0)spray(c,x,y,contact,r,51)
+ // Water peels off the tail in short arcs as it clears the surface.
+ if(!p.air||jump<.24||contact>=0)return
+ const rand=randomFor(97)
+ for(let j=0;j<15;j++){
+  const s=(jump-.24-rand()*.18)*3.4,v=rand(),height=rand()
+  if(s<0||s>1)continue
+  const dx=(.21+v*.24+s*(.22+v*.25))*p.sx
+  const dy=.15+s*s*.65+s*.12-.2*height
+  const py=p.cy+r*dy
+  if(py<y)drop(c,p.cx+r*dx,py,r*(.009+.01*v)*(1-s),p.sx*(.88-s))
+ }
 }
 
 // All the live, underwater, net and album poses use the same fish space
@@ -2549,18 +2621,22 @@ function netCatch(tip,x,y,view){
  }
  spray(c,xc,water,q-.96,r*.83,87)
  const line=water+u*raise*.38
- c.save()
- c.translate(fx,fy);c.scale(sx,sy)
- const phase=t*10+q*9*move,energy=lerp(.65,fatigue+.18,move)
- if(raise<1){
-  c.globalAlpha=lerp(.16+.1*p.a,.21+.26*rising,move)
-  inkBass(c,0,0,size,angle,phase,energy,id,true)
+ if(!move){
+  hookedBass(c,p)
+  breakSpray(c,p,x,y)
+ }else{
+  c.save();c.translate(fx,fy);c.scale(sx,sy)
+  const phase=fightPlan.tail+q*9*move,energy=lerp(.65,fatigue+.18,move)
+  if(raise<1){
+   c.globalAlpha=lerp(.16,.21+.26*rising,move)
+   inkBass(c,0,0,size,angle,phase,energy,id,true)
+  }
+  if(q>.38){
+   c.globalAlpha=ease(.38,.94,q)
+   fishSkin(0,0,size,angle,phase,energy,(line-fy)/sy)
+  }
+  c.restore()
  }
- if(q>.38){
-  c.globalAlpha=ease(.38,.94,q)
-  fishSkin(0,0,size,angle,phase,energy,(line-fy)/sy)
- }
- c.restore()
  if(q<1.38){
   c.save();c.globalAlpha=1-ease(1.06,1.38,q)
   attachedLine(c,[tx,ty],fishLip(fx,fy,size,angle,sx,sy),size,u*lerp(.09*(1-stress),.018+.05*scoop,move))
@@ -2637,7 +2713,8 @@ function landingX(b,speed){
  return lerp(.535,.93,power)
 }
 function noteSpeed(b,e){
- // Measure the last 100 ms of forward travel in screen-relative units.
+ // Measure forward travel over 100 ms. Once the stroke reaches LET GO,
+ // keep the best completed speed through thumb drift or a delayed lift.
  // Do not count the backcast hold in the first interval.
  const now=Number.isFinite(e.timeStamp)?e.timeStamp:t*1000
  const samples=b.samples
@@ -2650,8 +2727,7 @@ function noteSpeed(b,e){
  const a=samples[0],next=samples[1]
  const x0=a.ms>=cutoff?a.x:lerp(a.x,next.x,(cutoff-a.ms)/(next.ms-a.ms))
  const velocity=max(0,e.clientX-x0)*1000/(max(16,now-max(a.ms,cutoff))*b.travel)
- b.speed=clamp(velocity/10)
- b.sampleTime=t
+ b.speed=max(b.followSpeed||0,clamp(velocity/10))
 }
 function backStroke(e){
  const b=drawback
@@ -2666,7 +2742,7 @@ function backStroke(e){
    if(b.at===null)fx('whip',.37,.87)
    b.at=t;b.stop=b.left;b.lastPull=t
   }
-  b.flick=null;b.drive=0;b.samples.length=0
+  b.flick=null;b.drive=0;b.samples.length=0;b.followSpeed=0
  }
  if(b.at===null)return
  const forward=e.clientX-b.left
@@ -2677,6 +2753,7 @@ function backStroke(e){
  if(b.flick!=null){
   noteSpeed(b,e)
   b.drive=clamp((forward-5)/(max(22,b.travel*.20)-5))
+  if(b.drive===1)b.followSpeed=b.speed
  }
 }
 function finishStroke(e){
@@ -2720,7 +2797,7 @@ function castKeys(k){
 function showLanding(c,b){
  // Estimate using a medium flick until the player actually sends the rod forward.
  const estimate=b.flick==null
- const speed=estimate ? .55 : b.speed*clamp(1-(t-b.sampleTime-.05)/.12)
+ const speed=estimate ? .55 : b.speed
  const spot=b.keyboard?aimX:landingX(b,speed)
  const x=spot*w,y=waterLevel()+u*castDepth(spot)
  rise(nearSpot*w,waterLevel()+u*.112,u*.081,false)
@@ -2815,6 +2892,7 @@ const actions={
  ease:['EASE OFF!','red','stop','Ease off until tension drops'],
  strip:['SWIPE DOWN','yellow','hand','Swipe down in short strokes'],
  quickStrip:['SWIPE DOWN','orange','hand','Swipe down faster to take up slack'],
+ bonus:['REEL ×2!','green','wind','Reel in green for double distance'],
  wind:['REEL IN!','green','wind','Hold or tap the reel'],
  faster:['REEL FASTER!','orange','wind','Reel faster to take up slack'],
  home:['BRING IT HOME!','gold','wind','Reel in the last metre']
@@ -2833,7 +2911,7 @@ function battleCue(){
  if(reelPace>0)return 'ease'
  if(byHand)return reelPace<0?'quickStrip':'strip'
  if(reelPace<0)return 'faster'
- return finalStretch()?'home':'wind'
+ return fightPlan.bonus&&stress>=low?'bonus':finalStretch()?'home':'wind'
 }
 function trackPace(){
  // Leave space between the thresholds to prevent rapid cue and sound changes.
@@ -2846,11 +2924,11 @@ function battleSign(c){
  const key=battleCue(),action=actions[key]
  if(action){
   const down=key==='strip'||key==='quickStrip'
-  swipePrompt(c,0,action[0],false,true,0,action[1],down)
+  swipePrompt(c,0,action[0],false,true,0,action[1],down,key==='bonus'?fightPlan.bonus:0)
  }else{
   const held=key==='held',switched=key==='switch'
-  const word=switched?'SWITCH!':(held?'HOLD ':'SWIPE ')+(run>0?'LEFT':'RIGHT')
-  swipePrompt(c,-run,word,held,held,0,switched?'orange':null)
+  const word=(switched?'SWITCH ':held?'HOLD ':'SWIPE ')+(run>0?'LEFT':'RIGHT')
+  swipePrompt(c,-run,word,held,held,clamp(pressure/runLeg().effort),switched?'orange':null)
  }
 }
 const cueColors={
@@ -2923,7 +3001,7 @@ function tensionGauge(c){
 // Each horizontal gesture has one visible prompt.
 // Keep the action in open water, clear of the HUD and the winding handle.
 function holdingTurn(){return -run*pull>=.99}
-function swipePrompt(c,dir,label,good=false,fixed=false,fill=0,tone=null,down=false){
+function swipePrompt(c,dir,label,good=false,fixed=false,fill=0,tone=null,down=false,bonus=0){
  const dock=mode==='dock',tall=w<h*(mode==='fight'||mode==='bite'?1:1.24)
  const compact=dock&&w<h&&w/h>.58
  const size=compact?min(1.08,w/655):dock?(w<h?min(1.08,w/442,h/785):min(1.04,w/1100,h/536)):
@@ -2954,6 +3032,17 @@ function swipePrompt(c,dir,label,good=false,fixed=false,fill=0,tone=null,down=fa
   }
   stroke('M-90 -20H90',cream,3)
   if(wide)c.scale(1/1.22,1)
+  if(bonus){
+   const total=3+min(3,fightPlan.chain)
+   for(let i=0;i<total;i++){
+    const x=(i-(total-1)*.5)*24
+    disk(c,ink,x,24,7)
+    if(i<bonus){
+     disk(c,'#ffcd42',x,24,4.6)
+     disk(c,cream,x-1.5,22.5,1.7)
+    }
+   }
+  }
   if(down){
    stroke('M-26 27L0 46L26 27',ink,16)
    stroke('M-26 27L0 46L26 27',gold,8)
@@ -2965,6 +3054,11 @@ function swipePrompt(c,dir,label,good=false,fixed=false,fill=0,tone=null,down=fa
   shape(arrow,depth,7)
   shape('M-122 -22L79 -22L78 -32L116 -1L78 22L79 16L-116 16L-105 -1Z',gold,0)
   stroke('M-108 -20L80 -20L79 -29L105 -9',cream,3)
+  // Follow the hold on the arrow itself, including through a reversal.
+  if(mode==='fight'&&run){
+   stroke('M-114 20H82',ink,5)
+   if(fill>0)stroke('M-114 20H'+(-114+196*fill),cream,3.2)
+  }
   // Pulse the leading edge in the direction of the swipe.
   c.translate(4+pulse*4,0)
   stroke('M109 -32L147 0L109 32',ink,18)
@@ -3277,7 +3371,7 @@ if(location.protocol!=='file:'&&'serviceWorker' in navigator){
   const base=new URL('./',location.href)
   if(reg.scope!==base.href)return
   const current=new URL(location.pathname,base)
-  const cacheName='mb-ink-fork-v38'
+  const cacheName='mb-ink-fork-v39'
   if((await caches.keys()).includes(cacheName)&&await (await caches.open(cacheName)).match(current.href)){offline=true;status()}
  }).catch(()=>{})
 }
@@ -3629,13 +3723,12 @@ function setHook(direction){
  if(direction!==(stripSet?1:-1)){badSet=.48;return}
  hand=stripSet?1:0;stroke=stripSet?.16:1;hooked=0;jump=0;tipEcho=1
  stress=.42;start=null;reelPace=0
- breach=small?'roll':Math.random()<.24?'head':'leap'
  byHand=small&&Math.random()<.25
  if(small&&!byHand)loose=.32
  alarmUntil=strainUntil=0
  planFight()
  nextBreak=byHand?length*(.51+.14*Math.random()):0;nearBreak=!byHand
- change('fight');fx('spray',.52)
+ change('fight');breakWater(true)
  if(fightPlan.trophy)signal('big')
 }
 
@@ -3683,11 +3776,11 @@ function planFight(){
    effort:type.resistance*push*strength*(style==='Diver'?1.13:style==='Sprinter'?.9:1),
    speed:type.pace*(trophy?1.72:heavy?1.49:1.24)*strength*(style==='Sprinter'?1.12:style==='Diver'?.92:1),
    reverse:i>0&&(heavy?turnHere:i===1&&personality<.42),
-   leap:style==='Jumper'?i%2===1||i===2:style==='Diver'?i===count-1:i===1||i>1&&sin(i*4+TAU*personality)>.23
+   leap:style==='Jumper'?i%2===1||i===2:style==='Sprinter'&&(i===1||i>1&&sin(i*4+TAU*personality)>.23)
   })
  }
- fightPlan={distance:length,style,tipSide:0,tipSpeed:0,trail:new Float32Array(11),swim:1,misses:0,turns:0,perfect:0,chain:0,bestChain:0,flash:0,warningSound:'',legs,step:step*(.96+.08*personality),trophy,direction:personality<.5?1:-1,
-  turned:false,warning:0,switched:-10,rest:0}
+ fightPlan={distance:length,style,tipSide:0,tipSpeed:0,trail:new Float32Array(11),swim:1,tail:t*10,misses:0,turns:0,perfect:0,chain:0,bestChain:0,flash:0,warningSound:'',legs,step:step*(.96+.08*personality),trophy,direction:personality<.5?1:-1,
+  turned:false,warning:0,switched:-10,rest:0,bonus:0}
 }
 function runLeg(){return fightPlan.legs[runs-1]}
 function beginRun(){
@@ -3699,21 +3792,23 @@ function beginRun(){
  runAge=pressure=dragClick=brakeTime=grace=0
  reelFinger=null;target=spin
  if(runs===1)signal('run',-run)
- if(runs>1){
-  jump=0;breach=runLeg().leap?'leap':'head'
-  fx('spray',.39,1.05)
- }
+ if(runs>1)breakWater(runLeg().leap)
  fx('dive',.39)
 }
 function fightStep(dt){
  const plan=fightPlan,next=plan.legs[runs]
  // The bass turns into a run, then faces back toward the boat as it tires.
- plan.swim=lerp(plan.swim,run===1?-1:1,1-Math.exp(-dt*9))
+ plan.tail+=dt*(reduced?8:jump<.83?21:run?16:10)
+ // Turn below the surface before a run, never flip a fish in midair.
+ if(jump>=.90||reduced){
+  const direction=plan.warning?plan.direction:run
+  plan.swim=lerp(plan.swim,direction===1?-1:1,1-Math.exp(-dt*11))
+ }
  if(!byHand&&!runs&&hooked>.42)beginRun()
  else if(next&&runs&&!run){
   // Warn before the clutch releases, including for a fast rub.
   if(!plan.warning&&left<=length*next.at+plan.step*1.6){
-   plan.warning=hooked+.62;reelFinger=null;keyWind=0;signal('run',-plan.direction)
+   plan.warning=hooked+.62;plan.bonus=0;reelFinger=null;keyWind=0;signal('run',-plan.direction)
   }
   if(plan.warning&&hooked>=plan.warning)beginRun()
  }
@@ -3746,14 +3841,16 @@ function fightStep(dt){
     const crisp=runAge<leg.effort+(runs===1&&!small?1.92:leg.reverse?1.3:.93)
     plan.chain=crisp?plan.chain+1:0
     plan.bestChain=max(plan.bestChain,plan.chain)
-    if(crisp)plan.perfect++
+    // Reward the next four to six green clicks, even if the player
+    // needs a moment to move a thumb from the arrow to the reel.
+    if(crisp){plan.perfect++;plan.bonus=3+min(3,plan.chain)}
     plan.flash=crisp?2:1;signal(crisp?'perfect':'turn',0,[1,1,1.125,1.25][min(3,plan.chain)])
    }else{
     plan.chain=0;plan.misses++;plan.flash=-1;controlled=false;signal('miss')
     if(plan.misses>=2&&!log.assist){lose('Fish escaped','On a run, drag anywhere in the arrow’s direction and hold. When the arrow flips, slide back.');return}
    }
    plan.flashUntil=hooked+1.15
-   run=brakeTime=0;stress=.40;grace=1.3;slack=0;tipEcho=1;plan.rest=.95
+   run=brakeTime=0;stress=.40;grace=1.3;slack=0;tipEcho=1;plan.rest=plan.flash===1 ? .95 : 0
    if(runs===plan.legs.length)nextBreak=1.22
    fx('spray',.33)
   }
@@ -3774,9 +3871,11 @@ function fightStep(dt){
  }
 }
 function takeLine(){
- // Strong fish give ground briefly when turned, then load the rod again.
- const gain=fightPlan.step*(1+(fightPlan.flash===2?.55+.1*clamp(fightPlan.chain-1,0,2):.22)*fightPlan.rest+.12*clamp(1-left/length))
- retrieve(gain*(stress>=low&&stress<=high?1:.2),false)
+ const f=fightPlan,green=stress>=low&&stress<=high
+ const bonus=green&&f.bonus>0
+ if(bonus)f.bonus--
+ const gain=f.step*(1+.22*f.rest+.12*clamp(1-left/length))
+ retrieve(gain*(bonus?2:green?1:.2),false,bonus)
 }
 
 // These roadside stops are fictional, even though the lakes are real.
@@ -3861,19 +3960,17 @@ function dockAside(c){
  c.restore()
 }
 
-function retrieve(metres,manual){
+function retrieve(metres,manual,bonus=false){
  const gain=min(left,metres)
  left=max(0,left-gain)
  if(manual){hand=1;loose+=gain;fx('whip',.16,1.32)}
- else{target+=360*gain/circumference;fx('ratchet',.72,.87+stress*.29)}
+ else{target+=360*gain/circumference;fx('ratchet',.72,(.87+stress*.29)*(bonus?1.19:1))}
  if(stress>high||stress<low)controlled=false
  tipEcho=.54
  if(left<.001){left=0;land();return}
  if(jump===1&&!run&&left<nextBreak){
-  jump=0
-  breach=nearBreak?'head':small?'roll':Math.random()<.33?'head':'leap'
+  breakWater(!nearBreak)
   nextBreak=nearBreak?0:1.22;nearBreak=true
-  fx('spray',breach==='leap'?.51:.26,1.07)
  }
  
 }
@@ -4079,7 +4176,7 @@ function pauseCard(){
 function settings(back){
  const choices=[['music','Music'],['effects','Sounds'],['assist','Easy reel'],['reduced','Less motion']]
  const buttons=choices.map(([key,name])=>'<button class="tab" id="opt'+key+'">'+name+' <b></b></button>').join('')
- modal('Tackle box','Controls & sound','<div class="switches">'+buttons+'</div><p class="note">Easy reel gives you longer to hook a fish, forgives missed turns and limits tension while holding.</p><div class="how"><p><b>Cast</b> Pull left and keep your finger down. When the green arrow appears, flick right and lift. Lift early to cancel. A longer pull and faster flick reach bigger fish.</p><p><b>Hook</b> Tap the orange reel on Strike! You can also swipe up for a close cast or down for a far cast.</p><p><b>Turn</b> Swipe anywhere in the arrow’s direction. Keep your finger down when it turns green. Swipe back when the arrow flips. Consecutive perfect turns give you a bigger reeling bonus. Miss twice and the fish escapes.</p><p><b>Land</b> Hold, tap or rub the green reel. Release on red. Keep the marker in the green zone. For hand line, swipe down in short strokes.</p><p><b>Keyboard</b> ↑ far, ↓ near, ← draw, → cast. Use Space to hook or reel, arrows to steer, Esc to pause.</p></div>','Done',back)
+ modal('Tackle box','Controls & sound','<div class="switches">'+buttons+'</div><p class="note">Easy reel gives you longer to hook a fish, forgives missed turns and limits tension while holding.</p><div class="how"><p><b>Cast</b> Pull left and keep your finger down. When the green arrow appears, flick right and lift. Lift early to cancel. A longer pull and faster flick reach bigger fish.</p><p><b>Hook</b> Tap the orange reel on Strike! You can also swipe up for a close cast or down for a far cast.</p><p><b>Turn</b> Swipe anywhere in the arrow’s direction. Keep your finger down when it turns green. Swipe back when the arrow flips. A perfect turn doubles your next four green reel clicks. Chain perfect turns for up to six. Each gold dot is one bonus pull. Miss twice and the fish escapes.</p><p><b>Land</b> Hold, tap or rub the green reel. Release on red. Keep the marker in the green zone. For hand line, swipe down in short strokes.</p><p><b>Keyboard</b> ↑ far, ↓ near, ← draw, → cast. Use Space to hook or reel, arrows to steer, Esc to pause.</p></div>','Done',back)
  paper.dataset.view='settings'
  albumBack=back
  for(const [key,name] of choices){
@@ -4182,6 +4279,8 @@ function update(dt){
  if(mode==='aim')updateBackcast(dt)
  const fight=mode==='fight'
  if(mode==='landing'){
+  advanceBreak(dt)
+  fightPlan.tail+=dt*10
   const netAge=age-celebrationLength()
   if(netAge>=.86&&netAge-dt<.86)fx('plop',.43,.74)
   if(netAge>=1.19&&netAge-dt<1.19){fx('spray',.42,.83);signal(fightPlan.trophy?'trophy':'catch')}
@@ -4209,9 +4308,7 @@ function update(dt){
  if(fight){
   flexTackle(dt)
   hooked+=dt
-  const prior=jump
-  jump=min(1,jump+dt/(breach==='leap'?.94:1.13))
-  if(prior<.84&&jump>=.84&&breach==='leap'){fx('plop',.48,.89);tipEcho=.76}
+  advanceBreak(dt)
   heldWind()
   if(mode!=='fight')return
   fightStep(dt)
@@ -4220,7 +4317,7 @@ function update(dt){
   fightPlan.distance=lerp(fightPlan.distance,left,1-Math.exp(-dt*7))
   trackPace()
   mixFight()
-  if(battleCue()==='home'&&!fightPlan.homeSound){fightPlan.homeSound=true;signal('home')}
+  if(finalStretch()&&!fightPlan.homeSound){fightPlan.homeSound=true;signal('home')}
   // Warn as the marker enters a striped end, before the hook starts to slip.
   const alert=stress>high?'danger':stress<low&&!run&&!fightPlan.warning?'slack':''
   if(alert&&alert!==fightPlan.warningSound)signal(alert)
@@ -4533,29 +4630,24 @@ function surface(tip,x,y,flick,view){
   c.strokeStyle='#fff2c8';c.lineWidth=1.15;c.stroke()
   c.restore()
  }
- const force=a?clamp(1-age*2):min(1,leap+stroke*.6+(run?.4:.18))
+ const force=a?clamp(1-age*2):min(1,leap+stroke*.6+(run?.4:.18))*(reduced?.25:1-.74*p.show)
  for(let i=0;i<4;i++){
   let q=(age*1.13+i/4)%1,rr=u*(.023+q*(.05+force*.104))
   c.beginPath();c.ellipse(x,y,rr,rr*.17,0,0,TAU)
   c.strokeStyle='rgba(255,243,206,'+(.95-q*.94)+')';c.lineWidth=1+(1-q)*1.5;c.stroke()
  }
  if(a)feedingBass(c,x,y)
- if(p&&run&&!reduced&&jump>=.9)spray(c,x,y,(runAge*1.29)%1,sz*.57,66)
- if(leap>0)spray(c,x,y,jump,sz*.75,97)
- if(!a&&jump>.82&&jump<1)spray(c,x,y,(jump-.82)*3,sz*.6,51)
+ if(p&&run&&!reduced&&jump===1)spray(c,x,y,(runAge*1.29)%1,sz*.57,66)
+ if(p)breakSpray(c,p,x,y)
  for(let i=0;i<49;i++){
   const q=(i*.241+age*1.94)%1,s=sin(i*327)*force
   let px=x+u*q*s*.151,py=y-u*q*(1-q)*(.18+.41*cos(i*3.2)**2)*force
   disk(c,i%3?'#fff8ddda':'#c6dae7be',px,py,u*.0065*(1-q)*force)
  }
  if(p)turnFlare(c,x,y)
- if(run&&loose<=0){
-  c.save();c.beginPath();c.arc(x,y,23,-PI/2,-PI/2+TAU*clamp(pressure/runLeg().effort))
-  c.strokeStyle='#caff91';c.lineWidth=3;c.stroke();c.restore()
- }
  if(p){
   const taut=clamp(-run*steer)
-  const sag=u*.09*clamp(1-stress)*(1-.92*taut)
+  const sag=u*.09*clamp(1-stress)*(1-.92*taut)*(1-.8*p.show)
   attachedLine(c,tip,p.lip,sz,sag,ease(y-3,y+4,p.lip[1]),fightPlan.trail)
  }
  if(a&&mode!=='bite'){
@@ -4576,7 +4668,10 @@ function render(){
  const x=w*(fight?lerp(aimX,view.x,progress):aimX)
  const y=waterLevel()+u*(fight?lerp(aimY,view.y,progress):aimY)
  const bend=progress*(clamp((x-w*.53)/u,-.7,.7)*1.14+.105*sin(t*5)+.18)
- const load=clamp(stress+.06*tipEcho*sin(t*36)+.11*abs(steer))
+ // As a fish clears the surface, its weight briefly comes off the rod.
+ const unload=mode==='fight'&&!reduced&&(breach==='leap'||breach==='skip')?
+  .16*ease(.12,.34,jump)*(1-ease(.49,breaks[breach].hit,jump)):0
+ const load=clamp(stress-unload+.06*tipEcho*sin(t*36)+.11*abs(steer))
  const pump=.49*stroke+.59*pose+.047*tipEcho*sin(t*32)+(landing?.73*ease(0,.53,age):0)
  let tip=model(w,h,t,progress,pump,flick,bend,steer,view.scale,motion?.haul||hand,spin*PI/180,wind,load,fight?min(1,loose):0,motion,sonPose())
  front.clearRect(0,0,w,h)
