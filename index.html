@@ -393,6 +393,16 @@ footer button,#paper[data-view=spread] footer button{font:italic 900 17px/1.1 va
  #book svg{width:54px}
  #play[data-mode=dock] #reel{--rim:30vw}
 }
+#paper #saveTrip{position:absolute;left:9px;top:9px;border:3px solid var(--ink);border-radius:13px 10px;background:#78e1cc;box-shadow:0 3px var(--ink),inset 0 -4px #35ada4;color:var(--ink);z-index:3}
+#saveTrip:disabled{opacity:.52}
+#paper #souvenir{position:static;display:block;width:auto;height:auto;max-width:100%;max-height:54dvh;margin:0 auto 14px;transform:rotate(-1deg);box-shadow:0 4px 10px #31142e4d}
+@media(orientation:landscape) and (max-height:540px){
+ #paper[data-view=postcard]{padding:22px 13px 16px;width:min(94vw,610px);min-height:76dvh;padding-left:min(43vw,260px)}
+ #paper[data-view=postcard] #souvenir{position:absolute;left:4%;top:50%;transform:translateY(-50%) rotate(-2deg);max-width:38%;max-height:86%;margin:0}
+ #paper[data-view=postcard] footer{display:grid;gap:10px}
+ #paper[data-view=postcard] #heading{font-size:23px;margin:14px 0}
+ #paper[data-view=postcard] #ready{display:none}
+}
 </style></head>
 <body>
 <main id="play" data-mode="dock">
@@ -638,6 +648,7 @@ function buildLake(width,height){
   const x=(width-bw)*.648+width*.103*pan,y=(height-bh)*.5
   c.drawImage(backdrop,x,y,bw,bh)
   if(reduced)return
+  sunTrack(c,x+bw*.105,y+bh*.4,width,bh,time)
   horizon(c,width,height,time)
   // Small moving highlights kept below the pier.
   for(let i=0;i<112;i++){
@@ -885,7 +896,6 @@ function rig(canvas){
   const forearm=Math.atan2(gy-elbow[1],gx-elbow[0])
   const axis=lerp(axisAngle,forearm,.55)
   const wrist=[gx-27*cos(axis),gy-27*sin(axis)]
-  shirtArm(c,shoulder,elbow,wrist,axis,true)
   c.save();c.translate(gx,gy);c.rotate(axisAngle)
   shape('M-52 -5L-42 -5L-38 -9L38 -8L44 0L39 8L-38 9L-42 5L-52 5Z','#ebb36b')
   line('M-39 0L37 -2','#fff2bc',3);line('M-31 -7V7M29 -7V7','#7c4637',2)
@@ -897,6 +907,9 @@ function rig(canvas){
   for(let j=0;j<8;j++)disk(c,'#492e2e',12*cos(j*PI/4),12*sin(j*PI/4),3.8)
   disk(c,ink,14,0,6);disk(c,'#f45038',14,0,4);disk(c,'#ffd38a',13,-1,1.4)
   disk(c,'#ffe486',0,0,3);c.restore()
+  // The butt and reel seat pass behind the near forearm. Only the
+  // gripping fingers wrap around the front of the cork.
+  shirtArm(c,shoulder,elbow,wrist,axis,true)
   rodHand(c,gx,gy,axisAngle,axis)
   // Curved red hull and chrome trim cover the cut line of the seated characters.
   shape('M-400 15Q190 37 526 -34Q493 62 369 92L-400 134Z','#ae3832',4)
@@ -1170,6 +1183,12 @@ function fishPose(x,y){
   .48-a*(jumping?1.19:breach==='head'?.48:.38),out)
  const edge=sz*(.49*abs(cos(angle))+.18*abs(sin(angle)))
  const cx=clamp(x+drift,edge,w-edge)+(side-sx)*lip[0]
+ if(hooked<.18&&mode==='fight'){
+  const b=takePose(w*aimX,waterLevel()+u*aimY,1,true),q=ease(0,.18,hooked)
+  const p={a:a*q,sz:lerp(b.sz,sz,q),angle:lerp(b.angle,angle,q),cx:lerp(b.cx,cx,q),cy:lerp(b.cy,cy,q),sx:lerp(1,sx,q),sy:lerp(1,sy,q)}
+  p.lip=fishLip(p.cx,p.cy,p.sz,p.angle,p.sx,p.sy)
+  return p
+ }
  return {a,sz,angle,cx,cy,sx,sy,lip:fishLip(cx,cy,sz,angle,sx,sy)}
 }
 function hookedBass(c,p,water){
@@ -1388,6 +1407,7 @@ function netCatch(tip,x,y){
    drop(c,nx+r*dx,ny+r*(dy+.29*dx+s*s*2.1),r*(.013+.013*s),0)
   }
  }
+ c.globalAlpha=1;landingRibbon(c,q,xc,yc,r)
  c.restore()
 }
 // Follow the line through the pickup, back stop and pause. Keep this clock
@@ -1662,9 +1682,9 @@ function lakeCues(x,y){
  if(mode==='dock'||mode==='aim'){
   castCue(c,b)
  }else if(mode==='bite'||mode==='fight'&&byHand&&stress<=high){
-  directionCue(c,x,y+(stripSet||mode==='fight'?40:-39),stripSet||mode==='fight'?PI/2:-PI/2)
- }else if(mode==='fight'&&run&&loose<=0){
-  directionCue(c,clamp(x-51*run,26,w-26),y,run>0?PI:0,-run*steer>.35)
+  directionCue(c,x-clamp(u*.098,32,63),y+(stripSet||mode==='fight'?40:-39),stripSet||mode==='fight'?PI/2:-PI/2)
+ }else if(mode==='fight'&&run){
+  directionCue(c,clamp(x-58*run,26,w-26),min(h*.7,y+u*.124),run>0?PI:0,-run*steer>.35)
  }
 }
 
@@ -1756,7 +1776,7 @@ function printCard(c,i){
 // Reuse the same portrait for a saved fish in its single print and trip spread.
 // The posed art includes both arms and the fish. Use the same lake as the boat.
 const portraits={family:'catch-dad.webp',junior:'catch-son.webp'}
-function expose(c,i){
+function expose(c,i,ready=()=>{}){
  if(!c.trip)return
  const panel=$('shot'+i)
  if(!panel?.getContext)return
@@ -1772,8 +1792,9 @@ function expose(c,i){
    }else buildLake(456,456)(pen,c.when*.001)
    // Leave sky above the hats, with the lake visible behind the shoulders.
    const height=Math.round(panel.height*.944)
-   pen.drawImage(im,0,panel.height-height,panel.width,height)
+   pen.drawImage(im,0,panel.height-height,panel.width,height);ready()
   }
+  im.onerror=()=>{if(panel.isConnected)expose({...c,shot:'jump'},i,ready)}
   im.src=photo
   return
  }
@@ -1801,7 +1822,7 @@ function expose(c,i){
  inkBass(pen,net?219:228,net?221:204,size,net?.18:.77,net?4:2,net?.12:.72,c.id)
  if(net)hoop(pen,225,213,215,1,true)
  else {spray(pen,218,341,.21,234,661);attachedLine(pen,[0,5],fishLip(228,204,size,.77),size,16)}
- pen.restore()
+ pen.restore();ready()
 }
 function entry(i=0,newFish=false,back=null){
  const n=log.catches.length
@@ -1815,7 +1836,7 @@ function entry(i=0,newFish=false,back=null){
   back?'':newFish?'Back to lake':n>1?i===n-1?'Latest':'Older':'',newFish?dock:()=>entry((i+1)%n))
  if(c.trip){
   const goal=daily(c.zone)
-  const quality=[c.clean?'Clean cast':'',c.perfect?c.perfect+' perfect '+(c.perfect===1?'turn':'turns'):c.turned?'Quick turn':'',c.controlled?'Steady hand':''].filter(Boolean)
+  const quality=[c.clean?'Clean cast':'',c.chain>1?c.chain+' perfect in a row':c.perfect?c.perfect+' perfect '+(c.perfect===1?'turn':'turns'):c.turned?'Quick turn':'',c.controlled?'Steady hand':''].filter(Boolean)
   if(newFish&&goal.done>=2)quality.push('Daily ✓')
   if(quality.length)$('kicker').textContent=caption+' · '+quality.slice(0,2).join(' · ')
   if(c.seconds&&$('detail').insertAdjacentHTML){
@@ -1830,17 +1851,74 @@ function spread(c){
  const rows=tripOf(c).reverse(),winner=biggest(rows)
  const cards=rows.map((v,j)=>'<button type="button" id="print'+j+'" class="print'+(winner===v?' best':'')+'" aria-label="View '+speciesName(v)+', '+v.kg+' kg">'+printCard(v,j)+'</button>').join('')
  modal(waters[c.zone][0]+' · Trip '+c.trip,'Biggest fish · '+winner.kg+' kg',
-  '<div class="prints">'+cards+'</div>', 'Fish again',()=>{log.zone=c.zone;save();resize();again()},'Back to lake',dock)
+  '<button type="button" id="saveTrip" aria-label="Trip postcard" title="Trip postcard" disabled><svg viewBox="0 0 28 28" aria-hidden="true"><rect x="2" y="5" width="24" height="18" rx="2"/><path d="M3 19l6-7 6 7 4-4 7 6"/><circle cx="18" cy="10" r="2"/></svg></button><div class="prints">' +cards+'</div>', 'Fish again',()=>{log.zone=c.zone;save();resize();again()},'Back to lake',dock)
  paper.dataset.view='spread'
  const hits=rows.filter(v=>v.clean).length
  if(hits)$('kicker').textContent+=' · '+hits+' clean cast'+(hits===1?'':'s')
+ const postcard=$('saveTrip')
+ let pending=tripSize
+ postcard.onclick=()=>tripPreview(rows,winner)
  rows.forEach((v,j)=>{
   $('print'+j).onclick=()=>entry(log.catches.indexOf(v),false,()=>spread(c))
-  expose(v,j)
+  expose(v,j,()=>{if(!--pending)postcard.disabled=false})
  })
 }
 
 'use strict'
+
+// Reuse the four finished prints so the saved postcard matches the album.
+// The full-resolution canvas lives only while the preview is open.
+function renderPostcard(canvas,rows,winner,frames){
+ const c=canvas.getContext('2d'),W=canvas.width,H=canvas.height
+ const first=rows[0],ink='#251731',ivory='#fff5d5',gold='#ffdb58'
+ const date=new Date(rows[3].when).toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'})
+ const lake=waters[first.zone][0]
+ c.fillStyle=ivory;c.fillRect(0,0,W,H)
+ c.save();c.beginPath();c.rect(24,24,W-48,H-48);c.clip()
+ if(backdrop.naturalWidth)c.drawImage(backdrop,0,-165,W*1.93,H+170)
+ else {c.fillStyle='#126874';c.fillRect(0,0,W,H)}
+ const wash=c.createLinearGradient(0,0,0,H)
+ wash.addColorStop(0,'#29133736');wash.addColorStop(.55,'#2e143660');wash.addColorStop(1,'#082d3bbd')
+ c.fillStyle=wash;c.fillRect(0,0,W,H);c.lineJoin='round';c.textAlign='center';c.textBaseline='middle'
+ c.save();c.translate(720,134);c.rotate(-.034)
+ c.font='italic 900 146px system-ui, sans-serif'
+ const name=lake.split(',')[0].toUpperCase()
+ c.lineWidth=26;c.strokeStyle=ink;c.strokeText(name,0,14,1170);c.strokeText(name,0,0,1170)
+ c.fillStyle='#ea543e';c.fillText(name,0,14,1170);c.fillStyle=ivory;c.fillText(name,0,0,1170)
+ c.restore()
+ c.save();c.translate(720,263);c.rotate(-.023)
+ c.fillStyle=ink;c.fillRect(-382,-37,764,74)
+ c.fillStyle=gold;c.font='900 36px system-ui, sans-serif';c.fillText('TRIP '+String(first.trip).padStart(2,'0')+'   /   '+date.toUpperCase(),0,-2,717);c.restore()
+ rows.forEach((fish,i)=>{
+  c.save();c.translate(i%2?1032:408,i<2?660:1320);c.rotate([-.052,.041,.037,-.045][i])
+  c.save();c.shadowColor='#190b24bf';c.shadowOffsetY=14;c.shadowBlur=19
+  c.fillStyle='#fffdf0';c.fillRect(-292,-318,584,636);c.restore()
+  c.strokeStyle=ink;c.lineWidth=5;c.strokeRect(-292,-318,584,636)
+  c.drawImage(frames[i],-271,-296,542,542);c.lineWidth=3;c.strokeRect(-271,-296,542,542)
+  c.fillStyle=ink;c.font='700 47px Caveat, cursive';c.fillText(speciesName(fish)+' · '+fish.kg+' kg',0,280,540)
+  if(fish===winner){
+   c.translate(154,-262);c.rotate(.14)
+   c.fillStyle=ink;c.fillRect(-162,-42,324,90);c.fillStyle=gold;c.fillRect(-155,-36,310,72)
+   c.font='italic 900 36px system-ui, sans-serif';c.fillStyle=ink;c.fillText('★ BIGGEST',0,-1,283)
+  }
+  c.restore()
+ })
+ c.fillStyle=ivory;c.font='700 63px Caveat, cursive'
+ c.fillText(lake+'   •   '+rows.reduce((n,f)=>n+Number(f.kg),0).toFixed(2)+' kg total',720,1712,1240)
+ c.restore();c.strokeStyle=ink;c.lineWidth=6;c.strokeRect(24,24,W-48,H-48)
+}
+function tripPreview(rows,winner){
+ const frames=rows.map((v,i)=>$('shot'+i))
+ const back=()=>spread(rows[0])
+ modal('Trip '+rows[0].trip+' · Four catches','Trip postcard','<canvas width="1440" height="1780" id="souvenir" role="img" aria-label="Four catch photos. Biggest fish '+winner.kg+' kg"></canvas>','Save PNG',()=>{
+  const link=document.createElement('a')
+  link.download=waters[rows[0].zone][0].split(',')[0].replaceAll(' ','-')+'-Trip-'+rows[0].trip+'.png'
+  link.href=$('souvenir').toDataURL('image/png')
+  link.click()
+ },'Trip photos',back)
+ paper.dataset.view='postcard';albumBack=back
+ renderPostcard($('souvenir'),rows,winner,frames)
+}
 
 const $=id=>document.getElementById(id)
 // Pre-trip saves retain their original captions in the archive.
@@ -1864,7 +1942,7 @@ if(location.protocol!=='file:'&&'serviceWorker' in navigator){
   const base=new URL('./',location.href)
   if(reg.scope!==base.href)return
   const current=new URL(location.pathname,base)
-  if((await caches.keys()).includes('mb-ink-fork-v22')&&await (await caches.open('mb-ink-fork-v22')).match(current.href)){offline=true;status()}
+  if((await caches.keys()).includes('mb-ink-fork-v23')&&await (await caches.open('mb-ink-fork-v23')).match(current.href)){offline=true;status()}
  }).catch(()=>{})
 }
 
@@ -2014,18 +2092,22 @@ const notes={
  cast:[659,988],bite:[784,1175],perfect:[587,880,1175],turn:[587,784],miss:[330,247],
  danger:[196,165],run:[440,330],catch:[392,494,587,784],trophy:[392,494,587,784,988,1175],page:[523]
 }
-function signal(event){
+function signal(event,pan=0,transpose=1){
  if(!audio?.createOscillator||log.mute||!log.effects)return
  const win=event==='catch'||event==='trophy'
+ let output=effectsBus
+ if(pan&&audio.createStereoPanner){
+  output=audio.createStereoPanner();output.pan.value=.6*pan;output.connect(effectsBus)
+ }
  notes[event].forEach((pitch,i)=>{
   const start=audio.currentTime+i*(win?.104:.071),end=start+(win?.55:.23)
   const source=audio.createOscillator(),gain=audio.createGain()
   source.type=event==='danger'||event==='run'?'triangle':'sine'
-  source.frequency.value=pitch
+  source.frequency.value=pitch*transpose
   gain.gain.setValueAtTime(.0001,start)
   gain.gain.exponentialRampToValueAtTime(event==='bite'?.107:.062,start+.012)
   gain.gain.exponentialRampToValueAtTime(.0001,end)
-  source.connect(gain);gain.connect(effectsBus);source.start(start);source.stop(end+.015)
+  source.connect(gain);gain.connect(output);source.start(start);source.stop(end+.015)
  })
 }
 
@@ -2105,15 +2187,15 @@ function guide(){
   hint=(badSet>0?'Other way! ':'')+(stripSet?'Tap reel or swipe ↓':'Tap reel or swipe ↑')
  }else if(mode==='fight'){
   title=(fightPlan.trophy?'Trophy · ':'')+max(.1,left).toFixed(1)+' m'
-  if(!byHand&&!runs){hint='Hook set';label='Hold steady'}
+  if(!byHand&&!runs){hint=fightPlan.direction>0?'Hook set · Left next':'Hook set · Right next';label='Hold steady'}
   else if(run){
    label=loose>0?'Line clearing':'Let it run'
-   hint=brakeTime>0?'Release the handle':loose>0?'Let it run':run>0?'← Pull left and hold':'Pull right and hold'
+   hint=brakeTime>0?'Release the handle':run>0?'← Pull left and hold':'Pull right and hold'
    cue='free'
    if(brakeTime<=0&&hooked-fightPlan.switched<.8){hint=run>0?'Switch! Pull left':'Switch! Pull right';cue='switch'}
   }else if(stress>high){hint=label='Ease off';cue='stop'}
   else if(byHand){hint='Swipe down in strokes';label='Strip down'}
-  else if(fightPlan.warning){hint='Run coming! Let go';label='Let go';cue='stop'}
+  else if(fightPlan.warning){hint=fightPlan.direction>0?'Let go · Left next':'Let go · Right next';label='Let go';cue='stop'}
   else if(fightPlan.rest>0&&grace>0){hint='Hold or tap the reel';label='Hold or tap';cue='wind'}
   else{
    // Give each prompt a margin so it doesn't flash on every tap.
@@ -2209,7 +2291,7 @@ function readout(){
   else if(stress<low){label='Slack';tone='bad'}
   else if(f.warning){label='Release';tone='bad'}
   else if(hooked<f.flashUntil){
-   label=f.flash===2?'Perfect turn!':f.flash===1?'Turned!':log.assist||small?'Lost ground':'Missed · One left'
+   label=f.flash===2?(f.chain>1?'Perfect ×'+f.chain:'Perfect turn!'):f.flash===1?'Turned!':log.assist||small?'Lost ground':'Missed · One left'
    tone=f.flash>0?'good':'bad'
   }else{
    label=byHand?'Hand line':!runs?'Get ready':'In the green'
@@ -2249,7 +2331,7 @@ function planFight(){
    leap:style==='Jumper'?i%2===1||i===2:style==='Diver'?i===count-1:i===1||i>1&&sin(i*4+TAU*personality)>.23
   })
  }
- fightPlan={style,swim:1,misses:0,turns:0,perfect:0,flash:0,warningSound:false,legs,step:step*(.96+.08*personality),trophy,direction:personality<.5?1:-1,
+ fightPlan={style,swim:1,misses:0,turns:0,perfect:0,chain:0,bestChain:0,flash:0,warningSound:false,legs,step:step*(.96+.08*personality),trophy,direction:personality<.5?1:-1,
   turned:false,warning:0,switched:-10,rest:0}
 }
 function runLeg(){return fightPlan.legs[runs-1]}
@@ -2275,7 +2357,7 @@ function fightStep(dt){
  else if(next&&runs&&!run){
   // Flash the open hand before the clutch releases, including for a fast rub.
   if(!plan.warning&&left<=length*next.at+plan.step*1.6){
-   plan.warning=hooked+.62;reelFinger=null;keyWind=0;signal('run')
+   plan.warning=hooked+.62;reelFinger=null;keyWind=0;signal('run',-plan.direction)
   }
   if(plan.warning&&hooked>=plan.warning)beginRun()
  }
@@ -2298,7 +2380,7 @@ function fightStep(dt){
   if(!brakeTime||stress<runningLoad)stress=clamp(stress+(runningLoad-stress)*dt*2.9,.1,1)
   if(leg.reverse&&!plan.turned&&pressure>=leg.effort*.5){
    run=-run;plan.turned=true;plan.switched=hooked;plan.direction=-run
-   tipEcho=1;fx('spray',.53,.92);signal('turn')
+   tipEcho=1;fx('spray',.53,.92);signal('turn',-run)
   }
   // A weak response costs line first. A second missed turn ends the fight.
   const won=pressure>=leg.effort,limit=leg.effort+2.3+(log.assist?2:0)
@@ -2306,10 +2388,12 @@ function fightStep(dt){
    if(won){
     plan.turns++
     const crisp=runAge<leg.effort+(runs===1&&!small?1.92:leg.reverse?1.3:.93)
+    plan.chain=crisp?plan.chain+1:0
+    plan.bestChain=max(plan.bestChain,plan.chain)
     if(crisp)plan.perfect++
-    plan.flash=crisp?2:1;signal(crisp?'perfect':'turn')
+    plan.flash=crisp?2:1;signal(crisp?'perfect':'turn',0,[1,1,1.125,1.25][min(3,plan.chain)])
    }else{
-    plan.misses++;plan.flash=-1;controlled=false;signal('miss')
+    plan.chain=0;plan.misses++;plan.flash=-1;controlled=false;signal('miss')
     if(plan.misses>=2&&!log.assist){lose('Bass escaped','On a run, drag anywhere in the arrow’s direction and hold. When the arrow flips, slide back.');return}
    }
    plan.flashUntil=hooked+1.15
@@ -2335,7 +2419,7 @@ function fightStep(dt){
 }
 function takeLine(){
  // Strong fish give ground briefly when turned, then load the rod again.
- const gain=fightPlan.step*(1+(fightPlan.flash===2?.55:.22)*fightPlan.rest+.12*clamp(1-left/length))
+ const gain=fightPlan.step*(1+(fightPlan.flash===2?.55+.1*clamp(fightPlan.chain-1,0,2):.22)*fightPlan.rest+.12*clamp(1-left/length))
  retrieve(gain*(stress>=low&&stress<=high?1:.2),false)
 }
 
@@ -2401,7 +2485,7 @@ function windStart(e){
  const cx=r.left+radius,cy=r.top+r.height/2
  if(Math.hypot(e.clientX-cx,e.clientY-cy)>radius)return
  tap()
- if(mode!=='fight'||!runs)return
+ if(mode!=='fight'||!runs||fightPlan.warning)return
  reelFinger={id:e.pointerId,cx,cy,radius,x:e.clientX,y:e.clientY,travel:0,inside:true,auto:t+.26}
  play.setPointerCapture(e.pointerId)
 }
@@ -2539,7 +2623,8 @@ function land(){
  const trip=1+Math.floor(count/tripSize)
  const shots=[['family','net','junior','jump'],['junior','jump','family','net'],['family','jump','junior','net'],['junior','net','family','jump']]
  const shot=shots[(trip-1)%shots.length][count%tripSize]
- log.catches.unshift({zone:log.zone,id,kg:kg.toFixed(2),when:Date.now(),trip,shot,clean,controlled,small,byHand,strips,style:fightPlan.style,perfect:fightPlan.perfect,turns:fightPlan.turns,seconds:Math.round(hooked),turned:!byHand&&runs>0&&maxLoss<=2.35})
+ const previous=atLake(),record=previous.length>0&&+kg.toFixed(2)>+biggest(previous).kg
+ log.catches.unshift({zone:log.zone,record,chain:fightPlan.bestChain,id,kg:kg.toFixed(2),when:Date.now(),trip,shot,clean,controlled,small,byHand,strips,style:fightPlan.style,perfect:fightPlan.perfect,turns:fightPlan.turns,seconds:Math.round(hooked),turned:!byHand&&runs>0&&maxLoss<=2.35})
  release();save();change('landing');fx('spray',.52,.92)
 }
 $('book').onclick=journal
@@ -2551,7 +2636,7 @@ function pauseCard(){
 function settings(back){
  const choices=[['music','Music'],['effects','Sounds'],['assist','Easy reel'],['reduced','Less motion']]
  const buttons=choices.map(([key,name])=>'<button class="tab" id="opt'+key+'">'+name+' <b></b></button>').join('')
- modal('Tackle box','Controls & sound','<div class="switches">'+buttons+'</div><p class="note">Easy reel gives you longer to hook a fish, forgives missed turns and limits tension while holding.</p><div class="how"><p><b>Cast</b> Tap a ripple. For control, pull left, wait for green and flick right. Bigger bass swim farther out.</p><p><b>Hook</b> Tap the reel on Strike! Or swipe with the arrow.</p><p><b>Turn</b> Drag and hold in the arrow’s direction. Slide back when it flips. Miss twice and the bass escapes.</p><p><b>Land</b> Hold, tap or rub the reel. Let go above green. If the arrow points down, swipe in short strokes.</p><p><b>Keyboard</b> ↑ far, ↓ near, ← draw, → cast. Use Space to hook or reel, arrows to steer, Esc to pause.</p></div>','Done',back)
+ modal('Tackle box','Controls & sound','<div class="switches">'+buttons+'</div><p class="note">Easy reel gives you longer to hook a fish, forgives missed turns and limits tension while holding.</p><div class="how"><p><b>Cast</b> Tap a ripple. For control, pull left, wait for green and flick right. Bigger bass swim farther out.</p><p><b>Hook</b> Tap the reel on Strike! Or swipe with the arrow.</p><p><b>Turn</b> Drag and hold in the arrow’s direction. Slide back when it flips. Consecutive perfect turns give you a bigger reeling bonus. Miss twice and the bass escapes.</p><p><b>Land</b> Hold, tap or rub the reel. Let go above green. If the arrow points down, swipe in short strokes.</p><p><b>Keyboard</b> ↑ far, ↓ near, ← draw, → cast. Use Space to hook or reel, arrows to steer, Esc to pause.</p></div>','Done',back)
  paper.dataset.view='settings'
  albumBack=back
  for(const [key,name] of choices){
@@ -2669,6 +2754,7 @@ function lakeEdge(c){
  // Blades on the near bank stay below the touch targets.
  for(let i=0;i<12;i++){
   const x=w*(.58+.48*((i*.618)%1)),size=u*(.056+.065*((i*.273)%1)),lean=(.41*sin(i*13)+.065*sin(quiet*1.42+i))*size
+  if(i===0)reedVisitor(c,x+lean,h-size)
   c.beginPath();c.moveTo(x,h+3)
   c.quadraticCurveTo(x+lean*.2,h-size*.84,x+lean,h-size)
   c.quadraticCurveTo(x+lean*.38+size*.13,h-size*.72,x+size*.15,h+4)
@@ -2700,6 +2786,119 @@ function strikeClock(c,x,y){
  c.restore()
 }
 
+// The approach and the first pull share the same jaw position. Keep the
+// mouth on the fly through the strike, including slower reaction times.
+function takePose(x,y,approach,held){
+ const size=u*(small?.158:.237)
+ const angle=lerp(.15,.48,approach)+.065*sin(t*12)*held
+ const lip=fishLip(0,0,size,angle)
+ const hx=x+u*.32*(1-approach),hy=y+size*.28*(1-approach)
+ return {cx:hx-lip[0],cy:hy-lip[1],sz:size,angle,lip:[hx,hy]}
+}
+function feedingBass(c,x,y){
+ const held=mode==='bite',a=held?1:ease(waitTime-.84,waitTime,age)
+ if(!a)return
+ const p=takePose(x,y,a,held)
+ c.save()
+ c.globalAlpha=(held?.68:.52)*ease(0,.52,a)
+ inkBass(c,p.cx,p.cy,p.sz,p.angle,t*14,.7,id,true)
+ c.restore()
+ if(!reduced){
+  c.save();c.lineCap='round'
+  const sx=p.lip[0],sy=p.lip[1],wake=a*u*.115
+  for(const side of [-1,1]){
+   c.beginPath();c.moveTo(sx+4,sy+side*4)
+   c.quadraticCurveTo(sx+wake*.28,sy+side*wake*.36,sx+wake,sy+side*wake*.43)
+   c.lineWidth=1.6;c.strokeStyle='#c9fff1ac';c.stroke()
+  }
+  c.restore()
+  if(held)spray(c,x,y,age*1.72,u*.19,72)
+ }
+}
+// Warm flashes run along the path of the sun. The reflection moves
+// with the art crop when the camera follows the cast.
+function sunTrack(c,x,y,W,H,time){
+ if(x<-.08*W||x>W)return
+ c.save();c.lineCap='round'
+ for(let j=0;j<27;j++){
+  const f=(j*.61803399)%1,k=time*(1.6+f*1.8)+j*4.7
+  const cx=x+(.29*sin(j*54)+.063*cos(k))*H*(.12+f*.27)
+  const cy=y+H*(.012+f*.47)+sin(k)*1.4
+  const r=H*(.003+.016*f)*(.7+.29*sin(k))
+  c.globalAlpha=.78*(1-f*.8)*(.5+.5*sin(k))**2
+  c.strokeStyle=j%3?'#fff7a0':'#ffab64';c.lineWidth=1.2+1.8*f
+  c.beginPath();c.moveTo(cx-r,cy);c.lineTo(cx+r,cy-.5);c.stroke()
+  if(j%6===1&&sin(k)>.53){
+   c.beginPath();c.moveTo(cx,cy-r*.65);c.lineTo(cx,cy+r*.65);c.stroke()
+  }
+ }
+ c.restore()
+}
+// A damselfly rests on a reed, loops out, then returns. Its shadow
+// drops away as it gains altitude. Keep it out of active fishing.
+function reedVisitor(c,px,py){
+ if(mode!=='dock'||reduced)return
+ const beat=t%14,lift=ease(3,4.25,beat)-ease(10.3,12.5,beat)
+ const x=px-u*(.205+.12*sin(t*1.6))*lift
+ const y=py-u*(.159+.058*cos(t*1.94))*lift-3
+ const size=clamp(u/490,.68,1.25)
+ c.save()
+ c.globalAlpha=.21*lift
+ c.beginPath();c.ellipse(x+7,py+3,12*size,2*size,0,0,TAU);c.fillStyle='#0a2335';c.fill()
+ c.globalAlpha=1;c.translate(x,y);c.scale(size,size);c.rotate(-.18-.27*lift*cos(t*1.6))
+ const {stroke,shape,ink}=painter(c)
+ c.lineCap='round'
+ stroke('M1 0Q9 -2 21 -5',ink,4);stroke('M1 0Q9 -2 21 -5','#37cbc7',1.75)
+ for(const sign of [-1,1]){
+  c.save();c.scale(sign,.74+.26*sin(t*(lift>.02?42:3)))
+  shape('M0 -1Q10 -19 18 -13Q19 -7 0 -1','#fff6cea6',1.3)
+  shape('M0 -1Q18 -11 16 -5Q14 -1 0 -1','#affeefb3',1.1);c.restore()
+ }
+ disk(c,ink,-2,-1,4.1);disk(c,'#53ece2',-2,-2,2.45);disk(c,'#fffddb',-3,-3,1)
+ c.restore()
+}
+function turnFlare(c,x,y){
+ const f=fightPlan
+ if(reduced||!f||f.flash!==2||!f.flashUntil||run)return
+ const q=clamp((hooked-f.flashUntil+1.15)/.65)
+ if(q>=1)return
+ c.save();c.globalAlpha=(1-q)**.7;c.lineCap='round'
+ for(let i=0;i<9;i++){
+  const a=TAU*i/9,r=u*(.054+.103*q),p=3+5*(1-q)
+  const xx=x+r*cos(a),yy=y+r*.58*sin(a)
+  c.beginPath();c.moveTo(xx-p,yy);c.lineTo(xx+p,yy);c.moveTo(xx,yy-p);c.lineTo(xx,yy+p)
+  c.strokeStyle='#34203d';c.lineWidth=3.8;c.stroke()
+  c.strokeStyle='#ffe978';c.lineWidth=2;c.stroke()
+ }
+ c.restore()
+}
+function landingRibbon(c,elapsed,xc,yc,r){
+ if(elapsed<1.18)return
+ const fish=log.catches[0]
+ if(!fish)return
+ const q=reduced?1:ease(1.18,1.49,elapsed)
+ const size=clamp(u*.072,22,46),s=size/30
+ const x=clamp(xc,108*s,w-108*s)
+ const y=clamp(yc-r*.81-size,52*s,h*.33)
+ const title=fish.record?'NEW LAKE BEST':fightPlan.trophy?'TROPHY BASS':fish.clean?'CLEAN CAST':'LANDED'
+ c.save();c.translate(x,y+(1-q)*size);c.rotate(-.045)
+ const scale=s*(q+(reduced?0:.16*sin(PI*q)))
+ c.scale(scale,scale);c.lineJoin='round'
+ const {shape,stroke}=painter(c)
+ shape('M-90 -20L-68 -19L-68 -24L77 -26L74 -18L92 -18L77 1L89 17L61 16L60 21L-74 24L-72 14L-93 15L-79 0Z','#25162f',3)
+ stroke('M-67 21L57 18','#ff9151',2.5)
+ c.textAlign='center';c.textBaseline='middle'
+ c.font='italic 900 32px system-ui';c.fillStyle='#fff9db';c.fillText(fish.kg+' kg',0,-1)
+ c.font='italic 900 16px system-ui';c.strokeStyle='#25162f';c.lineWidth=6
+ c.strokeText(title,0,-30);c.fillStyle='#ffda55';c.fillText(title,0,-30)
+ for(const sign of [-1,1]){
+  c.save();c.translate(102*sign,-3);c.scale(sign,1)
+  shape('M0 -17L4 -4L14 0L4 4L0 17L-4 4L-14 0L-4 -4Z','#ffe667',2.8)
+  c.restore()
+ }
+ c.restore()
+}
+
 function aimGuide(tip){
  const x=w*aimX,y=waterLevel()+u*aimY,c=front
  rise(farSpot*w,waterLevel()+u*.058,u*.088,aimX>=splitSpot)
@@ -2728,6 +2927,7 @@ function surface(tip,x,y,flick){
   c.beginPath();c.ellipse(x,y,rr,rr*.17,0,0,TAU)
   c.strokeStyle='rgba(255,243,206,'+(.95-q*.94)+')';c.lineWidth=1+(1-q)*1.5;c.stroke()
  }
+ if(a)feedingBass(c,x,y)
  if(p)hookedBass(c,p,y)
  if(leap>0)spray(c,x,y,jump,sz*.75,97)
  if(!a&&jump>.82&&jump<1)spray(c,x,y,(jump-.82)*3,sz*.6,51)
@@ -2736,19 +2936,13 @@ function surface(tip,x,y,flick){
   let px=x+u*q*s*.151,py=y-u*q*(1-q)*(.18+.41*cos(i*3.2)**2)*force
   disk(c,i%3?'#fff8ddda':'#c6dae7be',px,py,u*.0065*(1-q)*force)
  }
+ if(p)turnFlare(c,x,y)
  if(run&&loose<=0){
   c.save();c.beginPath();c.arc(x,y,23,-PI/2,-PI/2+TAU*clamp(pressure/runLeg().effort))
   c.strokeStyle='#caff91';c.lineWidth=3;c.stroke();c.restore()
  }
  if(p)attachedLine(c,tip,p.lip,sz,u*.065*clamp(1-stress),ease(y-3,y+4,p.lip[1]))
  if(a&&mode!=='bite'){
-  if(mode==='wait'&&waitTime-age<.54&&!reduced){
-   const p=1-(waitTime-age)/.54
-   c.save();c.translate(x+u*.12*(1-p),y+u*.018);c.rotate(-.1)
-   c.globalAlpha=.34*sin(PI*p)
-   c.beginPath();c.ellipse(0,0,u*.085,u*.019,0,0,TAU);c.fillStyle='#102938';c.fill()
-   c.restore()
-  }
   flyMarker(c,x,y-1)
  }
 }

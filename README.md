@@ -6,8 +6,9 @@ Catch four bass per trip. Your heaviest wins. Field notes tracks the lake record
 
 - Tap a ripple to cast right away. For a chance at a bigger fish, pull left, wait for green and flick right. A longer pull and faster flick reach farther.
 - When the fish bites, swipe with the arrow or tap the reel.
-- Follow the arrow during a run. Drag and hold, then change direction when it flips. A perfect turn gives a brief boost. Two missed runs lose the fish in normal play.
+- Follow the arrow during a run. Drag and hold, then change direction when it flips. A perfect turn briefly increases how much line you recover. Chain up to three perfect turns for a bigger bonus. Listen for a left or right cue before the next run. Two missed runs lose the fish in normal play.
 - Hold, tap or rub the reel between runs. Release above green. One in four close fish on average needs short down strokes instead. The rest use the reel for one run. Far fish always use the reel.
+- Open Field notes, then Trip photos. Tap the picture icon to preview a completed trip and save all four photos as one PNG.
 - Controls & sound includes Easy reel, less motion, music and effects. Easy reel gives extra hook time, forgives missed turns and protects against excess tension while holding.
 - Keyboard controls use ↑ or ↓ to choose far or near, ← to draw back, → to cast, Space to hook and reel, and the side arrows to steer. Esc pauses.
 
