@@ -178,12 +178,8 @@ nav button,#mission,#tripStatus{display:none}
 #sound path:first-child{fill:var(--ink)}
 #pause path{stroke-width:5}
 main:not([data-mode=dock]) #sound{top:calc(var(--top) + 55px)}
-#startTip,#hint{width:max-content;max-width:calc(100% - 120px);margin:auto;color:var(--ink);font:900 clamp(15px,2.35vh,20px)/1.22 var(--comic);text-shadow:none;padding:6px 16px 8px;letter-spacing:-.025em;background:var(--cream);border:3px solid var(--ink);border-radius:13px 8px 15px 8px;box-shadow:0 3px var(--ink),inset 0 -3px #ebba77;transform:rotate(-1deg);text-align:center;text-wrap:balance}
-#startTip{position:absolute;pointer-events:none;bottom:5%;left:50%;translate:-50% 0;display:flex;align-items:center;padding:0 8px 3px;transform:rotate(-1.2deg);font-size:clamp(13px,min(1.65vw,2.5vh),20px);max-width:61vw}
-#startTip b{padding:7px 9px;font-weight:900}
-#startTip b+b{border-left:2px solid #bb743a66}
-#startTip b:nth-child(2){color:#116047}
-main:not([data-mode=dock]) #startTip,#hint:empty{display:none}
+#hint{width:max-content;max-width:calc(100% - 120px);margin:auto;color:var(--ink);font:900 clamp(15px,2.35vh,20px)/1.22 var(--comic);text-shadow:none;padding:6px 16px 8px;letter-spacing:-.025em;background:var(--cream);border:3px solid var(--ink);border-radius:13px 8px 15px 8px;box-shadow:0 3px var(--ink),inset 0 -3px #ebba77;transform:rotate(-1deg);text-align:center;text-wrap:balance}
+#hint:empty{display:none}
 #play #hud #meters{font-size:clamp(23px,min(4.4vw,5.15vh),44px);margin:5px auto 11px;color:#ffdf63;-webkit-text-stroke:.23em var(--ink);text-shadow:0 .075em #f78047,0 .16em var(--ink);transform:rotate(-2deg)}
 #play[data-mode=bite] #hint,[data-cue=stop] #hint{background:#ff784e;color:var(--ink);box-shadow:0 3px var(--ink),inset 0 -3px #ce4141}
 #play[data-mode=bite] #meters{color:#fff6cd}
@@ -224,16 +220,12 @@ footer button,#paper[data-view=spread] footer button{font:italic 900 17px/1.1 va
  #home h1 img{width:min(74vw,39vh,440px);margin:auto}
  #book{left:max(12px,env(safe-area-inset-left))}
  #reel{--rim:clamp(105px,33vw,180px);right:max(4px,env(safe-area-inset-right))}
- #startTip{bottom:auto;top:calc(var(--top) + 66px + min(19vw,10vh,114px));max-width:94vw;font-size:clamp(12px,3.6vw,17px);padding:0 3px 3px}
- #startTip b{padding:6px 8px}
  #play #hud #meters{margin-top:10px}
  #hint{font-size:15px;padding:6px 9px 8px}
 }
 @media(max-height:520px){
  :root{--bottom:calc(8px + env(safe-area-inset-bottom));--top:calc(7px + env(safe-area-inset-top))}
  #book{left:max(12px,env(safe-area-inset-left))}
- #startTip{bottom:4%;max-width:55vw;padding-inline:3px}
- #startTip b{padding:5px 7px}
  #paper{width:min(90vw,580px);padding:14px 18px 16px}
  #paper #heading,#paper[data-view=photo] #heading{font-size:26px;margin:6px 22px 11px}
  #detail{font-size:14px}
@@ -287,14 +279,9 @@ footer button,#paper[data-view=spread] footer button{font:italic 900 17px/1.1 va
 /* The winding symbol reads at the three o'clock edge, even at rest. */
 #play #windArrow{animation:crankCue 1.15s ease-in-out infinite;transform-origin:0 0}
 @keyframes crankCue{0%,100%{transform:scale(.96)}44%{transform:scale(1.07)}}
-#startTip b:before{display:inline-grid;place-items:center;margin-right:.33em;content:'1';width:1.36em;height:1.36em;background:#ffb63a;border:2px solid var(--ink);color:var(--ink);border-radius:55% 41% 48% 44%;font-style:italic;line-height:1}
-#startTip b:nth-child(2):before{content:'2';background:#9aeb7a}
-#startTip b:nth-child(3):before{content:'3';background:#ff895c}
-@media(max-width:540px){#startTip b{font-size:clamp(12px,3.5vw,16px);padding:6px 5px}#startTip b:before{display:none}}
-#play[data-cue=switch] #hint{background:#ffda5c;box-shadow:0 3px var(--ink),inset 0 -3px #e58a38}
-#play[data-cue=free] #ease,#play[data-cue=switch] #ease{display:block}
-@media(prefers-reduced-motion:no-preference){
- #play[data-cue=switch] #hint{animation:strike .21s ease-out}
+/* Keep the spoken instructions while the large canvas cue is visible. */
+#play[data-cue=castPrompt] :is(#meters,#hint),#play[data-cue=turnPrompt] #hint{
+ position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;white-space:nowrap
 }
 #reactionPair{display:block;position:static;width:min(65%,27dvh);height:auto;margin:0 auto 10px}
 @media(orientation:landscape) and (max-height:520px){
@@ -305,7 +292,6 @@ footer button,#paper[data-view=spread] footer button{font:italic 900 17px/1.1 va
 #options{position:absolute;top:var(--top);right:calc(var(--edge) + 54px);color:var(--ink);background:#fff0ae;border:3px solid;border-radius:50%;box-shadow:inset 0 -5px #f8ac50,0 3px var(--ink)}
 #options svg{pointer-events:none}
 #tripStatus{display:block;color:var(--cream);font:italic 900 clamp(14px,2.3vh,20px)/1.28 var(--comic);letter-spacing:-.02em;text-shadow:0 2px var(--ink);paint-order:stroke;-webkit-text-stroke:.26em var(--ink);margin-top:7px}
-#startTip{font-size:clamp(14px,2.4vh,19px);padding:8px 16px 10px}
 #play[data-mode=landing] #reel,#play[data-mode=landing] #sound{display:none}
 #readout{margin:9px auto 0;width:clamp(160px,35vw,248px);padding:6px 9px 5px;border:2px solid #2e1733;border-radius:13px 9px;background:#21132eee;color:#fff6d5;box-shadow:0 2px #1a0b29a0;transform:rotate(-1deg)}
 #flow{position:relative;background:linear-gradient(90deg,#5cc8fd 28%,#87f598 28% 70%,#ffb249 70% 88.7%,#fa5747 88.7%);height:8px;border-radius:5px}
@@ -344,7 +330,6 @@ footer button,#paper[data-view=spread] footer button{font:italic 900 17px/1.1 va
 @media(orientation:portrait){
  #options{left:max(12px,env(safe-area-inset-left));right:auto}
  #home{top:calc(var(--top) + 36px)}
- #startTip{top:auto;bottom:calc(var(--bottom) + 6px);max-width:33vw;font-size:clamp(12px,3.3vw,16px);padding:6px 5px 8px;text-align:center;left:47%}
  #tripStatus{margin:8px auto;font-size:clamp(14px,4.6vw,21px)}
  #play[data-mode=fight] #reel{--rim:clamp(102px,min(33vw,18dvh),172px)}
 }
@@ -355,7 +340,6 @@ footer button,#paper[data-view=spread] footer button{font:italic 900 17px/1.1 va
  #tripStatus{margin-top:4px;font-size:13px}
  #home h1 img{width:min(29vw,47vh)}
  #home nav{height:24px}
- #startTip{font-size:13px;padding:6px 9px 8px}
  #paper[data-view=journal] .badges{grid-template-columns:repeat(3,1fr)}
  #paper[data-view=journal] .ledger,#paper[data-view=journal] .goal{padding:5px}
  #paper[data-view=journal] .goal b{display:inline;margin-right:6px}
@@ -388,7 +372,6 @@ footer button,#paper[data-view=spread] footer button{font:italic 900 17px/1.1 va
  #paper[data-view=photo] #ready{margin-top:7px}
 }
 @media(max-width:365px) and (orientation:portrait){
- #startTip{font-size:11px;width:33%;padding:5px;left:48%}
  #book span{font-size:13px}
  #book svg{width:54px}
  #play[data-mode=dock] #reel{--rim:30vw}
@@ -547,7 +530,7 @@ footer button,#paper[data-view=spread] footer button{font:italic 900 17px/1.1 va
  </g>
 </g>
 </svg></button>
-<div id="startTip">Pull left · Wait for green · Flick right</div></main>
+</main>
 <dialog id="paper" aria-labelledby="heading">
 <button id="close" aria-label="Close">×</button>
 <small id="kicker"></small><h2 id="heading"></h2>
@@ -1599,20 +1582,6 @@ function castCue(c,b){
   return
  }
  showLanding(c,b)
- const r=clamp(u*.064,24,32),cx=clamp(b.x,r+8,w-r-8)
- const cy=clamp(w<h*1.24?waterLevel()-r-30:min(b.y-58,waterLevel()-r-31),r+8,h-r-8)
- const timer=b.at===null?0:((b.flick??t)-b.at)/b.delay,go=timer>=.87&&timer<=1.84
- c.save()
- c.beginPath();c.arc(cx,cy,r,0,TAU);c.fillStyle='#144963';c.fill();c.strokeStyle='#24152d';c.lineWidth=10;c.stroke()
- c.strokeStyle='#9f633e';c.lineWidth=5;c.stroke()
- c.beginPath();c.arc(cx,cy,r,-PI/2,-PI/2+TAU*clamp(timer/.87))
- c.strokeStyle=go?'#caff91':timer>1.84?'#ff916d':'#ffeab4';c.lineWidth=4;c.stroke()
- if(b.drive===1){
-  disk(c,go?'#caff91':'#ffeab4',cx,cy,6)
-  c.beginPath();c.arc(cx,cy,12,0,TAU);c.lineWidth=2;c.stroke()
- }else if(go||b.at===null||b.drive)directionCue(c,cx,cy,b.at===null?PI:0,go)
- else disk(c,'#fff5d1',cx,cy,timer>1.84?4:4+8*(1-timer))
- c.restore()
 }
 
 function sonPose(){
@@ -1635,33 +1604,6 @@ function sonPose(){
  for(const k in desired)kid[k]=lerp(kid[k],desired[k]*amount,1-Math.exp(-clamp(t-kidTime,0,.1)*(k==='look'?12:18)))
  kidTime=t
  return kid
-}
-// The glove stays upright on horizontal gestures. Its fingertip leads the motion.
-function directionCue(c,x,y,angle,glow=false,local=false){
- const {shape,stroke,ink}=painter(c)
- const lateral=abs(cos(angle))>.8
- const demo=mode==='dock'||mode==='aim'
- const size=demo?.71:clamp(u/450,.86,1.14)
- const pulse=reduced?0:sin(t*(demo?6:9))
- const move=local?0:demo?pulse*2:pulse*5
- const edge=25*size+5
- c.save()
- if(!local)c.translate(clamp(x,edge,w-edge),clamp(y,edge,h-edge))
- if(lateral)c.scale(cos(angle)<0?-1:1,1)
- else c.rotate(angle)
- c.translate(move,0);c.scale(size,size);c.lineJoin='round';c.lineCap='round'
- const color=glow?'#7bf67a':'#ffca48',shade=glow?'#26a974':'#f08035'
- shape('M-19 -10Q-8 -14 3 -11L20 -12C29 -11 29 -3 21 -2L9 -1Q14 3 10 6Q12 9 7 11Q6 17 -2 16L-16 12Z',color,3)
- shape('M-15 4Q-3 10 8 7L4 10L6 12Q4 16 -12 12Z',shade,0)
- stroke('M10 -1L1 -1M10 6L2 5M7 11L0 10M-10 -4Q-3 -8 2 -4L-4 1','#613033',1.8)
- stroke('M-7 -9L1 -9M5 -8L20 -9','#fff6bb',3)
- shape('M-23 -11L-14 -12L-13 13L-23 12Z','#ff6941',3)
- stroke('M-20 -8L-17 -8','#ffec7d',2)
- for(const [a,b,v] of [[-34,-27,-6],[-39,-28,1],[-32,-27,8]]){
-  const path='M'+a+' '+v+'L'+b+' '+(v-1)
-  stroke(path,ink,5);stroke(path,'#fff3ad',2.3)
- }
- c.restore()
 }
 // Breaking water and a fleeting fin mark a feeding fish.
 function rise(x,y,r,lit){
@@ -1697,20 +1639,11 @@ function flyMarker(c,x,y){
  disk(c,'#281633',7,0,3.4);disk(c,'#fff1c2',7,-1,1.3)
  c.restore()
 }
-function lakeCues(x,y){
- const c=front,b=drawback
- if(mode==='dock'||mode==='aim'){
-  castCue(c,b)
- }else if(mode==='bite'||mode==='fight'&&byHand&&stress<=high){
-  directionCue(c,x-clamp(u*.098,32,63),y+(stripSet||mode==='fight'?40:-39),stripSet||mode==='fight'?PI/2:-PI/2)
- }
-}
 
-
-// The text, arrow, touch demonstration and accepted input share one direction.
+// Each horizontal gesture has one visible prompt.
 // Keep the action in open water, clear of the HUD and the winding handle.
 function holdingTurn(){return -run*pull>=.99}
-function swipePrompt(c,dir,label,good=false,fixed=false){
+function swipePrompt(c,dir,label,good=false,fixed=false,fill=0){
  const dock=mode==='dock',tall=w<h*1.24
  const size=dock?(w<h?min(1.08,w/442,h/785):min(1.04,w/1100,h/536)):
   tall?min(1.23,w/377,h/603):min(1.19,w/727,h/400)
@@ -1724,33 +1657,34 @@ function swipePrompt(c,dir,label,good=false,fixed=false){
  c.save();c.translate(cx+dir*pulse*3,cy);c.scale(size*(1+.052*hit),size*(1+.052*hit))
  c.rotate(dir*.018);c.lineJoin='round';c.lineCap='round'
  const {shape,stroke}=painter(c)
- c.save();c.scale(dir,1)
- const arrow='M-128 -26L75 -26L73 -42L126 0L73 42L75 26L-128 26L-110 0Z'
- c.translate(0,5);shape(arrow,ink,7);c.translate(0,-5)
- shape(arrow,depth,7)
- shape('M-122 -22L79 -22L78 -32L116 -1L78 22L79 16L-116 16L-105 -1Z',gold,0)
- stroke('M-108 -20L80 -20L79 -29L105 -9',cream,3)
- // The second point pulses in the travel direction, also when the hand
- // is covered by the player's own thumb.
- c.translate(4+pulse*4,0)
- stroke('M109 -32L147 0L109 32',ink,18)
- stroke('M109 -32L147 0L109 32',gold,9)
- c.restore()
+ if(!dir){
+  // The timing fill belongs to the HOLD sign. Keep the same focal point
+  // when the backcast straightens and the green forward arrow appears.
+  const plate='M-107 -26H107L96 0L107 26H-107L-96 0Z'
+  c.translate(0,5);shape(plate,ink,7);c.translate(0,-5)
+  shape(plate,depth,7)
+  const face='M-101 -22H101L92 0L99 17H-99L-92 0Z'
+  shape(face,gold,0)
+  if(fill>0){
+   c.save();c.clip(new Path2D(face));c.fillStyle='#9dff92'
+   c.fillRect(-102,-23,204*fill,42);c.restore()
+  }
+  stroke('M-90 -20H90',cream,3)
+ }else{
+  c.save();c.scale(dir,1)
+  const arrow='M-128 -26L75 -26L73 -42L126 0L73 42L75 26L-128 26L-110 0Z'
+  c.translate(0,5);shape(arrow,ink,7);c.translate(0,-5)
+  shape(arrow,depth,7)
+  shape('M-122 -22L79 -22L78 -32L116 -1L78 22L79 16L-116 16L-105 -1Z',gold,0)
+  stroke('M-108 -20L80 -20L79 -29L105 -9',cream,3)
+  // Pulse the leading edge in the direction of the swipe.
+  c.translate(4+pulse*4,0)
+  stroke('M109 -32L147 0L109 32',ink,18)
+  stroke('M109 -32L147 0L109 32',gold,9)
+  c.restore()
+ }
  c.font='italic 900 29px system-ui, sans-serif';c.textAlign='center';c.textBaseline='middle'
  c.fillStyle=ink;c.fillText(label,-dir*10,-2,182)
- // Demonstrate the stroke, then visibly park the hand at the end.
- const phase=(t*1.02)%1
- const p=fixed?1:reduced?.7:ease(.04,.62,phase)
- const pos=dir*lerp(-79,79,p)
- c.translate(-dir*12,49)
- c.beginPath();c.moveTo(-79,0);c.lineTo(79,0)
- c.lineWidth=12;c.strokeStyle=ink;c.stroke()
- c.lineWidth=5;c.strokeStyle='#fff1bd';c.stroke()
- c.beginPath();c.moveTo(-79*dir,0);c.lineTo(pos,0);c.strokeStyle=good?'#58ed94':'#ffa329';c.stroke()
- for(const x of [-79,79]){disk(c,ink,x,0,10);disk(c,x*dir>0?gold:cream,x,0,5)}
- c.translate(pos,0)
- if(!fixed&&!reduced)c.globalAlpha=1-ease(.84,1,phase)
- directionCue(c,0,0,dir<0?PI:0,good,true)
  c.restore()
 }
 function swipeCoach(c){
@@ -1758,14 +1692,19 @@ function swipeCoach(c){
  else if(mode==='fight'&&run){
   const held=holdingTurn(),dir=-run
   swipePrompt(c,dir,(held?'HOLD ':'SWIPE ')+(dir<0?'LEFT':'RIGHT'),held,held)
- }else if(mode==='aim'&&!recovery&&!(retryCast&&start&&!drawback)){
+ }else if(castPromptVisible()){
   const b=drawback
   if(!b?.pull||b.at===null)swipePrompt(c,-1,b?.pull?'KEEP PULLING':'PULL LEFT')
-  else if(!b.keyboard&&b.drive!==1){
-   const q=((b.flick??t)-b.at)/b.delay
-   if(q>=.87||b.drive)swipePrompt(c,1,'FLICK RIGHT',q>=.87&&q<=1.84)
+  else{
+   const q=((b.flick??t)-b.at)/b.delay,green=q>=.87&&q<=1.84
+   if(b.drive===1)swipePrompt(c,0,'LET GO',green,true)
+   else if(q<.87&&!b.drive)swipePrompt(c,0,'HOLD',false,true,clamp(q/.87))
+   else swipePrompt(c,1,b.keyboard?'PRESS →':'FLICK RIGHT',green)
   }
  }
+}
+function castPromptVisible(){
+ return mode==='aim'&&!recovery&&!(retryCast&&start&&!drawback)
 }
 
 // Rotate by situation without consuming any of the fishing simulation's randomness.
@@ -2021,7 +1960,7 @@ if(location.protocol!=='file:'&&'serviceWorker' in navigator){
   const base=new URL('./',location.href)
   if(reg.scope!==base.href)return
   const current=new URL(location.pathname,base)
-  if((await caches.keys()).includes('mb-ink-fork-v24')&&await (await caches.open('mb-ink-fork-v24')).match(current.href)){offline=true;status()}
+  if((await caches.keys()).includes('mb-ink-fork-v25')&&await (await caches.open('mb-ink-fork-v25')).match(current.href)){offline=true;status()}
  }).catch(()=>{})
 }
 
@@ -2253,9 +2192,10 @@ function change(next){
 }
 function guide(){
  let title='',hint='',cue='',label=''
- if(mode==='dock'){label='Aim cast';cue='ready'}
+ if(mode==='dock'){label='Pull left to start casting';cue='ready'}
  if(mode==='aim'){
   ;[title,hint]=castGuide(drawback)
+  if(castPromptVisible())cue='castPrompt'
   label='Pull left, wait for green, then flick right and lift'
  }else if(mode==='cast'||mode==='wait'){
   title=mode==='cast'?castGrade+' · '+length.toFixed(1)+' m':'Watch the fly'
@@ -2266,15 +2206,14 @@ function guide(){
   hint=(badSet>0?'Other way! ':'')+(stripSet?'Tap reel or swipe ↓':'Tap reel or swipe ↑')
  }else if(mode==='fight'){
   title=(fightPlan.trophy?'Trophy · ':'')+max(.1,left).toFixed(1)+' m'
-  if(!byHand&&!runs){hint=fightPlan.direction>0?'Hook set · Left next':'Hook set · Right next';label='Hold steady'}
+  if(!byHand&&!runs){hint='Hook set';label='Hold steady'}
   else if(run){
    label=loose>0?'Line clearing':'Let it run'
    hint=brakeTime>0?'Release the handle':run>0?'Swipe left anywhere and hold':'Swipe right anywhere and hold'
-   cue='free'
-   if(brakeTime<=0&&hooked-fightPlan.switched<.8){hint=run>0?'Switch! Swipe left':'Switch! Swipe right';cue='switch'}
+   cue='turnPrompt'
   }else if(stress>high){hint=label='Ease off';cue='stop'}
   else if(byHand){hint='Swipe down in strokes';label='Strip down'}
-  else if(fightPlan.warning){hint=fightPlan.direction>0?'Let go · Left next':'Let go · Right next';label='Let go';cue='stop'}
+  else if(fightPlan.warning){hint='Let go';label='Let go';cue='stop'}
   else if(fightPlan.rest>0&&grace>0){hint='Hold or tap the reel';label='Hold or tap';cue='wind'}
   else{
    // Give each prompt a margin so it doesn't flash on every tap.
@@ -2287,8 +2226,7 @@ function guide(){
   }
  }
  if(mode==='fight'&&!run&&!byHand&&!fightPlan.warning&&stress>.62)hint='Release the reel'
- if(mode==='fight'&&run&&brakeTime<=0&&runAge>runLeg().effort+1.05&&pressure<runLeg().effort*.6)hint=run>0?'Swipe farther left':'Swipe farther right'
- if(mode==='fight'&&run&&brakeTime<=0&&holdingTurn())hint='Keep holding until it turns'
+ if(mode==='fight'&&run&&brakeTime<=0&&holdingTurn())hint=run>0?'Hold left':'Hold right'
  if(play.dataset.cue!==cue)play.dataset.cue=cue
  if(reel.getAttribute?.('aria-label')!==label||reel.getAttribute('aria-disabled')!==String(reel.disabled||mode==='fight'&&(byHand||!!run||!!fightPlan.warning||!runs))){
   reel.setAttribute('aria-label',label)
@@ -2712,7 +2650,7 @@ function pauseCard(){
 function settings(back){
  const choices=[['music','Music'],['effects','Sounds'],['assist','Easy reel'],['reduced','Less motion']]
  const buttons=choices.map(([key,name])=>'<button class="tab" id="opt'+key+'">'+name+' <b></b></button>').join('')
- modal('Tackle box','Controls & sound','<div class="switches">'+buttons+'</div><p class="note">Easy reel gives you longer to hook a fish, forgives missed turns and limits tension while holding.</p><div class="how"><p><b>Cast</b> Pull left and keep your finger down. When the ring turns green, flick right and lift. Lift early to cancel. A longer pull and faster flick reach bigger bass.</p><p><b>Hook</b> Tap the reel on Strike! Or swipe with the arrow.</p><p><b>Turn</b> Swipe anywhere in the arrow’s direction. Keep your finger down when it turns green. Swipe back when the arrow flips. Consecutive perfect turns give you a bigger reeling bonus. Miss twice and the bass escapes.</p><p><b>Land</b> Hold, tap or rub the reel. Let go above green. If the arrow points down, swipe in short strokes.</p><p><b>Keyboard</b> ↑ far, ↓ near, ← draw, → cast. Use Space to hook or reel, arrows to steer, Esc to pause.</p></div>','Done',back)
+ modal('Tackle box','Controls & sound','<div class="switches">'+buttons+'</div><p class="note">Easy reel gives you longer to hook a fish, forgives missed turns and limits tension while holding.</p><div class="how"><p><b>Cast</b> Pull left and keep your finger down. When the green arrow appears, flick right and lift. Lift early to cancel. A longer pull and faster flick reach bigger bass.</p><p><b>Hook</b> Tap the reel on Strike! Or swipe in the direction shown.</p><p><b>Turn</b> Swipe anywhere in the arrow’s direction. Keep your finger down when it turns green. Swipe back when the arrow flips. Consecutive perfect turns give you a bigger reeling bonus. Miss twice and the bass escapes.</p><p><b>Land</b> Hold, tap or rub the reel. Let go above green. For hand line, swipe down in short strokes.</p><p><b>Keyboard</b> ↑ far, ↓ near, ← draw, → cast. Use Space to hook or reel, arrows to steer, Esc to pause.</p></div>','Done',back)
  paper.dataset.view='settings'
  albumBack=back
  for(const [key,name] of choices){
@@ -3041,7 +2979,7 @@ function render(){
  else if(fight||mode==='wait'||mode==='bite')surface(tip,x,y,flick)
  if(mode==='bite')strikeClock(front,x,y)
  if(mode==='fight')fishWake(front,x,y)
- lakeCues(x,y)
+ if(mode==='aim'||mode==='dock')castCue(front,drawback)
  lakeEdge(front)
  swipeCoach(front)
  readout()
