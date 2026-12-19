@@ -812,44 +812,65 @@ function pier(c,zone,time){
  }
  shape('M18 16Q122 1 230 14L255 29H28Z M273 16Q329 3 403 16L422 29H273Z','#52264072',0)
 }
-// Each lower leg swings about its own knee, with the shoe fixed to the ankle.
-function dockFoot(c,x,y,a,small,far,accent){
- const {shape,stroke,ink}=painter(c)
- c.save();c.translate(x,y);c.rotate(a)
- if(small)c.scale(.66,.66)
- const skin=far?'#d67f54':'#ffb976',shoe=far?'#293241':accent
- shape('M-24 -5Q-24 33 -15 59L-14 99L16 103L19 60Q33 4 23 -7Z',skin,3.6)
- shape('M-22 4Q-23 35 -13 74L-4 80L-7 46L-15 23L22 18L23 1Z',far?'#a95645':'#d98256',0)
- shape('M-18 67Q-1 72 20 66L20 99H-17Z','#fff1cc',3)
- stroke('M-16 76Q2 80 19 75',shoe,4)
- shape('M-23 91Q-4 99 16 85Q27 85 36 105L60 113Q71 117 69 132Q25 142 -23 133L-26 110Z',shoe,4)
- shape('M-25 125Q20 133 68 122L71 134Q57 144 -23 138Z',far?'#bf995e':'#ffe5ad',3.6)
- stroke('M8 98L25 95M17 106L33 102M24 113L40 110',far?'#bba99e':'#ffebbf',3.8)
- stroke('M-16 101L-15 116L3 118','#ffffff8c',3)
+// The far foot uses the same leather, canvas, stitching and sole as its mate.
+// A translucent shadow on the silhouette gives depth without swapping shoes.
+function dockFoot(c,x,y,a,size,far,shoe){
+ const {shape,stroke}=painter(c)
+ const [base,shade,trim]=shoe
+ c.save();c.translate(x,y);c.rotate(a);c.scale(size,size)
+ const calf='M-24 -11Q-28 18 -21 38Q-14 58 -15 87L15 91Q13 66 21 45Q31 18 24 -10Z'
+ shape(calf,'#ffb87c',3.3)
+ shape('M-23 -4L23 -2L22 21Q-1 30 -12 25Q-18 37 -6 67L-14 74L-18 47Q-26 30 -23 -4Z','#db7b54',0)
+ stroke('M19 29L14 43','#ffda98',3.5)
+ const sock='M-17 64Q0 70 18 64L18 94L-18 91Z'
+ shape(sock,'#fff0cc',2.8)
+ stroke('M-15 73Q1 77 16 73',base,4)
+ // Rounded heel, folded tongue and a raised toe cap.
+ const upper='M-23 87Q-18 80 -10 85Q5 93 14 81Q21 74 27 84L44 101Q69 103 66 122L-25 124Q-28 103 -23 87Z'
+ shape(upper,base,3.7)
+ shape('M-22 92Q-13 90 -9 105Q2 114 11 108L23 97L43 110L63 114L64 121H-23Z',shade,0)
+ shape('M38 102Q66 100 66 118L48 119Q48 109 38 102Z',trim,2.2)
+ stroke('M-15 93Q-1 99 10 94M-16 101L-13 109Q-4 116 13 106',trim,3.1)
+ stroke('M12 92L26 88M20 99L33 95M28 106L40 102','#fff4ce',3.7)
+ const sole='M-26 117Q5 123 67 115L69 124Q52 136 -24 130Z'
+ shape(sole,'#ffe4ad',3.2)
+ stroke('M-17 124L6 126M40 125L59 122',shade,2)
+ if(far)shape(calf+sock+upper+sole,'#43193625',0)
  c.restore()
 }
 function sit(c,time,zone){
- const {shape,stroke,ink}=painter(c),boot=zone===1?'#905336':'#254763'
- dockFoot(c,228,22,-.22,false,true,boot)
- shape('M100 -28L199 -41Q266 -49 258 23L201 39L130 13Z','#906147',3)
- dockFoot(c,188,42,.09,false,false,boot)
- shape('M35 -30Q20 16 61 25L143 25L153 55Q186 72 221 51Q234 -39 186 -37L129 -30Z','#dfac70',4)
- shape('M33 -11Q36 27 84 24L144 23L157 50L177 56L160 2Q104 18 33 -11Z','#ac714c',0)
- stroke('M154 45Q178 60 222 44M160 0L177 -11M74 0L111 -7',ink,2.5)
- shape('M72 -9L128 -12L132 12L109 23L76 18Z','#cd905b',2.5)
- stroke('M76 -4L105 4L129 -7','#553f3b',2.3);disk(c,ink,104,11,2.6)
- stroke('M185 -29Q215 -26 215 -1','#ffda90',4)
- const kick=reduced?0:.155*sin(time*2.45)
- dockFoot(c,395,9,-.29-kick,true,true,boot)
- shape('M344 -20Q402 -32 410 3L408 20L353 18Z','#544665',3)
- dockFoot(c,357,19,.09+kick,true,false,zone===1?'#cb5135':'#227f76')
- shape('M291 -17Q276 8 293 21Q313 28 333 21L334 28Q358 36 377 26L373 -14Q326 -23 291 -17Z','#675680',3)
- shape('M289 -3L339 4L335 20Q274 30 289 -3Z','#413658',0)
- stroke('M335 20Q354 26 376 19','#c6a1ae',3)
+ const {shape,stroke,ink}=painter(c)
+ const texas=zone===1
+ const dad=texas?['#995438','#653637','#ffc373']:['#285577','#142f51','#99dbdf']
+ const junior=texas?['#db5431','#8e3231','#ffdf96']:['#16847f','#124452','#adf3d7']
+ // Both hems wrap around the same point on the thigh, in perspective.
+ dockFoot(c,231,27,-.20,.97,true,dad)
+ shape('M105 -25L210 -39Q248 -44 258 -17Q267 -1 261 36Q238 49 198 45L154 19Z','#c48851',3.6)
+ shape('M176 -14L220 -28Q242 -12 232 42L203 43Z','#9d6241',0)
+ shape('M200 34Q236 37 262 25L262 38Q232 51 200 45Z','#d79965',2.6)
+ dockFoot(c,181,44,.115,1,false,dad)
+ shape('M35 -32Q18 12 57 24Q89 29 136 25L145 60Q175 76 216 60Q233 -36 187 -35L115 -29Z','#e4ad71',3.8)
+ shape('M33 -13Q34 25 76 24L136 23L147 56L170 62L154 13L171 0Q113 20 33 -13Z','#b17650',0)
+ shape('M141 46Q173 61 218 46L217 61Q177 76 144 60Z','#fac688',2.8)
+ stroke('M151 16L144 8M173 -4L185 -14M148 51L152 61','#784335',2.5)
+ shape('M70 -8L129 -11L127 13Q106 21 73 17Z','#d1965d',2.4)
+ shape('M68 -11L131 -13L131 0L105 9L70 4Z','#efb979',2.4)
+ disk(c,ink,105,3,2.5)
+ stroke('M188 -27Q215 -24 214 5','#ffe1a4',4)
+ const kick=reduced?0:.135*sin(time*2.45)
+ dockFoot(c,395,13,-.26-kick,.64,true,junior)
+ shape('M326 -19Q391 -34 404 -13Q415 -5 414 24Q392 32 364 24Z','#33415b',3)
+ shape('M365 16Q394 21 414 14L415 23Q390 32 367 24Z','#586885',2.4)
+ dockFoot(c,351,23,.09+kick,.66,false,junior)
+ shape('M291 -19Q271 21 309 23L326 22L328 32Q355 42 375 30Q380 -12 362 -16L322 -23Z','#495c7b',3.1)
+ shape('M287 -7Q309 5 338 0L330 10L338 30L329 27L326 20Q279 26 287 -7Z','#2a3653',0)
+ shape('M326 23Q350 31 376 21L375 31Q351 42 328 33Z','#7688a2',2.3)
+ stroke('M297 -1L298 12L317 12L319 4M328 20L325 11','#273145',2.1)
+ stroke('M340 2Q348 -4 361 0','#8da0b2',2.7)
 }
 // The two anglers stand at different depths. Only their visible hip and thigh
 // contours cross the surface. The knees of the seated sprites are clipped out.
-function riverLegs(c,time,brace,turn){
+function riverLegs(c,time,brace,turn,pose){
  const {shape,stroke,ink}=painter(c)
  const bend=clamp(brace)*6+turn*3
  c.save()
@@ -867,17 +888,46 @@ function riverLegs(c,time,brace,turn){
  shape('M50 4L110 11L106 29L76 33L48 21Z','#9d9f72',3)
  disk(c,ink,77,23,3.5)
  stroke('M130 17L143 21M150 29L171 53M66 76L108 82',ink,2.8)
- // A narrower bib for Junior. The top of the bib stays behind his hands.
- shape('M293 25Q332 18 372 23L390 64L387 74L405 129H280L289 77L282 67Z','#617872',3.4)
- shape('M363 35L384 49L382 74L398 112L372 121L341 80L333 111L305 112L321 72L300 76L328 45Z','#324751',0)
- stroke('M295 47L291 65L300 70M299 83L295 105','#b3b980',4)
- stroke('M335 103L341 74L353 69M349 65L370 58','#263344',3)
+ juniorWaders(c,pose)
  c.restore()
- // Leave the near hand and cuff in front of the belt.
- shape('M291 28Q326 31 375 27L383 62Q335 72 284 61Z','#596f62',3)
- stroke('M288 51Q333 56 381 49','#232936',8)
- shape('M341 45L361 44L362 58L342 59Z','#9ea584',2.4)
- stroke('M345 51L357 51','#353b48',3)
+}
+// Rotate the belt around Junior, then taper the twist down to the planted legs.
+// The bib and the torso share a waist pivot, including the lift when he cheers.
+function wadingPose(k,tilt,lift,boy){
+ const turn=reduced?Number(boy===1):ease(.04,.87,k.look)
+ const lean=reduced?0:k.track*3+k.reach*4
+ return {turn,x:337-10*turn+lean,y:30-3*turn-min(lift*.45,5),
+  roll:.09*turn+.52*tilt,tilt:tilt-.045*turn}
+}
+function juniorWaders(c,pose){
+ const {shape,stroke,ink}=painter(c)
+ const {turn,x,y,roll}=pose
+ const hip=(u,v)=>[x+u*cos(roll)-v*sin(roll),y+u*sin(roll)+v*cos(roll)]
+ const seam=18-36*turn
+ // The knees counter the weight shift. Neither boot slides along the lake bed.
+ const knee=291-5*turn,far=385-3*turn
+ shape('M'+hip(-43,18)+'L'+hip(42,18)+'L'+(far+4)+' 70L'+far+' 78L404 125H277L'+knee+' 79L'+(knee-6)+' 70Z','#667c71',3.5)
+ shape('M'+hip(38,23)+'L'+(far-5)+' 73L'+(far-13)+' 78L390 116L358 117L'+hip(seam,44)+'L331 115H307L'+hip(seam-13,43)+'L'+hip(-30,36)+'L'+hip(-31,30)+'Z','#344952',0)
+ stroke('M'+(knee+6)+' 64L'+(knee+1)+' 70L'+(knee+9)+' 76M299 83L293 105','#b3b980',4)
+ stroke('M335 105Q337 90 '+hip(seam,44)+'L'+hip(seam,32)+'M'+hip(seam+2,44)+'L'+hip(seam+14,39),ink,2.8)
+ c.save();c.translate(x,y);c.rotate(roll)
+ shape('M-42 -9Q-3 -15 37 -8L47 31Q0 42 -49 31Z','#647b68',3.4)
+ shape('M-44 6Q-20 19 4 9L35 -5L44 30Q14 36 -14 34L-5 28L-45 25Z','#455c56',0)
+ stroke('M-43 7L-46 27','#a8b683',3)
+ stroke('M-47 20Q0 28 45 19','#222634',8)
+ // Follow the belt's curved front surface as he looks over his shoulder.
+ const buckle=21-43*turn
+ for(const loop of [buckle-31,buckle+31]){
+  const width=1-ease(32,46,abs(loop))
+  if(!width)continue
+  c.save();c.translate(loop,21-.002*loop*loop);c.scale(width,1)
+  shape('M-3 -8h6l1 16h-7Z','#7a8c70',2)
+  c.restore()
+ }
+ c.translate(buckle,24-.002*buckle*buckle);c.rotate(-.005*buckle)
+ shape('M-10 -7H10V7H-10Z','#c0bd97',2.6)
+ stroke('M-6 0H5','#323845',3)
+ c.restore()
 }
 function surfaceRipples(c,time,brace){
  const {shape,stroke}=painter(c)
@@ -1010,7 +1060,7 @@ function juniorKit(c,pose,zone){
  stroke(belt,'#66545c',2)
  stroke(tab,'#ffe698',6)
 }
-// The same upper-body animation meets either a planted belt or a seat.
+// The same upper-body animation meets either a moving belt or a seat.
 // Follow the silhouettes under each wrist so fingers pass in front of clothing.
 const hipCuts=[
  [143,'M90 276Q121 256 145 261L164 269Q193 276 203 279L226 258L245 256'],
@@ -1022,13 +1072,20 @@ const hipCuts=[
  [127,'M68 278Q102 253 153 268L172 260L224 262'],
  [113,'M55 287Q96 260 121 273L163 285L174 260L225 260']
 ]
-function ashore(c,boy,k,standing,tilt,lift){
+function ashore(c,boy,k,waist,tilt,lift){
  const [hip,cut]=hipCuts[boy]
  c.save()
- c.translate(standing?337:334,standing?30:-9)
- c.rotate(tilt)
- c.scale(.865,.865)
- c.translate(-hip+3*k.track,-260-min(lift*.3,3))
+ if(waist){
+  c.translate(waist.x,waist.y)
+  c.rotate(waist.tilt)
+  c.scale(.865,.865)
+  c.translate(-hip,-260)
+ }else{
+  c.translate(334,-9)
+  c.rotate(tilt)
+  c.scale(.865,.865)
+  c.translate(-hip+3*k.track,-260-min(lift*.3,3))
+ }
  c.clip(new Path2D(cut+'L300 241V0H0V232Z'))
  sprite(c,1,boy,150,150,300)
  c.restore()
@@ -1272,9 +1329,14 @@ function rig(canvas){
    const l=f*tipLen*(1-(m ? .045 : .039)*bow*bow)*lerp(1,extent,ease(.32,1,-sin(a)))
    return [gx+l*cos(a)*projection,gy+l*sin(a)]
   }
+  // Boy's action cels.
+  const [face,boy]=reactions(k,load)
+  const liftKid=boy===joy&&!reduced?12*abs(sin(age*7)):9*k.pop+(boy===2?4:0)
+  const tilt=reduced?0:.015*sin(t*2.2)+.064*k.track+.058*k.reach+.02*effort
+  const waist=shallows?wadingPose(k,tilt,liftKid,boy):null
   const clock=reduced?0:t
   if(planks){pier(c,zone,clock);sit(c,clock,zone)}
-  else if(shallows)riverLegs(c,clock,brace,sidePull)
+  else if(shallows)riverLegs(c,clock,brace,sidePull,waist)
   else{
   if(zone===2)shape('M-380 -51L466 -45L520 4L-380 38Z','#364d3d',3)
   else{
@@ -1284,12 +1346,7 @@ function rig(canvas){
   shape('M-28 -46L161 -53L210 -30L-27 -14Z','#dfae82')
   }
   }
-  // Boy's action cels.
-  const [face,boy]=reactions(k,load)
-  const liftKid=boy===joy&&!reduced?12*abs(sin(age*7)):9*k.pop+(boy===2?4:0)
-  // Junior pivots from the seat as the fish changes direction.
-  const tilt=reduced?0:.015*sin(t*2.2)+.064*k.track+.058*k.reach+.02*effort
-  if(planks||shallows)ashore(c,boy,k,shallows,tilt,liftKid)
+  if(planks||shallows)ashore(c,boy,k,waist,tilt,liftKid)
   else{
    c.save();c.translate(338,-4);c.rotate(tilt)
    sprite(c,1,boy,(boy===2?35:0)+k.track*5,-111-liftKid,260)
@@ -2632,7 +2689,7 @@ if(location.protocol!=='file:'&&'serviceWorker' in navigator){
   const base=new URL('./',location.href)
   if(reg.scope!==base.href)return
   const current=new URL(location.pathname,base)
-  const cacheName='mb-ink-fork-v30'
+  const cacheName='mb-ink-fork-v31'
   if((await caches.keys()).includes(cacheName)&&await (await caches.open(cacheName)).match(current.href)){offline=true;status()}
  }).catch(()=>{})
 }
