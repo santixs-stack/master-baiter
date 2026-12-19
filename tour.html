@@ -1268,6 +1268,7 @@ function skiff(c,zone){
 // These seams use coordinates on the two original 300-unit reaction rows.
 // Each panel follows the shoulder, scarf and elbow of that specific pose.
 const juniorVests=['#ff9827','','#45cec1','','#bd492b','#c34b2b']
+const juniorShadows=['#c35823','','#187982','','#892c34','#832331']
 const vestCuts=[
  ['M120 162Q127 145 145 161L170 184L183 171Q190 186 175 233L158 228L152 209Q153 170 120 162Z M112 198L124 237L99 249L107 226Z','M152 210L179 213M107 227L117 222','M143 167L151 177'],
  ['M97 138L109 135Q119 169 138 185L161 176L139 232L128 246L90 242L100 233Q118 236 114 222L128 226Q136 215 124 213Q133 202 123 200Q133 184 104 196L88 205L97 177Q111 145 97 138Z','M132 212L146 214M95 188L114 190','M111 158L116 172'],
@@ -1283,10 +1284,18 @@ function juniorKit(c,pose,zone){
  const {shape,stroke}=painter(c)
  const [panel,belt,tab]=vestCuts[pose]
  const color=juniorVests[zone]
- shape(panel,color,2.6)
- stroke(belt,'#302534',7)
- stroke(belt,'#66545c',2)
+ const [hip]=hipCuts[pose]
+ shape(panel,clothLight(c,[hip-26,168],[hip+14,243],'#ffe993',color,color,juniorShadows[zone]),2.6)
+ // Fuse the strap to the vest silhouette. The hands occlude it in the
+ // pointing and startled drawings, including the ends of both highlights.
+ c.save();c.clip(new Path2D(panel))
+ stroke(belt,'#302534',8)
+ stroke(belt,'#66545c',3)
  stroke(tab,'#ffe698',6)
+ c.translate(0,-1.5)
+ stroke(belt,'#968084',1.4)
+ stroke(tab,'#fff8cb',2.1)
+ c.restore()
 }
 // The same upper-body animation meets either a moving belt or a seat.
 // Follow the silhouettes under each wrist so fingers pass in front of clothing.
@@ -1349,22 +1358,20 @@ function inkedHold(c,hand){
  c.drawImage(printArt[sheet],0,-990,1440,1440)
  c.restore()
 }
-// Work from the outside of the sleeve towards the wrist. When the fish
-// is held closer, the forearm is foreshortened, with the cuff in front.
-function photoArm(c,hand,zone,adult,right){
- const {shape,stroke,ink}=painter(c)
- const [fabric,shade,light]=adult?kits[zone]:['#ff9b6b','#c55b3e','#ffd39e']
- c.save()
- if(right){c.translate(456,0);c.scale(-1,1)}
- const lip=hand.key==='jaw',h=hand.s
- const wx=(right?456-hand.x:hand.x)-(lip?103:right?22:25)*h
- const wy=hand.y+(lip?121:adult?142:124)*h
- const sx=adult?55:(right?55:276)
- const sy=adult?297:right?294:296,k=adult?1:.76
- const ex=right?(adult?219:60):adult?24:256,ey=464
- const a=Math.atan2(wy-ey,wx-ex)
- const d=Math.hypot(wx-ex,wy-ey)/k
- if(!right||!adult){
+// Project each sleeve in two layers. The shoulder sits inside the vest,
+// and the forearm reaches in front of it from the same elbow.
+function printElbow(adult,right){
+ return [adult?(right?201:24):(right?47:252),464,adult?1:.76]
+}
+function printShoulders(c,zone,adult){
+ const {shape,stroke}=painter(c)
+ const [fabric,shade,light]=adult?kits[zone]:kidShirt
+ for(const right of [false,true]){
+  c.save()
+  if(right){c.translate(456,0);c.scale(-1,1)}
+  const sx=adult?(right?228:32):(right?53:270)
+  const sy=adult?306:291
+  const [ex,ey,k]=printElbow(adult,right)
   c.save();c.translate(ex,ey);c.scale(k,k)
   const x=(sx-ex)/k,y=(sy-ey)/k
   const upper='M-42 4Q-47 -51 '+(x-46)+' '+y+'c6 -56 85 -64 91 -6Q52 -56 46 -4Q35 42 0 41Q-43 41 -42 4Z'
@@ -1376,7 +1383,7 @@ function photoArm(c,hand,zone,adult,right){
   shape('M-38 -10Q-16 -58 25 -32Q4 -40 -14 -25L-9 -31Q-26 -24 -38 -10',light,0)
   stroke('M-37 -1Q-30 -22 -12 -26','#fff4d795',3)
   stroke('M32 -24Q46 8 20 50M23 46L8 71M-34 20Q-41 33 -30 53','#33162d80',2.1)
-  if(adult&&zone===3){
+  if(adult&&!right&&zone===3){
    shape('M-16 -2Q-2 -15 17 -4Q8 7 1 6L-8 2L-18 7L-14 0L-18 -6Z','#25435b',1.7)
    stroke('M-11 -2Q-4 -6 7 -5','#a8e3df',2)
    disk(c,'#ffe5a2',10,-4,1.7)
@@ -1384,9 +1391,22 @@ function photoArm(c,hand,zone,adult,right){
   c.restore()
   if(adult&&zone===4)sleevePattern(c,(q,v)=>[x+v-q*x/180,y+q],()=>[0,0],0,180,zone)
   c.restore()
- }else{
-  shape('M235 311Q198 307 192 373L178 475H242Z',shade,3.6)
+  c.restore()
  }
+}
+// Work from the outside of the sleeve towards the wrist. When the fish
+// is held closer, the forearm is foreshortened, with the cuff in front.
+function photoArm(c,hand,zone,adult,right){
+ const {shape,stroke,ink}=painter(c)
+ const [fabric,shade,light]=adult?kits[zone]:kidShirt
+ c.save()
+ if(right){c.translate(456,0);c.scale(-1,1)}
+ const lip=hand.key==='jaw',h=hand.s
+ const wx=(right?456-hand.x:hand.x)-(lip?103:right?22:25)*h
+ const wy=hand.y+(lip?121:adult?142:124)*h
+ const [ex,ey,k]=printElbow(adult,right)
+ const a=Math.atan2(wy-ey,wx-ex)
+ const d=Math.hypot(wx-ex,wy-ey)/k
  c.save();c.translate(ex,ey);c.rotate(a);c.scale(k,k)
  // The elbow remains round at close range, then tapers to a ribbed cuff.
  const forearm='M-41 1C-40 -32 -19 -49 17 -45Q'+d*.66+' -41 '+(d-12)+' -30q9 -4 17 2q7 28 0 56q-8 7 -18 4C'+d*.49+' 39 -37 64 -41 1Z'
@@ -1451,20 +1471,21 @@ function photoFace(c,jr,x,y,width,angle=0){
 }
 
 function portraitDad(c,zone,holding){
+ if(holding)printShoulders(c,zone,true)
  c.save();c.translate(-14,508);c.scale(1.28,1.28)
- const pose={point:(x,y)=>[x,y],stretch:0,turn:0,drag:0,lift:0,inhale:0}
- jacket(c,pose,zone)
- if(!holding)shirtArm(c,[52,-165],[33,-58],[84,37],1.07,true,zone)
+ if(!holding)portraitSleeve(c,zone,false,'pocket')
+ portraitTorso(c,zone,false)
  photoFace(c,false,103,-296,146,-.038)
  c.restore()
 }
 function portraitJunior(c,zone,holding){
+ if(holding)printShoulders(c,zone,false)
  c.save();c.translate(holding?439:442,holding?386:397);c.scale(-.93,.93)
- standingKid(c,zone)
+ if(!holding)portraitSleeve(c,zone,true,'pocket')
+ portraitTorso(c,zone,true)
  if(!holding){
-  const kit=['#fc915d','#ba493c','#ffd698']
-  shirtArm(c,[52,-126],[32,-26],[107,11],.46,true,-1,kit)
-  lineHand(c,122,20,.24,.87)
+  nearCuff(c,zone,true,'pocket')
+  lineHand(c,62,10,.7,.78)
  }
  photoFace(c,true,111,-243,215,.08)
  c.restore()
@@ -1472,6 +1493,7 @@ function portraitJunior(c,zone,holding){
 // A hand at the jaw is reserved for bass. The two cradle poses follow
 // the local belly and tail depth for every species and weight.
 function familyPrint(c,fish){
+ const {shape,stroke}=painter(c)
  const {id,zone}=fish,dad=fish.shot==='family'
  const lip=dad&&canLift(fish)
  const size=printLength(fish.kg,id)*(lip?.9:dad?.95:.88),scale=size/360
@@ -1481,33 +1503,28 @@ function familyPrint(c,fish){
  c.save();c.lineJoin='round';c.lineCap='round'
  if(!dad){c.translate(456,0);c.scale(-1,1)}
  if(dad){
-  const {shape,stroke}=painter(c)
   shape('M220 380L470 369V500H205Z','#443452',3)
-  shape('M283 391Q267 447 292 472H410L424 369Z',zone===5?'#516658':'#ffac6b',3)
+  shape('M283 380Q267 447 292 472H410L412 371Z',zone===5?'#516658':'#495c7b',3)
   portraitJunior(c,zone,false)
-  const color=zone===1||zone===3?'#9c5541':zone===5?'#1f676e':kits[zone][6]
+  const color=zone===1?'#b26136':zone===3?'#287c77':zone===5?'#1f676e':zone===4?'#c97546':kits[zone][6]
   if(zone===5)shape('M214 380Q329 349 469 373V470H214Z','#516658',4)
   shape('M195 417Q353 409 466 388V470H191Z',color,3.6)
   stroke('M209 425Q356 418 465 396','#ffd28a',4)
   stroke('M210 432Q356 425 465 403','#36182b88',3)
  }
  portraitDad(c,zone,dad)
- if(!dad)portraitJunior(c,zone,true)
+ if(!dad){
+  c.save();c.translate(439,386);c.scale(-.93,.93)
+  portraitShorts(c,true,zone)
+  c.restore()
+  portraitJunior(c,zone,true)
+ }
  const grip=(key,dx,dy,s,tilt)=>({key,s,angle:angle+tilt,x:cx+dx*cos(angle)-dy*sin(angle),y:cy+dx*sin(angle)+dy*cos(angle)})
  const [belly,tail]=species[id].grip
  const k=clamp(size/230,.84,1)
  const head=lip?grip('jaw',-168*scale,19*scale,.306*k,0):
   grip('belly',-max(40,(id===14?54:78)*scale),belly*scale-8,(dad?.29:.255)*k,-.16)
  const back=grip(dad?'dad':'tail',max(39,62*scale),tail*scale-8,(dad?.283:.26)*k,dad?-.22:-.05)
- const {shape,stroke}=painter(c)
- if(!dad){
-  shape('M278 312Q333 334 378 313L396 473H270Z','#ff9869',3)
-  if(juniorVests[zone]){
-   shape('M284 312L332 337L369 313L386 466H278Z',juniorVests[zone],3)
-   stroke('M281 414L375 417','#302534',10)
-   stroke('M282 413L375 416','#66545c',3)
-  }
- }
  if(dad){
   photoArm(c,back,zone,true,true)
   photoArm(c,head,zone,true,false)
@@ -1533,7 +1550,7 @@ function sharedShot(shot){return shot==='pairDad'||shot==='pairJunior'}
 function standingShot(shot){return sharedShot(shot)||shot==='standDad'||shot==='standJunior'}
 function juniorShot(shot){return shot==='junior'||shot==='standJunior'||shot==='pairJunior'}
 
-function portraitShorts(c,jr){
+function portraitShorts(c,jr,zone){
  const {shape,stroke}=painter(c)
  // Continue the thighs below the hem at the lower edge of the print.
  for(const x of [65,165]){
@@ -1542,7 +1559,7 @@ function portraitShorts(c,jr){
   shape('M-22 65H22V94L-22 102Z','#db7b54',0)
   c.restore()
  }
- const [light,base,dark]=jr?['#9589ae','#645982','#382e4a']:['#e2bd88','#ac855e','#654049']
+ const [light,base,dark]=zone===5?['#88936a','#516658','#283a3d']:jr?['#7688a2','#495c7b','#2a3653']:['#e2bd88','#ac855e','#654049']
  shape('M41 -34L188 -38Q204 -11 199 20L208 66L201 80Q170 92 130 86L113 39L103 86Q67 98 22 83L27 53L23 42Q25 -8 41 -34Z',clothLight(c,[25,31],[208,16],dark,base,light,base,dark,base,light),3.4)
  shape('M35 -20L188 -25L200 2L147 10L172 15L106 16L119 28L72 10L27 21Z M83 34L120 23L110 57L104 87L87 88L95 55L71 61L94 44Z','#29153160',0)
  stroke('M26 75Q64 88 103 78M130 78Q172 82 202 70M137 6L142 28L132 34M119 32L158 46',dark,2.5)
@@ -1551,22 +1568,197 @@ function portraitShorts(c,jr){
  disk(c,dark,58,38,3)
  stroke('M31 82L58 87M153 86L183 83',light,2)
 }
-function standingKid(c,zone){
- const {shape,stroke}=painter(c),vest=juniorVests[zone]
- shape('M65 -172Q100 -188 156 -170Q193 -160 189 -96L182 -44Q199 -31 190 -22L196 -10Q118 9 33 -6L30 -22L41 -41Q23 -138 65 -172Z',clothLight(c,[33,-98],[193,-76],'#af4333','#fa8554','#ffb26e','#ec7443'),3.5)
- shape('M55 -133Q81 -104 155 -105L173 -132Q149 -85 99 -78L147 -79L106 -61Q122 -40 182 -44L149 -30L96 -39L70 -23Z','#77213766',0)
- stroke('M124 -15Q153 -15 184 -30M48 -9Q134 -1 187 -13','#923135',2.3)
- if(vest){
-  shape('M48 -158L92 -177L150 -116L164 -163Q197 -140 192 -92L187 -36Q143 -16 57 -34L45 -97Z',vest,3)
-  shape('M53 -119Q85 -65 144 -55L144 -29L59 -36Z M153 -86Q180 -93 190 -119L184 -70L154 -56Z','#43133550',0)
-  stroke('M149 -114L151 -30M66 -83Q119 -66 187 -82','#342332',10)
-  stroke('M66 -83Q119 -66 187 -82','#71565a',3)
-  stroke('M102 -141L123 -115M176 -132L181 -114','#ffe493',8)
-  shape('M136 -84L164 -85L165 -68L137 -66Z','#5a4855',3)
-  stroke('M143 -79L158 -80','#f9d182',3)
-  stroke('M86 -148Q111 -151 143 -111M164 -152L169 -139M100 -39Q125 -35 139 -36','#fff3ad',2.1)
-  stroke('M117 -108L132 -99M167 -51L178 -57M117 -47L135 -44','#50203896',2)
+// Photo coordinates use the sternum as the centerline. The far shoulder
+// rises with the catch, while the lower ribs remain square to the camera.
+const kidShirt=['#fc915d','#b94a38','#ffcf91']
+function portraitTorso(c,zone,jr,raised=false){
+ const {shape,stroke,ink}=painter(c)
+ const [base,shade,light]=jr?kidShirt:kits[zone]
+ const vest=jr?juniorVests[zone]:zone===1||zone===3?null:kits[zone][3]
+ c.save();c.translate(110,0)
+ if(jr)c.scale(.84,.84)
+ // The collar sits inside the hood or sun shirt. Both sleeves start
+ // beneath the same sloping shoulder line, before the padding and straps.
+ const fabric=clothLight(c,[-87,-82],[83,-100],shade,base,base,base,shade)
+ const body='M-36 -214Q-59 -209 -79 -197Q-93 -176 -86 -124Q-81 -99 -81 -67L-86 -40Q-78 -33 -85 -23L-88 -10Q-22 5 17 -3Q56 -2 86 -13L81 -30Q88 -36 80 -48L78 -101L89 -174Q83 -205 34 -213Z'
+ shape(body,fabric,2.8)
+ c.save();c.clip(new Path2D(body))
+ if(!jr&&zone===4)sleevePattern(c,(u,v)=>[v,-208+u],()=>[0,0],0,212,zone)
+ shape('M-87 -132Q-72 -75 -35 -65L-61 -63Q-33 -46 32 -52Q-6 -41 -65 -49L-40 -38L-74 -43L-80 -65Z M85 -62Q66 -36 17 -29L68 -32Q57 -21 34 -19Q70 -18 88 -29Z','#331d3c52',0)
+ stroke('M-75 -29Q-47 -18 7 -19M13 -36Q51 -38 69 -51M-48 -12Q-8 -6 39 -13','#fff3d570',2.1)
+ stroke('M-89 -19Q3 -1 91 -23M-72 -36Q-37 -26 -21 -29M64 -34L81 -41','#2914338c',1.8)
+ c.restore()
+ if(!jr){
+  if(vest){
+   shape('M-35 -231Q-75 -232 -85 -207Q-92 -194 -77 -181Q-63 -178 -40 -194L47 -194Q78 -184 82 -199Q88 -221 42 -231Z',clothLight(c,[0,-228],[0,-192],light,base,shade),2.8)
+   stroke('M-76 -204Q-69 -219 -42 -220M52 -219Q70 -217 75 -207',light,2.6)
+  }
+  shape('M-31 -239L29 -239L33 -209Q16 -192 -1 -191Q-17 -192 -35 -208Z','#f6a462',2.6)
+  shape('M-32 -224L30 -232L31 -213Q19 -202 5 -202Q-17 -203 -32 -214Z','#b95e40',0)
+  shape('M-52 -215Q-38 -205 0 -194Q27 -200 48 -214L59 -193Q34 -177 0 -175Q-33 -178 -57 -193Z',clothLight(c,[-4,-208],[1,-175],shade,base,shade),2.6)
+  stroke('M-43 -203Q-22 -189 3 -189Q19 -189 36 -197',light,2.2)
+  stroke('M-22 -187Q-12 -183 3 -183',shade,2)
  }
+ if(vest)portraitVest(c,zone,jr,raised)
+ else if(!jr){
+  // Front placket and a pocket pulled a little higher by the raised arm.
+  stroke('M0 -178Q5 -103 0 -68L1 -17',shade,7)
+  stroke('M-2 -174Q2 -66 -2 -23',light,2)
+  for(let y=-146;y<-20;y+=33){disk(c,ink,1,y,2.6);disk(c,'#ffefbe',.5,y-.5,1.65)}
+  for(let side of [-1,1]){
+   c.save();c.scale(side,1)
+   shape('M1 -175Q29 -191 44 -214L65 -194Q38 -184 27 -160L17 -176L6 -164Z',clothLight(c,[34,-206],[32,-167],light,base,light),2.2)
+   stroke('M43 -209L55 -196Q34 -188 27 -171','#fffbdd9c',1.8)
+   c.restore()
+  }
+  c.save();c.translate(17,raised?-151:-140);c.rotate(raised?-.13:-.04)
+  shape('M2 3H52L51 46L28 55L4 49Z',clothLight(c,[5,1],[9,54],shade,base,base),2.1)
+  shape('M0 0H54V17L27 24L1 17Z',base,2)
+  stroke('M5 14L27 20L50 14M9 25V45L24 49',light,1.7)
+  disk(c,ink,27,14,2.5);disk(c,'#fff6cc',27,14,1.3)
+  c.restore()
+  stroke('M-69 -142Q-54 -111 -28 -109M-65 -68Q-42 -62 -32 -48M57 -73L71 -90','#34233e6b',1.8)
+ }else{
+  shape('M-67 -155Q-26 -126 24 -142Q52 -151 65 -163Q44 -125 4 -118L32 -120Q-7 -106 -32 -116Z','#8b352c4f',0)
+  stroke('M-61 -104Q-43 -83 -22 -82M24 -61Q47 -74 53 -94','#a2424080',2.1)
+ }
+ if(zone===5){
+  shape('M-81 -56Q-22 -39 81 -54L86 -9Q0 4 -84 -7Z','#516658',2.8)
+  stroke('M-82 -36Q0 -22 82 -36','#24313a',10)
+  shape('M-12 -37H12V-23H-12Z','#717e7e',2)
+ }
+ c.restore()
+}
+function portraitVest(c,zone,jr,raised){
+ const {shape,stroke,ink}=painter(c)
+ const [,,,adult,dark,tape]=kits[zone]
+ const pad=jr?juniorVests[zone]:adult
+ const shadow=jr?juniorShadows[zone]:dark
+ const trim=jr?'#ffea9b':tape
+ for(const side of [-1,1]){
+  c.save();c.scale(side,1)
+  // The straps follow the collar, the underarm curves into the side seam.
+  const lift=raised&&side===1?10:0
+  c.translate(0,lift*.18);c.scale(1,1+lift/185)
+  const panel='M4 -133Q19 -161 39 -208Q57 -208 74 -194C59 -165 61 -137 83 -117Q93 -77 85 -46Q60 -35 5 -35Q1 -81 4 -133Z'
+  c.save();c.translate(-2,5);shape(panel,'#29162e70',0);c.restore()
+  shape(panel,clothLight(c,[3,-112],[90,-113],shadow,pad,pad,pad,shadow),2.7)
+  c.save();c.clip(new Path2D(panel))
+  shape('M15 -145Q40 -145 59 -171Q47 -123 87 -103L93 -40L6 -29L6 -88Q48 -76 70 -100Q35 -96 15 -115Z',shadow,0)
+  shape('M8 -83Q39 -72 75 -90L81 -48L11 -41Z',pad,0)
+  shape('M13 -70Q37 -59 64 -63L59 -58L80 -59L78 -48Q44 -41 16 -45Z','#48133147',0)
+  stroke('M10 -129Q31 -169 43 -200M46 -202L60 -198',trim,3)
+  stroke('M66 -193Q49 -141 77 -116M12 -44Q51 -42 80 -52','#54223c99',1.9)
+  stroke('M64 -186Q48 -137 77 -110M12 -47Q45 -45 72 -52','#fff1c298',1.7)
+  shape('M34 -171L51 -166L42 -141L24 -147Z',trim,1.75)
+  stroke('M36 -167L47 -164M29 -148L39 -145','#fffada',1.9)
+  stroke('M12 -115Q41 -107 70 -118','#58253599',2)
+  stroke('M15 -118Q37 -112 56 -117','#fff6d68c',1.6)
+  c.restore();c.restore()
+ }
+ stroke('M0 -134V-36',ink,7);stroke('M0 -133V-38','#8f7775',2)
+ for(let i=0;i<2;i++){
+  const y=-103+i*33
+  c.save();c.translate(0,y)
+  const seam='M-85 0Q-3 16 85 -1'
+  c.save();c.translate(0,3);stroke(seam,'#29132c70',12);c.restore()
+  stroke(seam,ink,11);stroke(seam,'#433944',7)
+  stroke('M-82 -2Q0 13 82 -3','#918088',1.7)
+  shape('M-14 3L-11 0H11L14 3V13L11 16H-11L-14 13Z','#353041',2.3)
+  stroke('M-9 12V5H-5M5 5H9V12M-2 5H2','#bdb1a4',2.1)
+  c.restore()
+ }
+ shape('M-3 -133Q0 -138 3 -133V-123H-3Z','#baa68e',1.7)
+}
+// The inner side of the sleeve disappears behind the vest. Only the
+// elbow and forearm cross the chest, keeping a continuous shoulder line.
+function portraitSleeve(c,zone,jr,pose,wrist){
+ const {shape,stroke,ink}=painter(c)
+ const [base,shade,light]=jr?kidShirt:kits[zone]
+ c.save();c.translate(110,0)
+ if(pose==='lift'){
+  const [wx,wy]=[wrist[0]-110,wrist[1]]
+  const ex=wx-(jr?30:21),ey=jr?-179:-188
+  c.save()
+  if(jr)c.scale(1,.84)
+  const y=jr?ey/.84:ey
+  const raised='M39 -207C69 -207 90 -196 '+(ex-7)+' '+(y-24)+'Q'+(ex+15)+' '+(y-17)+' '+(ex+23)+' '+(y+1)+'Q'+(ex+17)+' '+(y+27)+' '+(ex-8)+' '+(y+31)+'Q88 -132 59 -124L35 -145Z'
+  shape(raised,clothLight(c,[89,-211],[90,-137],light,base,base,shade),2.8)
+  c.clip(new Path2D(raised))
+  shape('M60 -192Q83 -172 103 -169L92 -166L139 -175L102 -126L57 -112Z','#33183759',0)
+  stroke('M54 -201Q70 -202 92 -196',light,3)
+  stroke('M75 -145Q94 -150 106 -161M79 -156L98 -160','#27173170',2)
+  if(!jr)sleevePattern(c,(u,v)=>[55+u,-178+v],()=>[0,0],0,101,zone)
+  c.restore()
+  // The inside fold blends into the elbow instead of outlining a joint.
+  const dx=wx-ex,dy=wy-ey
+  c.save();c.translate(ex,ey);c.rotate(Math.atan2(dx,-dy))
+  const d=Math.hypot(dx,dy)
+  const fore='M-24 -9Q-24 -29 -20 -47L-17 '+(-d+14)+'Q-23 '+(-d+7)+' -16 '+(-d-3)+'L17 '+(-d-3)+'Q22 '+(-d+6)+' 20 '+(-d+16)+'Q28 -31 25 -6Q32 13 15 23Q4 30 -11 28'
+  shape(fore+'Q-40 19 -24 -9Z',clothLight(c,[-26,-30],[27,-30],shade,base,base,light),0)
+  c.save();c.clip(new Path2D(fore+'Q-40 19 -24 -9Z'))
+  shape('M-30 -67Q-10 -44 -17 -23L-8 -30L-17 -6L-3 -9L-13 1L-6 9L-23 24L-36 1Z',shade,0)
+  if(!jr)sleevePattern(c,()=>[0,0],(u,v)=>[v,-u],d,0,zone)
+  stroke('M17 -26L13 '+(-d+23),'#fff7dcad',2.6)
+  stroke('M-23 -25L-11 -14M-23 -17L-5 -9M-12 22Q3 18 8 13','#24153188',1.9)
+  c.restore()
+  stroke(fore,ink,2.7)
+  c.translate(0,-d)
+  shape('M-17 -2Q0 3 18 -1L19 11Q0 16 -18 11Z',shade,2.1)
+  stroke('M-12 8L9 9',light,1.9)
+  c.restore()
+ }else{
+  if(jr)c.scale(.94,.84)
+  const arm='M-37 -206C-81 -202 -99 -189 -104 -156Q-113 -112 -118 -86L-116 -73Q-128 -32 -113 -20Q-92 -1 -72 -16Q-53 -31 -54 -54L-48 -126L-34 -151Z'
+  shape(arm,clothLight(c,[-113,-121],[-49,-120],light,base,base,shade),2.8)
+  c.clip(new Path2D(arm))
+  shape('M-43 -171Q-74 -165 -78 -132L-83 -140Q-78 -112 -104 -81L-92 -91L-102 -61L-72 -40L17 -31V-129Z','#30142d54',0)
+  shape('M-98 -164Q-87 -197 -51 -196Q-84 -182 -98 -164Z',light,0)
+  stroke('M-97 -159Q-88 -185 -68 -189','#fffbd89c',2.6)
+  stroke('M-88 -154Q-87 -138 -77 -121M-72 -168Q-80 -146 -69 -131M-108 -83Q-101 -80 -94 -80','#24182d66',1.8)
+  if(!jr)sleevePattern(c,(u,v)=>[-78+v-u*.12,-199+u],()=>[0,0],0,172,zone)
+  if(zone===3&&!jr){
+   shape('M-95 -153L-86 -150Q-75 -163 -65 -154Q-74 -144 -85 -146L-92 -140Z','#24415a',1.4)
+   disk(c,'#ffdf8c',-70,-154,1.8)
+  }
+ }
+ c.restore()
+}
+// The near shoulder turns across the chest to hug Dad.
+function wrapSleeve(c){
+ const {shape,stroke}=painter(c)
+ const [base,shade,light]=kidShirt
+ shape('M24 -144C9 -119 47 -79 87 -56Q116 -45 134 -86Q95 -116 74 -149Q51 -174 24 -144Z',clothLight(c,[95,-137],[46,-85],light,base,base,shade),2.9)
+ shape('M29 -111Q46 -86 81 -80L65 -94Q81 -83 106 -86L94 -63Q55 -76 29 -111',shade,0)
+ stroke('M24 -132Q29 -151 48 -151',light,3)
+ stroke('M28 -113L39 -103M67 -143Q72 -120 78 -118M57 -101L80 -92M78 -93L66 -117','#63313b8f',2)
+}
+function nearCuff(c,zone,jr,pose){
+ const {shape,stroke,ink}=painter(c)
+ const [base,shade,light]=jr?kidShirt:kits[zone]
+ const wrap=pose==='wrap',thumb=pose==='thumb'
+ const [wx,wy]=wrap?[268,-117]:thumb?[97,jr?-59:-87]:[48,-8]
+ const [ex,ey]=wrap?[107,-70]:thumb?[13,jr?-37:-43]:[jr?25:16,jr?-46:-48]
+ const d=Math.hypot(wx-ex,wy-ey)
+ c.save();c.translate(ex,ey);c.rotate(Math.atan2(wy-ey,wx-ex))
+ const r=jr?20:24
+ const seam='M-10 '+(-r+2)+'C9 '+(-r-6)+' '+(d-39)+' -23 '+(d-23)+' -18Q'+(d-13)+' -22 '+d+' -16L'+(d+2)+' 16Q'+(d-12)+' 21 '+(d-22)+' 18C'+(d-42)+' 23 10 '+(r+7)+' -6 '+r+'Q-26 '+(r-3)+' -24 0'
+ const arm=seam+'Q-25 -16 -10 '+(-r+2)+'Z'
+ c.save();c.translate(2,5);shape(arm,'#26132f50',0);c.restore()
+ shape(arm,clothLight(c,[0,-r],[0,r],light,base,base,base,shade),0)
+ c.save();c.clip(new Path2D(arm))
+ shape('M-18 3Q4 17 33 8L25 13Q48 17 103 4L170 34H-28Z','#3314355c',0)
+ stroke('M-12 -13Q1 -25 39 -17','#fff4d595',2.2)
+ stroke('M-12 -16Q-6 -5 7 1L2 -8M-6 19L10 14M31 -22L21 -14','#35172f80',1.8)
+ if(!jr)sleevePattern(c,()=>[0,0],(u,v)=>[u,v],d,0,zone)
+ c.restore()
+ stroke(seam,ink,2.6)
+ c.translate(d,0)
+ shape('M-12 -19Q-17 -4 -12 18Q-4 20 2 16Q-1 -3 2 -16Z',shade,2.2)
+ stroke('M-8 -14L-9 -5',light,2)
+ stroke('M-28 -17L-18 -5M-32 16L-17 10','#36163099',1.7)
+ disk(c,ink,-7,9,2.6);disk(c,light,-7.4,8.6,1.5)
+ c.restore()
 }
 function standingHead(c,jr){
  if(jr)photoFace(c,true,111,-250,224,.066)
@@ -1581,38 +1773,30 @@ function standingLength(fish){
 }
 function portraitFigure(c,zone,jr,center,floor,scale,grip,solo=false){
  const {shape,stroke}=painter(c)
- const palette=jr?['#fc915d','#ba493c','#ffd698']:kits[zone],kit=jr?-1:zone
  const ox=center-110*scale,oy=floor-206*scale
  c.save();c.translate(ox,oy);c.scale(scale,scale)
  if(jr){c.save();c.translate(110,0);c.scale(.86,1);c.translate(-110,0)}
- portraitShorts(c,jr)
+ portraitShorts(c,jr,zone)
  if(jr)c.restore()
  if(grip){
   const [mx,my,r]=grip
-  const wrist=[(mx-23*r-ox)/scale,(my+7*r-oy)/scale]
-  const elbow=[wrist[0]-(jr?23:18),jr?-175:-171]
-  shirtArm(c,[155,jr?-135:-162],elbow,wrist,Math.atan2(wrist[1]-elbow[1],wrist[0]-elbow[0]),true,kit,palette)
+  portraitSleeve(c,zone,jr,'lift',[(mx-23*r-ox)/scale,(my+7*r-oy)/scale])
  }
- if(jr)standingKid(c,zone)
- else jacket(c,{point:(x,y)=>[x,y],stretch:0,turn:0,drag:0,lift:0,inhale:0},zone)
+ const pose=solo?'thumb':jr&&!grip?'wrap':'pocket'
+ if(pose!=='wrap')portraitSleeve(c,zone,jr,pose)
+ portraitTorso(c,zone,jr,!!grip)
  standingHead(c,jr)
- if(jr&&!grip){
-  // Junior reaches across Dad's middle with the visible arm.
-  shirtArm(c,[57,-133],[119,-64],[268,-117],-.33,true,kit,palette)
-  c.restore();return
+ if(pose==='wrap')wrapSleeve(c)
+ if(pose==='pocket'){
+  shape('M36 -10Q47 -23 65 -12L85 5L79 18L53 23L36 11Z','#ffae6a',3)
+  stroke('M33 10Q55 29 91 2','#322337',4.5)
+  stroke('M39 17Q61 30 92 7','#ffda95',2.5)
  }
+ nearCuff(c,zone,jr,pose)
  if(solo){
-  const arm=[97,jr?-59:-87]
-  shirtArm(c,[53,jr?-130:-161],[14,-33],arm,-.53,true,kit,palette)
-  c.translate(...arm)
+  c.translate(97,jr?-59:-87)
   thumbsUp(c)
-  c.restore();return
  }
- // Rest the free hand inside the near pocket.
- shape('M36 -10Q47 -23 65 -12L85 5L79 18L53 23L36 11Z','#ffae6a',3)
- stroke('M33 10Q55 29 91 2','#322337',4.5)
- stroke('M39 17Q61 30 92 7','#ffda95',2.5)
- shirtArm(c,[57,jr?-133:-161],[15,-71],[48,-8],1.03,true,kit,palette)
  c.restore()
 }
 // Dad reaches over Junior's shoulder. Junior's shorter reach comes around
@@ -1735,7 +1919,7 @@ function buildLake(width,height,ratio=1,zone=log.zone){
   if(reduced)return
   if(c===bg)shoreline(c,zone,x,y,bw,bh,time)
   if(view.sun) sunTrack(c,x+bw*view.sun,y+bh*.44,width,bh,time)
-  c.save();c.translate(0,band);horizon(c,width,height-band,time);c.restore()
+  c.save();c.translate(0,band);horizon(c,width,height-band,time,zone);c.restore()
   // Small moving highlights kept below the pier.
   for(let i=0;i<112;i++){
    const p=(i*.618034)%1,cy=y+bh*(.46+.535*p)
@@ -1840,7 +2024,7 @@ function shirtArm(c,shoulder,elbow,wrist,axis,near,zone=log.zone,palette=kits[zo
  const roll=radius*4/3*Math.tan(turn*.25)
  const point=(x,y,angle)=>(s,v)=>[x+cos(angle)*s-sin(angle)*v,y+sin(angle)*s+cos(angle)*v]
  const upper=point(sx,sy,a),U=point(ex,ey,a),F=point(ex,ey,b),W=point(wx,wy,axis)
- const crease=point(ex,ey,(a+b)*.5)
+ const crease=point(ex,ey,a+.5*Math.atan2(sin(b-a),cos(b-a)))
  const fold=clamp(turn/1.75),pinch=-Math.hypot(radius,tuck)
  const armpit=upper(-9,bulge-1),neck=upper(-13,-bulge+3)
  const outline='M'+armpit+
@@ -1979,7 +2163,8 @@ function rig(canvas){
   const twist=m?.twist||0,reach=m?.reach||0,back=m?.back||0
   const brace=progress*(.25+load*.7)+pump*.22
   const fighting=mode==='fight'||mode==='landing'
-  const sidePull=fighting?steer*progress:0
+  const set=mode==='fight'?ease(0,.095,hooked):1
+  const sidePull=fighting?steer*progress*set:0
   // Lead a change of direction with the wrist. Let the shoulder and hips
   // catch up in sequence, with a shorter settling motion after a good turn.
   const react=reduced?0:.072*k.scout-.085*k.recoil+.051*k.won-.058*k.celebrate
@@ -1995,13 +2180,19 @@ function rig(canvas){
   // In a relaxed pose the elbow points toward the camera. Project
   // the bones into the side view before solving, easing to full reach.
   const ready=1-ease(0,.93,max(abs(flick),reach,progress,back))
-  const gx=(m?.gripX??224+8*ready+57*reach-18*back-20*back*(1-back)-12*brace+sidePull*27)+react*95
-  const gy=m?m.gripY+sway*2+effort:-195-17*ready-106*flick-64*progress-34*pump-57*reach-36*back*(1-back)+breath+(portrait?2:12)*sidePull+9*abs(sidePull)
-  const angle=-.108-(m?.angle??(.47+.64*progress))-.2*pump+(fighting?-.17*progress+.41*sidePull-(portrait?.18:0)*max(0,sidePull):0)
+  let gx=(m?.gripX??224+8*ready+57*reach-18*back-20*back*(1-back)-12*brace+sidePull*27)+react*95
+  let gy=m?m.gripY+sway*2+effort:-195-17*ready-106*flick-64*progress-34*pump-57*reach-36*back*(1-back)+breath+(portrait?2:12)*sidePull+9*abs(sidePull)
+  let angle=-.108-(m?.angle??(.47+.64*progress))-.2*pump+(fighting?-.17*progress+(portrait?.445:.41)*sidePull-(portrait?.18:0)*max(0,sidePull):0)
+  if(set<1){
+   const take=strokePose(1,castLoad)
+   gx=lerp(take.gripX+react*95,gx,set)
+   gy=lerp(take.gripY+sway*2+effort,gy,set)
+   angle=lerp(-.108-take.angle,angle,set)
+  }
   const tipLen=portrait?367:348
   // In the narrow side view the rod points into the lake, out of plane.
   const narrow=1-ease(1.1,1.94,w/h)
-  const forward=m?ease(.518,.638,castPhase()):0
+  const forward=m?ease(.518,.638,castPhase()):1-set
   const side=1-.19*narrow
   // Leave room beyond the tip for the entire loop to unroll on
   // a portrait phone, even at minimum casting distance.
@@ -2011,9 +2202,9 @@ function rig(canvas){
   // In a low, wide camera the angler sweeps partly into the screen.
   // Project the whole arc together, keeping its crest clear of the HUD.
   const room=(oy+gy*sx-safeTop-78*clamp(min(w/393,h/420),.78,1.3))/(sx*tipLen)
-  const rise=fighting?lerp(1,clamp(room,.32,1),progress):1
+  const rise=fighting?lerp(1,clamp(room,.32,1),progress*set):1
   const lag=fighting?clamp(fightPlan.tipSide-steer,-.72,.72)*progress:0
-  const sweep=portrait?.8:1
+  const sweep=portrait?1-.2*set:1
   const rod=(f)=>{
    const bow=(m?.flex||0)*.98+progress*(.31+load*.84+.025*effort)
    if(fighting){
@@ -2029,7 +2220,11 @@ function rig(canvas){
    return [gx+l*cos(a)*projection,gy+l*sin(a)]
   }
   // Boy's action cels.
-  const [face,boy]=reactions(k,load)
+  const [expression,wanted]=reactions(k,load)
+  // Use the same available drawing for the hip, clothing and face while
+  // the reaction sheet finishes decoding on a cold launch.
+  const face=expression>=3&&!faces.naturalWidth?0:expression
+  const boy=wanted>=3&&!faces.naturalWidth?0:wanted
   const liftKid=reduced?0:10*k.pop+4*k.reach-3*k.recoil
   const tilt=reduced?0:.015*sin(t*2.2)+.064*k.track+.077*k.reach+.038*k.scout-.104*k.recoil-.048*k.look+.02*effort
   const waist=shallows?wadingPose(k,tilt,liftKid,boy):null
@@ -2063,7 +2258,7 @@ function rig(canvas){
   const rx=gx-35*cos(axisAngle)-42*sin(axisAngle),ry=gy-35*sin(axisAngle)+42*cos(axisAngle)
   // The left palm reaches around the far side. The fingers turn the
   // crank while the near face of the spool stays visible.
-  const crank=[rx-12+10*cos(spin),ry+11+10*sin(spin)]
+  const crank=[rx-10+14*cos(spin),ry+8+14*sin(spin)]
   // Follow the handle only when engaged. Slide back to the line
   // during a run instead of teleporting between the two grips.
   const dt=clamp(t-lastDraw,0,.067)
@@ -2115,7 +2310,7 @@ function rig(canvas){
   const drop=sqrt(max(0,upper**2-along**2))
   const elbow=[shoulder[0]+(dx*along-dy*drop)/span,shoulder[1]+(dy*along+dx*drop)/span]
   const forearm=Math.atan2(gy-elbow[1],gx-elbow[0])
-  const axis=lerp(axisAngle,forearm,.55)
+  const axis=axisAngle+.55*Math.atan2(sin(forearm-axisAngle),cos(forearm-axisAngle))
   const wrist=[gx-27*cos(axis),gy-27*sin(axis)]
   c.save();c.translate(gx,gy);c.rotate(axisAngle)
   shape('M-52 -5L-42 -5L-38 -9L38 -8L44 0L39 8L-38 9L-42 5L-52 5Z','#ebb36b')
@@ -2158,7 +2353,7 @@ function rig(canvas){
   }
   for(let j=0;j<12;j++){
    const x=(j*53+21*sway)%480
-   line('M'+x+' '+(101-x*.055-45*(x/478)**6+7*sin(j+t))+'q22 -6 46 1','#ffebc9aa',2.7)
+   line('M'+x+' '+(101-x*.055-45*(x/478)**6+7*sin(j+clock))+'q22 -6 46 1','#ffebc9aa',2.7)
   }
   // A broken band of foam at the waterline under the bow.
   for(let j=0;j<7;j++){
@@ -2186,7 +2381,16 @@ function castPhase(){
 // The hand accelerates into two abrupt stops. The tip is still bent
 // at each stop, springs past straight, then damps out during the pause.
 function castingPose(){
- if(!recovery)return strokePose(castPhase(),mode==='aim'?drawback?.load??1:castLoad)
+ if(!recovery){
+  const phase=castPhase(),m=strokePose(phase,mode==='aim'?drawback?.load??1:castLoad)
+  // Carry the same camera through a fast flick and a slow pull. Ease
+  // into the backcast framing from the idle rod and planted seat.
+  if(!reduced&&(mode==='aim'||mode==='cast')){
+   const q=max(ease(0,.27,t-aimStart),ease(0,.21,phase))
+   m.pan*=q;m.wide*=q;m.angle+=.11*(1-q)
+  }
+  return m
+ }
  // Lower the elbow first. The wrist follows and the tip settles under the
  // weight of the slack line. Keep the camera on the same side of the boat.
  const q=recoveryTime(),a=strokePose(recovery.phase,recovery.load),b=strokePose(0,1)
@@ -2521,11 +2725,15 @@ function fishPose(x,y,view){
  const show=reduced?0:a
  const flight=clamp((q-.105)/(b.hit+.005))
  const arc=4*flight*(1-flight)
- const sx=(side<0?-1:1)*(.17+.83*abs(side)),sy=.51+.49*show
- const sz=u*(.08+.00059*printLength(kg,id))*(1+.27*view.near)
+ // Start with the exact size, pitch and depth of the feeding fish.
+ // Foreshorten only after it turns away from the fly.
+ const set=ease(0,.12,hooked)
+ const sx=(side<0?-1:1)*(.17+.83*abs(side)),sy=lerp(1,.51+.49*show,set)
+ const length=printLength(kg,id)
+ const sz=u*lerp(.083+.00052*length,(.08+.00059*length)*(1+.27*view.near),set)
  const shake=sin(q*TAU*3.2)*(.06+.1*Number(!air))
  const tilt=air?b.pitch*(1-1.78*flight)+shake:b.pitch*(1-ease(.49,.81,q)*1.31)+shake
- const angle=lerp(.07*sin(t*7)+.09,tilt,show)
+ const angle=lerp(.48+.065*sin(t*12),lerp(.07*sin(t*7)+.09,tilt,show),set)
  const [dx,dy]=fishLip(0,0,sz,angle,sx,sy)
  const depth=(2+sz*.04)*ease(0,.17,hooked)
  const drift=(air?.44:.18)*(.5-flight)
@@ -4040,7 +4248,7 @@ if(location.protocol!=='file:'&&'serviceWorker' in navigator){
   const base=new URL('./',location.href)
   if(reg.scope!==base.href)return
   const current=new URL(location.pathname,base)
-  const cacheName='mb-ink-fork-v49'
+  const cacheName='mb-ink-fork-v50'
   if((await caches.keys()).includes(cacheName)&&await (await caches.open(cacheName)).match(current.href)){offline=true;status()}
  }).catch(()=>{})
 }
@@ -4348,11 +4556,14 @@ function guide(){
  if($('hint').textContent!==hint)$('hint').textContent=hint
  if($('meters').textContent!==title)$('meters').textContent=title
 }
+let aimStart=0
 function aim(){
+ aimStart=t
  asideUntil=0;$('aside').textContent=''
  soundOn()
  count=atLake().length
  heavy=false
+ progress=pose=stroke=tipEcho=0
  run=runs=steer=pull=lift=hand=wind=0;stress=.4;target=spin
  const pin=pinnedFish()
  aimX=pin&&nearTarget(pin)?nearSpot:farSpot;aimY=castDepth(aimX);change('aim')
@@ -4462,7 +4673,7 @@ function planFight(){
    burst:.26+roll()*.39,span:.76+.24*roll()
   })
  }
- fightPlan={distance:length,style,tipSide:0,tipSpeed:0,trail:new Float32Array(11),swim:1,tail:t*10,misses:0,turns:0,perfect:0,chain:0,bestChain:0,flash:0,warningSound:'',legs,step:step*(.96+.08*personality),trophy,direction:personality<.5?1:-1,
+ fightPlan={distance:length,style,tipSide:0,tipSpeed:0,trail:new Float32Array(11),swim:1,tail:t*14,misses:0,turns:0,perfect:0,chain:0,bestChain:0,flash:0,warningSound:'',legs,step:step*(.96+.08*personality),trophy,direction:personality<.5?1:-1,
   surging:false,charge:0,rushStart:0,rushEnd:0,turned:false,warning:0,switched:-10,rest:0,bonus:0}
 }
 function runLeg(){return fightPlan.legs[runs-1]}
@@ -5091,12 +5302,17 @@ function shoreline(c,zone,x,y,bw,bh,time){
   // The bridge rail hides the bottom of the tires.
   c.scale(sx,sy);c.beginPath();c.rect(65,42,550,25);c.clip()
   c.translate(-10+p*720,65)
-  shape('M-27 0V-6H-16L-14 -11H-6L-2 -6L4 -5L5 0Z','#ff8340',1.2)
+  shape('M-27 0V-7L-17 -6L-14 -12H-6L-2 -6L4 -5L5 0Z',clothLight(c,[1,-12],[1,0],'#ffcb55','#ff7734','#a32d34'),1.2)
   shape('M-13 -6L-12 -10H-7L-4 -6Z','#95ecff',.9)
-  stroke('M-26 -5H-17M2 -4H4','#fff7c9',1.5)
+  shape('M-12 -6Q-12 -11 -9 -9L-7 -6Z','#4a3147',.6)
+  stroke('M-26 -5H-17M2 -4H4M-13 -12H-8','#fff7c9',1.35)
+  stroke('M-14 -4V-2L-5 -2M-27 -2H-24','#78313e',1)
   stroke('M-28 0H-37','#413143',1.4)
   shape('M-68 -6H-47L-30 -8L-36 -2H-63Z','#fde1aa',1.1)
   stroke('M-63 -4H-37','#ce4631',1.5)
+  shape('M-59 -6L-55 -10H-50L-47 -6Z','#90ebe3',.95)
+  stroke('M-65 -5L-68 -8L-71 -8V-4','#35243b',2.2)
+  stroke('M-63 -1H-37','#493349',1.35)
   for(const x of [-50,-21,-2]){disk(c,'#2a2034',x,0,2.7);disk(c,'#c7cdcb',x,0,1.1)}
   c.restore();return
  }
@@ -5114,20 +5330,12 @@ function shoreline(c,zone,x,y,bw,bh,time){
  // A broken reflection and trailing wake locate each visitor on the water.
  const dir=zone===2||zone===4?-1:1
  const X=(dir===1?p:1-p)*830-75
- const water=[0,0,139,156,144,143][zone],size=[0,0,.74,.66,.64,.66][zone]
+ const water=[0,0,139,159,148,148][zone],size=[0,0,.76,.77,.79,.78][zone]
  const Y=zone===2?93+7*sin(time*1.42):water+.68*sin(time*3)
  c.translate(X*sx,water*sy);c.scale(dir*unit*size,unit*size)
  const bob=(Y-water)*sy/(unit*size)
  if(zone===2){
-  const wing=sin(time*5.6),tip=sin(time*5.6-.75)
-  c.save();c.translate(0,bob)
-  const tail=-36-4*tip
-  stroke('M-12 -1L-39 3M-12 -1L-36 6','#512341',1.8)
-  shape('M-4 -1Q-16 '+(-30*wing)+' -31 '+(-40*tip)+'Q-7 '+(-24*wing)+' 9 -3Z','#e6afb3',1.4)
-  shape('M-22 1Q-8 -10 9 -5Q19 -5 18 -11Q15 -19 27 -17L29 -13Q23 -14 24 -8Q22 11 -10 5Z','#fff8dc',1.6)
-  shape('M27 -17L44 -14L27 -13Z','#fda525',1)
-  disk(c,'#2d1835',25,-15,1.2)
-  shape('M6 -3Q-4 '+(-29*wing-8)+' '+tail+' '+(-42*tip-6)+'L-27 '+(-26*tip-5)+'L-33 '+(-27*tip-4)+'Q-18 '+(-11*wing+9)+' -8 2Z','#fff5dc',1.5)
+  c.save();c.translate(0,bob);glidingEgret(c,time)
   c.restore()
   c.globalAlpha=.26
   for(let j=0;j<5;j++)stroke('M'+(-19+j*5)+' '+(6+j*3)+'h'+(33-j*4),'#fbeccd',1.9)
@@ -5138,7 +5346,7 @@ function shoreline(c,zone,x,y,bw,bh,time){
   crossing(c,zone===3,time)
   c.restore();return
  }
- const reach=24
+ const reach=25
  for(let j=0;j<9;j++){
   const q=(time*.43+j/9)%1
   c.globalAlpha=.64*(1-q)
@@ -5146,17 +5354,7 @@ function shoreline(c,zone,x,y,bw,bh,time){
  }
  c.globalAlpha=1
  c.translate(0,bob)
- {
-  const dip=ease(.05,.32,time%8)*(1-ease(.81,1.2,time%8))
-  shape('M-21 -7Q-8 -13 9 -8L15 -1Q-10 6 -21 -7Z','#18213c',1.5)
-  stroke('M-12 -6L-5 -7M-9 -3H1','#fff4e5',1.8)
-  c.save();c.translate(10,-4);c.rotate(dip*1.28)
-  stroke('M-3 0L3 -11','#19152b',9)
-  stroke('M-2 -7L5 -5','#fffaea',2.2)
-  disk(c,'#192038',5,-12,6)
-  shape('M8 -14L20 -13L9 -10Z','#372446',1)
-  disk(c,'#ff5d38',6,-13,1.35);c.restore()
- }
+ fishingLoon(c,time)
  for(let j=0;j<6;j++){
   c.globalAlpha=.54-j*.075
   const dx=sin(time*3+j*8)*7
@@ -5195,42 +5393,99 @@ function crossing(c,paddling,time){
  stroke('M'+(length-13)+' 1q8 -4 13 -3m-7 5 9 -1','#fffbd9',1.45)
  c.restore()
 }
+// Faces and hands share the crew's ink, warm rim light and tinted lenses.
+// Local origin is the base of the neck. Only the head turns with the gaze.
+function lakeVisitor(c,skipper,nod){
+ const {shape,stroke,ink}=painter(c)
+ const hair=skipper?'#50273b':'#58213a',skin=skipper?'#ffb46b':'#ce733f'
+ c.save();c.rotate(nod)
+ if(!skipper){
+  shape('M-6 -12Q-14 -17 -16 -11Q-18 -7 -23 -9Q-21 -3 -15 -4Q-16 -2 -19 -2Q-10 0 -6 -10Z',hair,1.25)
+  stroke('M-10 -12Q-15 -13 -16 -9','#d85936',1.5)
+  stroke('M-9 -14L-8 -10','#ffde62',2)
+ }
+ shape('M-7 -8Q-9 -19 3 -18Q9 -18 9 -11L11 -8Q12 -7 9 -7Q10 -2 5 -1L2 -1L1 2L-5 0L-5 -5Z',clothLight(c,[-3,-2],[4,-14],skin,skipper?'#ffcf87':'#ffa768',skin),1.35)
+ shape('M-9 -13Q-10 -4 -5 -4L-4 -8L-1 -9L0 -14Z',hair,1)
+ shape('M-6 -5Q-10 -11 -4 -10L-2 -6',skin,1)
+ if(skipper){
+  shape('M-3 -7Q1 -2 10 -6L10 -3Q9 3 2 1L-3 -2Z','#efc69b',1)
+  stroke('M3 -3L7 -3',hair,1.1)
+ }else shape('M2 -6L8 -6Q6 -1 2 -6Z','#ffefcc',.9)
+ shape('M-4 -11L10 -12L9 -9Q5 -6 2 -8L1 -10Z','#123048',1.2)
+ stroke('M4 -10L6 -11',skipper?'#ffe06b':'#61ffde',1.55)
+ if(skipper){
+  shape('M-10 -12Q-13 -21 -4 -21Q4 -24 7 -18L9 -15Z','#e63735',1.45)
+  stroke('M-7 -18L-3 -20','#ffb95d',1.7)
+  shape('M-10 -11L-11 -15Q-1 -19 9 -17L10 -13Q1 -14 -10 -11Z','#ff7540',1.25)
+ }else{
+  shape('M-10 -12Q-10 -20 -1 -21Q6 -21 9 -15L15 -14Q9 -11 -10 -12Z','#ffcc44',1.5)
+  shape('M-9 -13Q-8 -20 -2 -20L-4 -14Z','#f08a2e',0)
+  stroke('M-3 -19Q3 -21 6 -16M4 -14H11','#fff2ac',1.4)
+ }
+ c.restore()
+}
+// One shoulder-elbow-wrist chain per arm. The palm is drawn after the paddle.
+function paddleArm(c,from,elbow,to,far){
+ const {stroke,ink}=painter(c)
+ const path='M'+from+'Q'+elbow+' '+elbow+'L'+to
+ stroke(path,ink,6.9);stroke(path,far?'#bc643f':'#ffae66',4.2)
+ const sleeve='M'+from+'L'+[lerp(from[0],elbow[0],.6),lerp(from[1],elbow[1],.6)]
+ stroke(sleeve,ink,8.9);stroke(sleeve,far?'#116071':'#168e91',6.5)
+ if(!far)stroke('M'+[from[0]-1,from[1]-2]+'l2 2','#8eebcb',1.75)
+}
 function idaCanoe(c,phase){
  const {stroke,shape,ink}=painter(c)
- // Rolled bow and stern, inner ribs, thwart, and a varnished cedar rim.
- shape('M-47 -10Q-15 -6 17 -8Q40 -9 48 -13L35 -2L-31 -1Z','#7d3a31',1.9)
- stroke('M-38 -8L-28 -4M-25 -7L-20 -4M23 -7L20 -3M37 -9L29 -4','#ffad50',1.5)
- stroke('M-17 -5H9','#ffd58c',3)
- const pull=cos(phase),reach=sin(phase),grip=10+7*pull
- c.save();c.translate(-5,-6);c.rotate(.14*pull)
- shape('M-10 1L-8 -13Q-5 -18 4 -16L9 -2L6 2Z','#168a89',1.75)
- shape('M-9 -13L-3 -17L3 -10L4 -16L8 -14L9 -1H-9Z','#fc5e31',1.3)
- stroke('M-8 -5H7',ink,2.3);stroke('M-5 -13L-3 -10','#ffe895',2.5)
- shape('M-7 -24Q-6 -31 4 -29Q8 -28 8 -24L10 -21L7 -20Q8 -15 1 -15L-4 -17L-7 -21Z','#ffb769',1.6)
- shape('M-8 -26L-3 -27L-1 -21L-3 -16Q-10 -17 -8 -26Z',ink,1)
- stroke('M2 -24H8',ink,2.7)
- shape('M-10 -26L-7 -31Q0 -35 6 -31L8 -27L14 -26Q3 -24 -10 -26Z','#ffcc57',1.65)
- stroke('M-6 -30L0 -31','#fffad7',1.5)
- c.restore()
- shape('M-47 -10Q-28 -3 7 -5Q34 -5 48 -13Q44 -4 36 0Q-2 5 -36 1Q-43 -2 -47 -10Z','#fb6a2c',1.9)
- shape('M-40 -4Q-3 3 42 -6L35 -1Q-9 4 -35 0Z','#bc3833',0)
- stroke('M-42 -8Q-6 0 43 -10','#ffdb76',1.8)
- stroke('M-29 -3H-18M27 -5L34 -6','#fff7b9',1.2)
- // The grips follow the paddle shaft. The lower blade enters on the power stroke.
- const a=-.57*pull,cy=-17+3.6*reach
+ const pull=cos(phase),reach=sin(phase),lean=.19*pull
+ const a=-.49*pull,cy=-19+4.2*reach,grip=18+4*pull
  const hand=s=>[grip-s*sin(a),cy+s*cos(a)]
- const [hx,hy]=hand(-8),[lx,ly]=hand(5)
- const arms='M-2 -20L'+hx+' '+hy+'M-10 -19L-5 -11L'+lx+' '+ly
- stroke(arms,ink,5);stroke(arms,'#ffbf7b',2.6)
+ const high=hand(-10),low=hand(3)
+ const body=(x,y)=>[-5+x*cos(lean)-y*sin(lean),-5+x*sin(lean)+y*cos(lean)]
+ shape('M-52 -13Q-16 -6 17 -9Q42 -10 53 -15L36 -2L-36 0Z','#793347',1.9)
+ stroke('M-41 -10L-34 -4M-29 -8L-24 -4M23 -8L20 -3M37 -10L29 -4','#f18b41',1.55)
+ stroke('M-17 -5H9','#ffd58c',3)
+ paddleArm(c,body(5,-12),[5+pull*4,-22+3*reach],high,true)
+ c.save();c.translate(-5,-5);c.rotate(lean)
+ shape('M-12 1L-9 -14Q-2 -21 6 -15L10 -8L9 2Z','#147e85',1.65)
+ shape('M-10 -14L-4 -18L3 -11L5 -16L10 -12L11 -1L-10 2Z',clothLight(c,[-7,1],[8,-14],'#bd3433','#ff632b','#ffc543'),1.4)
+ stroke('M-9 -4L10 -6M3 -11L5 -2',ink,2.4);stroke('M-4 -14L-1 -11','#ffe895',2.6)
+ c.translate(0,-16);lakeVisitor(c,false,-.55*lean+.035*reach)
+ c.restore()
+ shape('M-52 -13Q-28 -3 7 -6Q34 -6 53 -15Q49 -5 38 0Q-2 5 -38 1Q-46 -2 -52 -13Z',clothLight(c,[0,-9],[0,2],'#ffe263','#ff8b23','#ec4221','#8c2736'),1.9)
+ shape('M-42 -5Q-3 3 45 -8L36 -1Q-9 4 -36 0Z','#b52a2c',0)
+ stroke('M-47 -10Q-6 0 48 -13','#ffdb76',1.8)
+ stroke('M-33 -4H-21M33 -6L39 -7','#fff7b9',1.3)
+ shape('M26 -4L29 -6L32 -5L29 -3Z','#ffe887',.7)
+ paddleArm(c,body(-6,-12),[-7+pull*3,-9+reach],low,false)
  c.save();c.translate(grip,cy);c.rotate(a)
- stroke('M0 -11V14',ink,3.6);stroke('M0 -11V14','#ffcb77',1.6)
- shape('M-1 10Q-5 13 -3 22Q0 24 3 22Q5 13 1 10Z','#f8b031',1.6)
- stroke('M-1 14V20','#ffeaa0',1.3);c.restore()
- for(const [x,y] of [[lx,ly],[hx,hy]]){disk(c,ink,x,y,2.6);disk(c,'#ffd189',x,y,1.6)}
- if(reach>-.25){
-  const [x]=hand(19)
-  stroke('M'+(x-8)+' 6q7 3 15 -.5m-12 4h6','#d6ffef',1.5)
+ stroke('M-3 -12H3M0 -12V15',ink,3.9);stroke('M0 -11V15','#ffcb77',1.8)
+ shape('M-1 10Q-6 12 -4 22Q0 25 4 22Q6 12 1 10Z','#f8a52a',1.55)
+ stroke('M-2 14V20','#fff394',1.5)
+ for(const y of [-10,3]){
+  c.save();c.translate(0,y)
+  shape('M-3 1Q-4 -3 -1 -3L2 -3Q5 -1 3 2Q0 4 -3 1Z','#ffb86f',1.35)
+  stroke('M0 -1L2 -1','#fff0ac',1.1)
+  c.restore()
  }
+ c.restore()
+ const [x,depth]=hand(23)
+ if(depth>0){
+  c.save();c.globalAlpha=ease(0,3,depth)
+  stroke('M'+(x-8)+' 3q7 3 16 -.5m-12 4h6','#d6ffef',1.75)
+  stroke('M'+(x-5)+' 5h10','#14758b',1.65);c.restore()
+ }
+}
+function skipper(c,time){
+ const {shape,stroke,ink}=painter(c)
+ c.save();c.translate(-27,-8);c.scale(.66,.66);c.rotate(.045*sin(time*1.62))
+ shape('M-10 1Q-12 -17 -5 -17L4 -17Q10 -14 11 1Z','#146984',1.7)
+ shape('M-10 -16L-5 -19L4 -10L6 -16L10 -13V0H-8Z','#ffb132',1.5)
+ stroke('M-7 -5L9 -6',ink,2.5)
+ c.save();c.translate(-1,-17);lakeVisitor(c,true,.09*sin(time*2.4));c.restore()
+ stroke('M-6 -11L-2 -5L12 -10',ink,8);stroke('M-6 -11L-2 -5L12 -10','#1b8997',5.5)
+ stroke('M-6 -12L-3 -8','#8ce4dc',1.5)
+ stroke('M-18 -3L15 -11',ink,3.5);stroke('M-18 -3L15 -11','#eb873a',1.5)
+ disk(c,ink,12,-10,4);disk(c,'#ffb666',12,-10,2.5)
+ c.restore()
 }
 function chinookSloop(c,time){
  const {stroke,shape,ink}=painter(c)
@@ -5252,6 +5507,7 @@ function chinookSloop(c,time){
   stroke('M-30 -20L-11 -18M4 -19H25','#fff7cd',1.9)
   c.restore();stroke(sail,ink,1.9)
  }
+ skipper(c,time)
  shape('M-22 -7L-16 -13L4 -13L13 -7Z','#fff1ce',1.6)
  stroke('M-14 -10H-9M0 -10H5','#29263f',2.3)
  shape('M-40 -9Q-1 -7 41 -11Q35 -2 25 1L-32 2Z','#ffedbe',2)
@@ -5260,21 +5516,72 @@ function chinookSloop(c,time){
  stroke('M-30 1L25 0',ink,1.8)
  for(const x of [-24,-16,19])disk(c,ink,x,-6,1.25)
 }
+// The leading edge rises first. Each primary trails the wrist, with
+// overlapping feathers even when the wing is edge-on.
+function glidingEgret(c,time){
+ const {stroke,shape,ink}=painter(c)
+ const beat=time*5.6,reach=sin(beat)
+ function wing(far){
+  const a=beat+(far?.49:0)
+  // Rotate the shoulder and bend the wrist separately. Keep all of
+  // the feather tips in the same local frame through the downstroke.
+  c.save();c.translate(far?-3:1,-1);c.rotate(.18+.91*sin(a))
+  const bend=6*sin(a-1.15)
+  const path='M4 -2Q-4 -13 -17 -11Q-25 -11 -40 '+(-7+bend)+'q2 3 9 4l-7 2q4 3 10 3l-5 2Q-30 '+(7+bend)+' -21 6Q-12 6 -6 4L1 4Z'
+  shape(path,far?'#db9085':clothLight(c,[-14,-11],[-14,7],'#fffbee','#ffe9b5','#e99973'),1.45)
+  c.clip(new Path2D(path))
+  stroke('M-14 1Q-22 -2 -32 '+(-4+bend)+'M-19 3Q-25 1 -29 '+(1+bend),far?'#a65360':'#c77969',1.15)
+  if(!far)stroke('M0 -5Q-9 -12 -21 -9','#fffde8',1.9)
+  c.restore()
+ }
+ c.save();c.rotate(.055*reach)
+ stroke('M-14 -1L-41 4l-4 -1M-13 1L-38 8l-6 -.5',ink,1.85)
+ stroke('M-34 3L-41 4M-34 7L-39 8','#ffb649',1)
+ wing(true)
+ shape('M-24 3Q-14 -7 1 -6C19 -4 13 -9 16 -15Q18 -22 27 -20Q32 -19 30 -14C25 -14 27 -7 24 -2Q20 8 3 8L-13 6L-21 7L-17 3Z','#fff5d6',1.5)
+ shape('M-16 2Q13 9 20 -5L18 -1Q23 -3 24 -10Q23 9 -10 6Z','#efa078',0)
+ stroke('M18 -17Q17 -15 14 -16L11 -15',ink,1.2)
+ shape('M28 -18L49 -15L28 -14Z','#ffb530',1.1)
+ disk(c,ink,25,-17,2);disk(c,'#fffeeb',25.5,-17.6,.76)
+ wing(false);c.restore()
+}
+function fishingLoon(c,time){
+ const {stroke,shape,ink}=painter(c)
+ const dip=ease(.05,.52,time%8)*(1-ease(.99,1.53,time%8))
+ shape('M-26 -10Q-22 -9 -19 -10Q-2 -17 14 -9L18 -1Q7 5 -15 1Q-22 -2 -26 -10Z',clothLight(c,[0,-12],[0,2],'#384171','#131c3c','#726fa0','#e6cee0'),1.5)
+ shape('M-21 -7Q-9 -15 8 -8L2 -4Q-14 -1 -21 -7Z','#1c2443',1.1)
+ for(let i=0;i<6;i++){
+  const x=-16+i*3.4
+  stroke('M'+x+' '+(-8-sin(i*.61)*1.6)+'l1 -.2m1 3h1','#fff5cf',1.45)
+ }
+ c.save();c.translate(11,-4);c.rotate(dip*1.28)
+ shape('M-7 1Q-4 -3 -6 -13Q-5 -22 4 -22Q12 -21 13 -14L11 -10Q9 -9 7 -9L7 1Z',clothLight(c,[-5,-14],[12,-3],'#183454','#142341','#26586a'),1.5)
+ shape('M11 -16L28 -15L11 -12Z','#665576',1.25)
+ stroke('M12 -15L21 -15M-3 -17Q-1 -21 5 -20','#96d5f5',1.2)
+ stroke('M-5 -8L5 -6M-5 -5L4 -3','#fff3d0',1.7)
+ disk(c,ink,6,-16,2.85);disk(c,'#ff6134',6,-16,1.85);disk(c,'#fffddb',6.6,-16.7,.7)
+ c.restore()
+ stroke('M-22 1Q-7 4 20 1M-13 4H6','#ffefcb',1.65)
+ if(dip>.5){
+  c.save();c.globalAlpha=ease(.5,1,dip)
+  stroke('M22 3Q27 6 39 2M26 6L33 6','#faffdf',1.6);c.restore()
+ }
+}
 
 // Shallow ripples, flying swallows and small reflections share the lake clock.
-function horizon(c,W,H,clock){
+function horizon(c,W,H,clock,zone){
  if(reduced)return
  c.save()
  const span=min(W,H)
  c.lineCap='round'
- for(let j=0;j<(log.zone===2?0:3);j++){
+ for(let j=0;j<(zone===2?0:3);j++){
   const x=((clock*.026+1.36)%1.32-.16)*W-j*span*.041
   const y=H*.204+span*(.022*sin(clock*.56+j*.2)-j*.015)
   const wing=span*.013,beat=sin(clock*8-j*1.2)
-  c.beginPath();c.moveTo(x-wing,y-wing*.7*beat)
-  c.quadraticCurveTo(x-wing*.4,y-wing*.34,x,y)
-  c.quadraticCurveTo(x+wing*.4,y-wing*.36,x+wing,y-wing*.78*beat)
-  c.strokeStyle='#41203ad6';c.lineWidth=max(1.2,wing*.17);c.stroke()
+  c.save();c.translate(x,y);c.scale(wing/10,wing/10)
+  const {shape}=painter(c),tip=-7.4*beat
+  shape('M-11 '+tip+'Q-5 -6 0 -1Q6 -7 11 '+(tip-.8)+'Q4 -3 2 1L3 3L0 2L-2 3L-1 1Q-6 -4 -11 '+tip+'Z','#41203a',1)
+  c.restore()
  }
  for(let j=0;j<12;j++){
   const k=(j*.341+clock*.32)%1,px=W*((j*.618)%1),py=H*(.45+.46*((.187*j)%1))
@@ -5291,7 +5598,7 @@ function lakeEdge(c){
  c.save()
  // Blades on the near bank stay below the touch targets.
  for(let i=0;i<12;i++){
-  const x=w*(.58+.48*((i*.618)%1)),size=u*(.056+.065*((i*.273)%1)),lean=(.41*sin(i*13)+.065*sin(quiet*1.42+i))*size
+  const x=w*(i===0?.647:.58+.48*((i*.618)%1)),size=u*(.056+.065*((i*.273)%1)),lean=(.41*sin(i*13)+.065*sin(quiet*1.42+i))*size
   if(i===0)reedVisitor(c,x+lean,h-size)
   c.beginPath();c.moveTo(x,h+3)
   c.quadraticCurveTo(x+lean*.2,h-size*.84,x+lean,h-size)
@@ -5378,7 +5685,7 @@ function sunTrack(c,x,y,W,H,time){
 function reedVisitor(c,px,py){
  if(mode!=='dock'||reduced)return
  const beat=t%14,lift=ease(3,4.25,beat)-ease(10.3,12.5,beat)
- const x=px-u*(.205+.12*sin(t*1.6))*lift
+ const x=px+u*(.19+.104*sin(t*1.6))*lift
  const y=py-u*(.159+.058*cos(t*1.94))*lift-3
  const size=clamp(u/490,.68,1.25)
  c.save()
@@ -5500,7 +5807,7 @@ function fightPanel(c,q){
   c.beginPath();c.moveTo(x,y);c.lineTo(x+next()*sz*.22,y+sz*.009)
   c.lineWidth=seam*(next()*1.8+.5);c.strokeStyle='#d6fffaad';c.stroke()
  }
- inkBass(c,0,0,sz,angle,t*16,1.23,id)
+ inkBass(c,0,0,sz,angle,fightPlan.tail,1.23,id)
  c.restore()
  const lip=fishLip(cx,cy,sz,angle,dir)
  attachedLine(c,[top-.022*w,0],lip,sz,3,1)
@@ -5600,8 +5907,9 @@ function render(){
  lake(bg,t,motion)
  bg.restore()
  // Keep the action on open water when the camera is close to the shoulders.
- const x=w*(fight?lerp(aimX,view.x,progress):aimX)
- const y=waterLevel()+u*(fight?lerp(aimY,view.y,progress):aimY)
+ const follow=mode==='fight'?progress*ease(0,.13,hooked):progress
+ const x=w*(fight?lerp(aimX,view.x,follow):aimX)
+ const y=waterLevel()+u*(fight?lerp(aimY,view.y,follow):aimY)
  const bend=progress*(clamp((x-w*.53)/u,-.7,.7)*1.14+.105*sin(t*5)+.18)
  // As a fish clears the surface, its weight briefly comes off the rod.
  const unload=mode==='fight'&&!reduced&&(breach==='leap'||breach==='skip')?
