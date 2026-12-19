@@ -386,14 +386,82 @@ footer button,#paper[data-view=spread] footer button{font:italic 900 17px/1.1 va
 #play[data-cue=strike] #reel::before,#play[data-cue=stop] #reel::before{animation:reelGlow .67s ease-in-out infinite alternate}
 @keyframes reelGlow{from{opacity:.72}to{opacity:1;transform:scale(1.055)}}
 #play[data-still=true] #reel::before{animation:none}
+
+/* Lake signs occupy a single row under the logo. */
+#home nav{display:flex;gap:0;isolation:isolate;position:relative;height:40px;pointer-events:none;margin:-2px auto 0}
+#home nav button{display:flex;justify-content:center;align-items:center;pointer-events:auto;touch-action:manipulation;min-height:44px;font:900 14px var(--comic);-webkit-text-stroke:0;color:var(--ink)}
+#home nav button:not(#lakes){width:44px;min-width:44px}
+#home nav button:not(#lakes) svg{background:#ffbd43;border:2.5px solid;border-radius:50%;width:30px;height:30px;padding:3px;stroke-width:4;stroke-linejoin:round;box-shadow:0 2px var(--ink),inset 0 3px #ffe684}
+#home #lakes{position:relative;gap:6px;padding:0 11px}
+#lakes:before{content:'';position:absolute;inset:6px 0;border-radius:9px 4px 10px 5px;background:var(--ink);transform:skew(-6deg);box-shadow:0 2px #ff9251;z-index:-1}
+#lakes #location{padding:0;background:none;box-shadow:none;transform:none;letter-spacing:.02em;font:italic 900 clamp(12px,1.8vh,16px) var(--comic);color:#fff4c7}
+#lakes svg{width:21px;stroke:#21152f;stroke-width:1.9}
+#home #tripStatus{margin:1px auto 0}
+#home h1 img{margin:auto}
+#aside{position:absolute;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+#paper[data-view=lakes]{width:min(95vw,765px);padding:18px clamp(10px,2.8vw,22px) 15px;background:linear-gradient(#ffeeb7,#ffbe6e);touch-action:pan-y}
+#paper[data-view=lakes] #heading{margin:6px auto 15px;font-size:clamp(26px,4.7vh,34px)}
+.destinations{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:11px}
+#paper .destination{display:block;position:relative;overflow:hidden;min-width:0;color:var(--ink);background:#fff7dc;border:3px solid;border-radius:11px 6px 13px 7px;box-shadow:0 3px #251326;padding:0 0 7px;touch-action:manipulation;text-align:left}
+#paper .destination img{display:block;width:100%;height:clamp(68px,15dvh,132px);object-fit:cover;object-position:50% 10%;border-bottom:2px solid;pointer-events:none}
+.destination strong,.destination b{position:absolute;top:4px;left:4px;border-radius:5px 1px 6px 3px;font:italic 900 12px/1 var(--comic);color:var(--cream);background:var(--ink);padding:5px 7px}
+.destination b{left:auto;right:4px;background:#ffe270;color:var(--ink);border:1px solid}
+#paper .destination span,#paper .destination small{display:block;padding:0 6px;letter-spacing:-.035em;line-height:1.15;color:var(--ink);text-transform:none}
+#paper .destination span{font:italic 950 clamp(13px,3.5vw,18px)/1.15 var(--comic);margin-top:6px}
+#paper .destination small{font-size:clamp(11px,2.8vw,14px);font-weight:650;margin-top:3px;color:#65403b}
+#paper .destination[aria-pressed=true]{background:#78eed2}
+#paper .destination[aria-pressed=true] strong:before{content:'✓ ';color:#8cffbc}
+#paper .tourTip{font:700 14px/1.22 var(--comic);margin:15px auto 0}
+#paper[data-view=lakes] footer{margin-top:10px}
+#paper[data-view=lakes] #ready{display:none}
+@media(hover:hover){.destination:hover{translate:0 -2px}#home nav button:hover{scale:1.06}}
+@media(max-aspect-ratio:1/1){.destinations{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}#paper .destination img{height:clamp(62px,11dvh,140px)}}
+@media(max-height:520px) and (orientation:landscape){
+ #paper[data-view=lakes]{padding:6px 14px 10px;width:min(93vw,690px);max-height:96dvh}
+ #paper[data-view=lakes] #kicker,#paper[data-view=lakes] footer{display:none}
+ #paper[data-view=lakes] #heading{font-size:23px;margin:2px 0 10px}
+ #paper .destination img{height:clamp(46px,calc((100dvh - 206px)/2),115px)}
+ #paper .destination span{font-size:15px;margin-top:3px}
+ #paper .destination small{font-size:12px;margin-top:1px}
+ #paper .destination{padding-bottom:4px}
+ #paper .tourTip{font-size:12px;margin-top:10px}
+ #home nav{height:33px}
+ #home #tripStatus{font-size:12px}
+ #home h1 img{width:min(31vw,44vh)}
+}
+@media(max-height:659px) and (orientation:portrait){#home h1 img{width:57vw}#home #tripStatus{font-size:14px}#paper[data-view=lakes] #kicker,#paper[data-view=lakes] footer{display:none}}
+@media(orientation:portrait){
+ #home{top:var(--top);transform:none}
+ #home h1 img{width:min(58vw,29vh,382px);transform:rotate(-3deg)}
+ #home nav{height:40px;margin-top:2px}
+ #home #tripStatus{margin-top:2px;font-size:clamp(13px,1.95vh,18px)}
+}
+@media(orientation:landscape) and (max-height:520px){
+ #home{left:max(7px,env(safe-area-inset-left));transform:rotate(-1deg)}
+ #home nav{height:30px;margin-top:0}
+ #home #tripStatus{font-size:11px}
+ #home #lakes{padding-inline:6px}
+ #home #lakes:before{inset:9px 0}
+ #home nav button:not(#lakes) svg{width:26px;height:26px}
+ #home h1 img{width:clamp(114px,37vh,190px)}
+ #lakes #location{font-size:11px}
+}
+#home h1 img{height:auto}
+#home nav #lakes svg{fill:none}
+#paper .destination img{object-position:50% 0%}
+#paper .destination:focus-visible{outline:3px solid #174556;outline-offset:1px}
 </style></head>
 <body>
 <main id="play" data-mode="dock">
 <canvas id="lake"></canvas><canvas id="boat"></canvas><canvas id="surface"></canvas>
-<div id="shade"></div>
+<div id="shade"></div><div id="aside" role="status"></div>
 <header id="home">
-<h1><img src="title.webp" alt="Master Baiter"></h1>
-<nav><button id="prev" aria-label="Previous lake">‹</button><span id="location"></span><button id="next" aria-label="Next lake">›</button></nav><div id="tripStatus"></div><div id="mission"></div>
+<h1><img width="910" height="235" src="title.webp" alt="Master Baiter"></h1>
+<nav aria-label="Fishing lakes">
+<button id="prev" aria-label="Previous lake"><svg viewBox="0 0 24 24"><path d="M15 4L7 12L15 20"/></svg></button>
+<button id="lakes" aria-haspopup="dialog"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M2 6L10 3L18 6L26 3V22L18 25L10 22L2 25Z" fill="#8ce2bb"/><path d="M10 3V22M18 6V25"/><path d="M21 9C21 13 16 18 16 18S11 13 11 9A5 5 0 0 1 21 9" fill="#ff7544"/><circle cx="16" cy="9" r="1.7" fill="#ffe295"/></svg><span id="location" aria-live="polite"></span></button>
+<button id="next" aria-label="Next lake"><svg viewBox="0 0 24 24"><path d="M9 4L17 12L9 20"/></svg></button>
+</nav><div id="tripStatus"></div><div id="mission"></div>
 </header>
 <div id="hud" hidden>
 <strong id="meters"></strong>
@@ -531,12 +599,23 @@ footer button,#paper[data-view=spread] footer button{font:italic 900 17px/1.1 va
 const TAU=Math.PI*2,{sin,cos,abs,min,max,sqrt,PI}=Math
 const clamp=(n,a=0,b=1)=>min(b,max(a,n)),lerp=(a,b,p)=>a+(b-a)*p
 function randomFor(n){return ()=>((n=Math.imul(1664525,n)+1013904223>>>0)/4294967296)}
+// Save files use these lake indexes. Append new destinations at the end.
 const waters=[
- ['Lake Fork, TX','#405273','#e49c85','#ffdc99','#ffe7ab','#967977','#637276','#364a48','#1e3439','#9f993e','#444f38'],
- ['Amistad Reservoir, TX','#235381','#7fc3de','#fff2cc','#ffdf9e','#b49687','#58878a','#386573','#183c4c','#c48250','#994e39'],
- ['Lake Okeechobee, FL','#483c6d','#eb8d86','#ffc688','#ffd783','#a58070','#816775','#4e5159','#272d44','#988044','#5c5835'],
- ['Lake Ida, FL','#1b597d','#69c6d5','#ffe6b0','#ffdd8c','#9ba990','#538c82','#265551','#102f42','#82aa58','#42704c']
+ {name:'Lake Fork',state:'TX',art:'fork.webp',view:'The bait shack',species:'Largemouth',cap:6.45,trophy:5.5,focus:.648,sun:.115,color:'#ffd082'},
+ {name:'Amistad Reservoir',state:'TX',art:'amistad.webp',view:'Pecos River bridge',species:'Bass',cap:5.82,trophy:5.5,focus:.54,color:'#b8fff7'},
+ {name:'Lake Okeechobee',state:'FL',art:'okeechobee.webp',view:'Sawgrass marsh',species:'Florida bass',cap:5.92,trophy:5.5,focus:.783,sun:.625,color:'#ffe285'},
+ {name:'Lake Ida',state:'FL',art:'ida.webp',view:'Delray Beach',species:'Peacock bass',cap:4.7,trophy:2.8,focus:.61,color:'#a2fffd'},
+ {name:'Lake Billy Chinook',state:'OR',art:'chinook.webp',view:'The Cove Palisades',species:'Smallmouth',cap:2.85,trophy:2.5,focus:.56,color:'#b9dafa'},
+ {name:'Lost Lake',state:'OR',art:'lost.webp',view:'Mount Hood',species:'Rainbow trout',cap:3.15,trophy:2.7,focus:.61,color:'#e3dafa'}
 ]
+// Hit areas follow the illustrated landmark when the camera crops the scene.
+const signs=[
+ [.672,.235,.157,.181],[.56,.247,.16,.114],[.814,.313,.082,.106],
+ [.65,.32,.117,.10],[.626,.278,.148,.102],[.625,.143,.13,.124]
+]
+waters.forEach((v,i)=>{v.sign=signs[i]})
+const lakeName=zone=>waters[zone].name+', '+waters[zone].state
+const isTrophy=fish=>+fish.kg>=waters[fish.zone].trophy
 function poly(ctx,color,...a){
  ctx.fillStyle=color;ctx.beginPath();ctx.moveTo(a[0],a[1]);for(let i=2;i<a.length;i+=2)ctx.lineTo(a[i],a[i+1]);ctx.closePath();ctx.fill()
 }
@@ -604,29 +683,251 @@ function showLoss(reason){
 }
 
 
+// The sleeves follow the original two-bone arm rig, even in the new clothes.
+// Shirt, shade, highlights, vest, vest shadow, trim, gunwale, hull.
+const kits=[
+ ['#2667ce','#133e88','#79beff','#f3682b','#b53123','#ffdc68','#ed5b43','#aa342d'],
+ ['#809354','#425238','#c5d986','#397588','#204354','#bee9db','#e17731','#814531'],
+ ['#77ccb6','#287982','#cbffde','#ffb932','#cf5f20','#ffed9b','#99bb5d','#385c45'],
+ ['#ff7861','#ab3f55','#ffbaa0','#1fbcb9','#136979','#f6d767','#44b29c','#245565'],
+ ['#b4453f','#722a39','#f0835b','#ffa52e','#ba4620','#ffec90','#46b9c3','#204f74'],
+ ['#adbed1','#647595','#e4f1ff','#dda43b','#964525','#ffe7a2','#729076','#304949']
+]
+function layers(c){
+ const {shape,stroke,ink}=painter(c),zone=log.zone
+ const [shirt,shadow,light,pfd,dark,tape]=kits[zone]
+ if(zone===1||zone===3){
+  // Folded fishing shirt collar and a contrasting neck gaiter.
+  shape('M38 -206L74 -238L134 -228L165 -196L149 -170L94 -195L51 -181Z',light,3)
+  shape('M57 -239L122 -234L159 -213L131 -180L76 -200Z',pfd)
+  stroke('M89 -199L124 -192L149 -211',tape,4)
+  shape('M132 -135L180 -142L181 -97L135 -95Z',shadow)
+  shape('M129 -138L180 -145L182 -128L145 -119L130 -124Z',light)
+  disk(c,ink,153,-129,3)
+  stroke('M41 -62L90 -47L128 -45M76 -28L110 -25',shadow,3)
+  if(zone===3)for(let j=0;j<5;j++)flower(c,57+24*j,-41-(j%2)*12,tape)
+  return
+ }
+ // Front and back foam panels with bound edges, reflective tape and buckles.
+ shape('M30 -166Q29 -193 59 -212L81 -204L55 -133L69 -101L104 -92L135 -181L144 -208L167 -203Q192 -160 197 -109L200 -51Q132 -28 37 -50L28 -102Z',pfd,3.5)
+ shape('M32 -151L53 -123L67 -86L149 -59L196 -78L200 -51Q133 -33 38 -50Z',dark,0)
+ stroke('M42 -186L34 -137L38 -63M145 -181L153 -190L178 -150',tape,6)
+ shape('M174 -166L185 -165L204 -50L191 -47Z',ink,1)
+ shape('M41 -158L52 -160L53 -118L40 -121Z M148 -156L168 -164L176 -134L158 -130Z',tape,1.4)
+ for(const y of [-95,-67]){
+  shape('M33 '+y+'q69 20 163 1l2 11q-91 19-164 0Z','#252639',2)
+  shape('M149 '+(y+3)+'l21 -2l2 15l-21 2Z','#555967',2)
+  stroke('M154 '+(y+8)+'l11 -1','#c1c4bd',2)
+ }
+ if(zone===5){
+  shape('M36 -48L193 -44L201 -21L175 8L49 5Z','#547568',3)
+  stroke('M47 -38L190 -34','#263b42',9)
+ }
+}
+function flower(c,x,y,color){
+ for(let k=0;k<5;k++)disk(c,color,x+4*cos(1.257*k),y+4*sin(1.257*k),3.2)
+ disk(c,'#673749',x,y,2)
+}
+function sleevePattern(c,upper,F,length,along){
+ const zone=log.zone
+ if(zone===3){
+  for(let i=0;i<4;i++){flower(c,...upper(i*22,-14+21*(i%2)),'#fff0a2');flower(c,...F(length*(.19+i*.21),-9+18*(i%2)),'#fff0a2')}
+ }else if(zone===4){
+  const {stroke}=painter(c)
+  for(const [fn,len] of [[upper,along],[F,length]]){
+   for(let k=0;k<len-5;k+=24)stroke('M'+fn(k,-37)+'L'+fn(k,37),'#371c388c',8)
+   for(let k=-13;k<=13;k+=23)stroke('M'+fn(0,k)+'L'+fn(len,k),'#3617328c',9)
+   stroke('M'+fn(0,-6)+'L'+fn(len,-6),'#ffb8758c',1.9)
+  }
+ }else if(zone===2||zone===1){
+  const {stroke}=painter(c)
+  stroke('M'+F(length*.35,-20)+'L'+F(length*.34,22),kits[zone][2],9)
+  stroke('M'+F(length*.45,-20)+'L'+F(length*.44,22),kits[zone][1],3)
+ }
+}
+function pier(c,zone){
+ const {shape,stroke,ink}=painter(c)
+ const [,,,,,,wood,shade]=kits[zone],cap=zone===3?'#a9ffdb':'#ffcf74'
+ shape('M-460 -48L422 -29L504 44L489 77L-460 88Z',shade,4)
+ for(let j=0;j<4;j++){
+  const y=-45+22*j,x=418+j*22
+  shape('M-450 '+y+'L'+x+' '+(y+6)+'l21 22L-450 '+(y+21)+'Z',j%2?wood:cap,2.5)
+  stroke('M'+(x-145)+' '+(y+16)+'l73 1m8 1h21M22 '+(y+12)+'h85',shade,1.6)
+  disk(c,ink,x-17,y+15,2.7)
+ }
+ shape('M-450 40L506 48L501 82L-450 86Z',wood,3)
+ stroke('M-450 45L502 53',cap,5)
+ for(const x of [4,414]){
+  shape('M'+x+' 77h32l-2 47l-28 5Z',shade,3)
+  shape('M'+x+' -65l37 4v125l-36 3Z',wood,3)
+  stroke('M'+(x+8)+' -50l1 89m13 -43v35',cap,3)
+  c.beginPath();c.ellipse(x+19,-62,19,7,0,0,TAU);c.fillStyle=cap;c.fill();c.strokeStyle=ink;c.lineWidth=3;c.stroke()
+  for(let j=0;j<4;j++)stroke('M'+(x-2)+' '+(-41+j*6)+'q17 6 40 -2','#ffe5a4',4.5)
+  stroke('M'+(x-20)+' 119q34 -6 76 1m-86 8q34 5 67 1','#cde598',3)
+  disk(c,ink,x+18,50,5);disk(c,'#e9b879',x+17,49,2.7)
+ }
+}
+function wading(c,time){
+ const {shape,stroke}=painter(c)
+ for(const [x,w] of [[66,58],[144,62],[294,41],[342,41]]){
+  shape('M'+x+' -15l'+w+' 3l5 81l-6 27l-'+(w-2)+' 1l-5 -51Z','#536e5b',3)
+  stroke('M'+(x+8)+' 9l4 62m3 -31l18 -7','#96a478',4)
+  stroke('M'+(x+w-8)+' 2l-3 49l-12 27','#253c3b',10)
+ }
+ shape('M286 -21L389 -22L388 43L347 47L338 31L292 47Z','#475937',2.7)
+ stroke('M290 -13L386 -14','#7e8c52',4)
+ shape('M43 -42Q110 -18 191 -43L207 27L138 40L122 22L60 39Z','#617c5a',3)
+ stroke('M44 -26Q113 -6 193 -26','#232934',10)
+ for(const [x,rad] of [[136,122],[333,96]]){
+  c.save();c.translate(x,82+3*sin(time*2))
+  c.fillStyle='#27527a'
+  c.beginPath();c.ellipse(0,1,rad,18,0,0,TAU);c.fill()
+  for(let j=0;j<5;j++){
+   const f=(time*.61+j/5)%1
+   c.globalAlpha=(1-f)*.9;c.beginPath();c.ellipse(0,0,rad*(.64+f*.76),10+32*f,0,j%2?-.31:2.7,j%2?2.5:5.9)
+   c.strokeStyle=j%2?'#8abfff':'#ffd8dc';c.lineWidth=3.8;c.stroke()
+  }
+  c.restore()
+ }
+}
+function skiff(c,zone){
+ const {shape,stroke,ink}=painter(c)
+ if(zone===2){
+  // Square bow and stamped ribs of a shallow-draft aluminum jon boat.
+  shape('M-330 -5L480 -11L522 2L498 88L-330 120Z','#364d3d',4)
+  shape('M-330 -1L509 3L489 66L-330 92Z','#9db857')
+  shape('M-320 -15L480 -16L524 -1L521 12L-320 16Z','#68834b')
+  stroke('M-320 -10H481L516 1','#e2e99e',5)
+  stroke('M-250 43L465 36M-250 72L457 63','#526738',6)
+  for(let j=0;j<5;j++){
+   const x=65+j*97
+   shape('M'+x+' 10l17 -1l-6 58l-15 1Z','#6b8649',2)
+   disk(c,'#333c33',x+7,22,3)
+  }
+  shape('M425 -16L429 -66L455 -65L457 -15Z','#dde3d8',2)
+  shape('M406 -66Q398 -86 416 -92H467L481 -77L469 -64Z','#403445')
+  stroke('M416 -84L465 -85','#fcc13d',5)
+  stroke('M440 -62V-16',ink,4)
+ }else{
+  // Drift boat with a high curved prow, a wooden rail and an oarlock.
+  shape('M-400 -25Q200 63 519 -79Q511 -1 420 89L-400 129Z','#19456d',4)
+  shape('M-400 -20Q178 57 510 -66L487 4Q264 80 -400 79Z','#3caab9',3)
+  shape('M-400 -37Q170 46 530 -92L520 -67Q229 67 -400 -10Z','#c97546',3.5)
+  stroke('M-390 -30Q179 51 523 -86','#ffd18b',5)
+  stroke('M-180 66Q178 84 486 -4','#ffe681',9)
+  stroke('M435 -43L489 -62L472 -31Z','#23172a',3)
+  for(let k=0;k<4;k++)disk(c,ink,k*101+27,40-k*k*2.5,4)
+  shape('M203 1L227 3L222 23L208 22Z','#ffd378',3)
+  stroke('M218 11L349 84',ink,15);stroke('M218 11L349 84','#ffb368',10)
+  shape('M316 67L368 78L418 107L399 119L340 97Z','#dc7842',3)
+  stroke('M351 86L403 111','#ffdb87',3)
+ }
+}
+
+// Use the original posed print above the necklines. The clothes, sleeves
+// and caught species below them come from the saved lake, even in the archive.
+function familyPrint(c,fish,print){
+ const z=fish.zone,dad=fish.shot==='family'
+ const [cloth,shade,light,front,side,tape]=kits[z]
+ const {shape,stroke,ink}=painter(c)
+ c.save();c.lineJoin='round';c.lineCap='round'
+ // Work in print coordinates so a catch can be viewed at any device scale.
+ c.translate(0,26)
+ c.save()
+ if(!dad){c.translate(456,0);c.scale(-1,1)}
+ shape('M-32 330Q-9 168 98 188L154 204Q242 218 258 320L286 463H-16Z',cloth,4)
+ shape('M-5 322L31 255L58 283L60 354L186 376L212 259L249 336L249 463H-5Z',shade,0)
+ shape('M204 469L226 325Q226 275 312 258L351 254Q426 258 468 362V449Z','#fa9368',4)
+ if(z!==1&&z!==3){
+  shape('M-5 286Q-7 220 45 216L91 250L137 293L205 230L234 270L203 342L50 371Z',front,4)
+  stroke('M26 239L62 263M198 258L185 277',tape,14)
+  shape('M244 283L283 269L340 320L402 277L429 304L410 391L255 402Z',z===2?'#49c4c1':z>=4?'#be472a':'#ff9827',4)
+ }else{
+  shape('M17 231L71 203L159 258L204 229L223 273L178 254L142 291L76 255L76 285Z',light,4)
+  if(z===3)for(let i=0;i<5;i++)flower(c,25+50*i,277+i%2*16,tape)
+ }
+ c.restore()
+ c.save();c.beginPath()
+ const crop=dad?
+ 'M0 0H456V323L418 304Q394 270 388 288Q358 355 273 291L255 267L209 218Q196 259 148 260Q93 251 59 192L0 180Z':
+ 'M0 0H456V219L393 196Q414 248 317 282L252 205L207 254L205 284Q147 366 66 291L0 334Z'
+ c.clip(new Path2D(crop))
+ c.drawImage(print,0,0,456,430)
+ c.restore()
+ // Each holds their side, hands under the belly.
+ if(!dad){c.translate(456,0);c.scale(-1,1)}
+ shape('M-20 287Q8 238 48 282L91 362L141 377L160 441L-25 460Z',cloth,4)
+ shape('M459 323Q437 269 409 314L355 362L285 373L270 440L480 450Z','#f79767',4)
+ stroke('M1 387Q17 341 47 335M21 393Q32 367 60 363',shade,6)
+ stroke('M422 371L456 385M409 384L427 400','#a64b3b',5)
+ inkBass(c,229,332,390,.035,2,.22,fish.id)
+ for(const x of [96,313]){
+  c.save();c.translate(x,x<200?406:390)
+  c.scale(x>200?-.81:.81,.84)
+  shape('M-126 11Q-105 -39 -41 -28L-15 -22L-2 24L-43 68L-175 73Z',x<200?cloth:'#fb9469',4)
+  shape('M-54 -21Q-48 -52 -32 -48Q-20 -48 -25 -22Q-9 -28 -11 -41C-14 -59 6 -62 9 -48C13 -65 31 -62 32 -48C40 -60 55 -54 53 -39C66 -45 71 -31 65 -18L54 0Q22 25 -27 14Q-56 11 -54 -21Z','#ffb271',4)
+  shape('M-49 -29Q-40 0 1 0L43 -4Q22 23 -25 11Q-52 8 -49 -29Z','#da744b',0)
+  stroke('M9 -48L10 -26Q10 -14 24 -16Q35 -17 32 -48M53 -39L51 -22Q45 -11 33 -19M9 -25Q-6 -16 -10 -33',ink,2.7)
+  stroke('M-76 3Q-59 8 -57 22M-82 14L-67 28',x<200?shade:'#ad513d',3)
+  stroke('M-5 -46L-4 -41M17 -49L18 -42M39 -43L40 -37','#ffe0a3',4)
+  c.restore()
+ }
+ c.restore()
+}
+// These seams use coordinates on the two original 300-unit reaction rows.
+// Each panel follows the shoulder, scarf and elbow of that specific pose.
+const vestCuts=[
+ ['M120 162Q127 145 145 161L170 184L183 171Q190 186 175 233L158 228L152 209Q153 170 120 162Z M112 198L124 237L99 249L107 226Z','M152 210L179 213M107 227L117 222','M143 167L151 177'],
+ ['M97 138L109 135Q119 169 138 185L161 176L139 232L128 246L90 242L100 233Q118 236 114 222L128 226Q136 215 124 213Q133 202 123 200Q133 184 104 196L88 205L97 177Q111 145 97 138Z','M132 212L146 214M95 188L114 190','M111 158L116 172'],
+ ['M76 154Q88 143 104 161L121 181L144 162L121 230L106 205Q94 155 76 154Z M64 197L79 233L42 244L63 218Z','M104 202L129 204M59 221L72 219','M101 166L110 180'],
+ ['M101 176Q110 161 127 181L150 210L169 192L155 246L131 233Q125 186 101 176Z M85 218L99 248L72 260Z','M130 221L161 223M83 231L91 233','M124 188L128 200'],
+ ['M103 177L116 166L128 179L135 184L132 193Q113 171 103 177Z M92 224Q115 265 149 246L168 217L173 254L137 263L78 257Z','M88 242L111 246M150 244L172 241','M117 174L124 181'],
+ ['M97 166L110 162L138 196L153 209L172 197L142 243L134 235L115 228L98 230L88 222Q119 201 116 185Q114 170 97 166Z','M103 214L154 222','M119 183L124 195'],
+ ['M124 181L132 186L153 211L175 195L158 255L90 248L98 242L115 221Z','M112 227L164 231','M124 200L121 211'],
+ ['M104 177Q119 163 135 187L150 207L169 195L156 249L116 237Q131 190 104 177Z','M119 222L162 226','M129 187L136 199']
+]
+function juniorKit(c,pose,zone){
+ if(zone===1||zone===3)return
+ const {shape,stroke}=painter(c)
+ const [panel,belt,tab]=vestCuts[pose]
+ const color=['#ff9827','','#45cec1','','#bd492b','#c34b2b'][zone]
+ shape(panel,color,2.6)
+ stroke(belt,'#302534',7)
+ stroke(belt,'#66545c',2)
+ stroke(tab,'#ffe698',6)
+}
+
 'use strict'
-const backdrop=new Image(),family=new Image()
-backdrop.src='fork.webp'
+const lakeArt=waters.map(v=>{const img=new Image();img.src=v.art;return img})
+const backdrop=lakeArt[0],family=new Image()
 family.src='family.webp'
 const splitSpot=.706,nearSpot=.59,farSpot=.813
 const waterLevel=()=>h*(w<h?.535:.48)
-function buildLake(width,height){
+function buildLake(width,height,ratio=1,zone=log.zone){
+ const view=waters[zone],backdrop=lakeArt[zone]
  const draw=(c,time,camera)=>{
   c.fillStyle='#14697c'
   c.fillRect(0,0,width,height)
   if(!backdrop.naturalWidth)return
   const pan=reduced?0:camera?.pan||0
-  const bh=height*(1+.057*pan),bw=Math.max(width*(1+.16*pan),bh*1.19)
-  const x=(width-bw)*.648+width*.103*pan,y=(height-bh)*.5
+  const band=width<height&&c===bg?headerHeight():0
+  const bh=(height-band)*(1+.057*pan),bw=Math.max(width*(1+.16*pan),bh*(zone===0?1.19:1.5))
+  const x=clamp((width-bw)*view.focus+width*.103*pan,width-bw,0),y=band+(height-band-bh)*.5
+  const [cx,cy,rx,ry]=view.sign
+  draw.stop={x:x+bw*cx,y:y+bh*cy,w:bw*rx,h:bh*ry}
   c.drawImage(backdrop,x,y,bw,bh)
+  if(band){
+   c.fillStyle='#221831';c.fillRect(0,0,width,band)
+   c.fillStyle='#ffbd45';c.fillRect(0,band-3,width,3)
+  }
   if(reduced)return
-  sunTrack(c,x+bw*.105,y+bh*.4,width,bh,time)
-  horizon(c,width,height,time)
+  if(view.sun) sunTrack(c,x+bw*view.sun,y+bh*.44,width,bh,time)
+  c.save();c.translate(0,band);horizon(c,width,height-band,time);c.restore()
   // Small moving highlights kept below the pier.
   for(let i=0;i<112;i++){
    const p=(i*.618034)%1,cy=y+bh*(.46+.535*p)
    const cx=width*((i*.34793)%1)+sin(time*1.43+i)*width*.013
-   c.fillStyle=i%5?'#baf2e8':'#ffd082'
+   c.fillStyle=i%5?'#baf2e8':view.color
    c.globalAlpha=(.5+.5*cos(time*(1+i%4*.19)+i*5.2))**3*.58
    c.beginPath();c.ellipse(cx,cy,bw*(.002+.009*p),.6+p*1.1,0,0,TAU);c.fill()
   }
@@ -635,7 +936,17 @@ function buildLake(width,height){
  draw.release=()=>{}
  return draw
 }
-function sprite(c,row,col,x,y,size){
+// One set of faces for the whole game. Costumes follow the pose below the neck.
+function sprite(c,row,col,x,y,size,zone=log.zone){
+ if(row&&(col>=3?faces:family).naturalWidth){
+  c.save()
+  c.translate(x-size/2,y-size/2);c.scale(size/300,size/300)
+  if(col<3)c.drawImage(family,col*512,512,512,512,0,0,300,300)
+  else drawResponse(c,1,col,150,150,300)
+  juniorKit(c,col,zone)
+  c.restore()
+  return
+ }
  if(col>=3){
   if(faces.naturalWidth)return drawResponse(c,row,col,x,y,size)
   col=0
@@ -653,19 +964,22 @@ function painter(c){
  return {shape,stroke,ink}
 }
 function jacket(c){
- const {shape,stroke}=painter(c)
- shape('M46 -4Q10 -83 33 -174Q44 -230 98 -242L151 -229Q174 -200 178 -164Q209 -110 190 -48L197 -27Q150 -3 46 -4Z','#2667ce')
- shape('M42 -159Q56 -85 129 -64L101 -81L187 -49L153 -49L190 -31Q109 -3 47 -8Q19 -96 42 -159','#143974',0)
+ const {shape,stroke}=painter(c),[shirt,shadow,light]=kits[log.zone]
+ shape('M46 -4Q10 -83 33 -174Q44 -230 98 -242L151 -229Q174 -200 178 -164Q209 -110 190 -48L197 -27Q150 -3 46 -4Z',shirt)
+ shape('M42 -159Q56 -85 129 -64L101 -81L187 -49L153 -49L190 -31Q109 -3 47 -8Q19 -96 42 -159',shadow,0)
  // Folded hood behind the neck, with a deep lining and a lit rolled hem.
- shape('M93 -230Q39 -257 6 -213Q-7 -191 22 -167L52 -148L91 -193L145 -204Z','#102657',3.5)
- shape('M10 -214Q36 -246 77 -231L114 -205Q76 -211 51 -178Q12 -184 10 -214Z','#204590',0)
- shape('M9 -203Q15 -237 62 -237L91 -220Q41 -229 9 -203Z','#417ad6',0)
+ if(log.zone===0||log.zone===2||log.zone>=4){
+ shape('M93 -230Q39 -257 6 -213Q-7 -191 22 -167L52 -148L91 -193L145 -204Z',shadow,3.5)
+ shape('M10 -214Q36 -246 77 -231L114 -205Q76 -211 51 -178Q12 -184 10 -214Z',shirt,0)
+ shape('M9 -203Q15 -237 62 -237L91 -220Q41 -229 9 -203Z',light,0)
  shape('M8 -204Q30 -225 62 -218L111 -204Q79 -207 53 -195Q27 -182 8 -204Z','#101e48',2.4)
- stroke('M9 -207Q29 -227 61 -220L92 -211','#80bdff',3.2)
+ stroke('M9 -207Q29 -227 61 -220L92 -211',light,3.2)
  stroke('M17 -196Q30 -186 51 -193L66 -198','#3558a2',2.3)
+ }
  shape('M64 -238L55 -220Q141 -164 162 -216L132 -245Z','#e38b53')
  stroke('M108 -202Q149 -173 169 -210M139 -191L135 -145M156 -190L168 -153','#132758',2.5)
  stroke('M145 -91L180 -84M79 -39Q94 -34 145 -39','#112954',2)
+ layers(c)
 }
 // A continuous shirt silhouette. The inside seam gathers at the elbow
 // while the outside edge rolls around it. No shoulder or elbow end caps.
@@ -693,19 +1007,20 @@ function shirtArm(c,shoulder,elbow,wrist,axis,near){
   'C'+U(-tuck-23,-radius-1)+' '+upper(18,-bulge-7)+' '+neck
  // Match the shoulder to the torso fill, leaving the armhole open.
  const body=outline+' C'+upper(-26,-16)+' '+upper(-32,19)+' '+armpit+' Z'
- const shade=near?'#133e88':'#102e65'
+ const [shirt,shade,light]=kits[log.zone]
  c.save()
- shape(body,near?'#2667ce':'#184ba0',0)
+ shape(body,near?shirt:shade,0)
  c.clip(new Path2D(body))
  shape('M'+upper(-14,14)+'Q'+upper(18,31)+' '+U(-24,15)+
   'L'+U(-40,10)+'C'+U(-10,16)+' '+F(6,19)+' '+F(length*.48,10)+'L'+F(length*.32,17)+
   'Q'+W(-26,12)+' '+W(1,3)+'L'+W(8,44)+'L'+crease(0,62)+'L'+upper(-15,60)+'Z',shade,0)
  if(near){
   shape('M'+upper(-11,-25)+'Q'+upper(8,-39)+' '+U(-tuck-10,-19)+
-   'Q'+upper(20,-27)+' '+upper(-11,-25),'#5794f0',0)
+   'Q'+upper(20,-27)+' '+upper(-11,-25),light,0)
   shape('M'+F(tuck+6,-19)+'Q'+F(length*.67,-24)+' '+W(-13,-13)+
-   'Q'+F(length*.69,-19)+' '+F(tuck+6,-16),'#6ba8ff',0)
+   'Q'+F(length*.69,-19)+' '+F(tuck+6,-16),light,0)
  }
+ sleevePattern(c,upper,F,length,along)
  // Two compressed fabric folds, widening as the wrist pulls back.
  shape('M'+U(-tuck-24,-radius-3)+'L'+crease(-1,pinch+12*fold)+
   'L'+crease(7,pinch+7*fold)+'L'+crease(16,pinch+19*fold)+
@@ -718,11 +1033,11 @@ function shirtArm(c,shoulder,elbow,wrist,axis,near){
  // A dark shoulder seam separates the sleeve from the folded hood.
  if(near){
   stroke('M'+armpit+'C'+upper(-26,29)+' '+upper(-35,-9)+' '+neck,ink,3.5)
-  stroke('M'+upper(-19,14)+'Q'+upper(-25,-7)+' '+upper(-10,-23),'#70afff',2.5)
+  stroke('M'+upper(-19,14)+'Q'+upper(-25,-7)+' '+upper(-10,-23),light,2.5)
  }
  shape('M'+W(-10,-18)+'Q'+W(-14,0)+' '+W(-10,18)+'L'+W(2,17)+
-  'Q'+W(-1,-1)+' '+W(2,-17)+'Z',near?'#1e53af':'#133979',2)
- stroke('M'+W(-7,-14)+'L'+W(-8,-5),'#6298f0',2)
+  'Q'+W(-1,-1)+' '+W(2,-17)+'Z',shade,2)
+ stroke('M'+W(-7,-14)+'L'+W(-8,-5),light,2)
 }
 function lineHand(c,x,y,angle,size=1){
  const {shape,stroke}=painter(c)
@@ -767,7 +1082,9 @@ function rig(canvas){
   const pocket=(1-ease(.58,.79,aimX))*(1-ease(.96,1.42,w/h))
   const delivery=m?ease(.516,.646,castPhase())*(1-ease(.78,.984,castPhase())):0
   const ox=lerp(origin,min(358*sx,w*.245-59*sx),pan)-(reduced?0:24*sx*delivery*pocket)
-  const sway=reduced?0:sin(t*1.6)
+  const zone=log.zone,planks=zone===1||zone===3,shallows=zone===5
+  const sway=reduced||planks||shallows?0:sin(t*1.6)
+  const [, , , , , ,gunwale,hull]=kits[zone]
   const oy=(portrait?h*.839:h*.864)+sx*(3*sway+4*progress)
   c.save();c.translate(ox,oy);c.scale(sx,sx);c.lineCap='round';c.lineJoin='round'
   const twist=m?.twist||0,reach=m?.reach||0,back=m?.back||0
@@ -817,22 +1134,33 @@ function rig(canvas){
    const l=f*tipLen*(1-(m ? .045 : .039)*bow*bow)*lerp(1,extent,ease(.32,1,-sin(a)))
    return [gx+l*cos(a)*projection,gy+l*sin(a)]
   }
+  if(planks)pier(c,zone)
+  else if(!shallows){
+  if(zone===2)shape('M-380 -51L466 -45L520 4L-380 38Z','#364d3d',3)
+  else{
   // Back gunwale and seat.
-  shape('M-380 81L-380 -46Q138 -56 474 -52L523 -30L373 96Z','#8b4142')
+  shape('M-380 81L-380 -46Q138 -56 474 -52L523 -30L373 96Z',hull)
   shape('M-380 -34L474 -41L488 -27L409 72H-380Z','#403348')
   shape('M-28 -46L161 -53L210 -30L-27 -14Z','#dfae82')
+  }
+  }
   // Boy's action cels.
   const [face,boy]=reactions(k,load)
   const liftKid=boy===joy&&!reduced?12*abs(sin(age*7)):9*k.pop+(boy===2?4:0)
   // Junior pivots from the seat as the fish changes direction.
   c.save();c.translate(338,-4)
   if(!reduced)c.rotate(.015*sin(t*2.2)+.064*k.track+.058*k.reach+.02*effort)
-  sprite(c,1,boy,(boy===2?35:0)+k.track*5,-117-liftKid,260)
+  if(shallows){c.beginPath();c.rect(-150,-300,350,288);c.clip()}
+  sprite(c,1,boy,(boy===2?35:0)+k.track*5,-111-(shallows?0:liftKid),shallows?262:260)
   c.restore()
   // Hips stay planted, chest moves around them.
+  if(!shallows){
+  if(planks){c.save();c.beginPath();c.rect(-21,-100,300,111);c.clip()}
   shape('M36 -33Q18 25 83 38L167 27L206 68L265 37Q258 -21 214 -34L160 -55Z','#d1a478')
   shape('M59 -22L127 -28L194 4L169 32L60 32Z','#986153',0)
   line('M199 -25L216 -14L200 -7M218 1L232 28','#4d3340',2)
+  if(planks)c.restore()
+  }
   // Hang the spool below the cork on a short reel foot.
   const axisAngle=Math.atan2(sin(angle)*rise,projection*cos(angle)*(fighting?sweep:1))
   const rx=gx-35*cos(axisAngle)-42*sin(axisAngle),ry=gy-35*sin(axisAngle)+42*cos(axisAngle)
@@ -898,9 +1226,18 @@ function rig(canvas){
   // gripping fingers wrap around the front of the cork.
   shirtArm(c,shoulder,elbow,wrist,axis,true)
   rodHand(c,gx,gy,axisAngle,axis)
+  if(shallows)wading(c,reduced?0:t)
+  else if(planks){
+   // The seat faces the water. The edge board hides the bottom of the cels.
+   shape('M-99 3L394 13L411 45L-120 37Z',gunwale,3)
+   line('M-100 9L392 18',zone===1?'#ffd380':'#afffd5',4)
+   for(let j=0;j<6;j++)disk(c,ink,14+72*j,23+j*1.3,2.7)
+  }else{
+  if(zone===2||zone===4)skiff(c,zone)
+  else{
   // Curved red hull and chrome trim cover the cut line of the seated characters.
-  shape('M-400 15Q190 37 526 -34Q493 62 369 92L-400 134Z','#ae3832',4)
-  shape('M-400 15Q170 43 526 -34L487 12Q240 73 -400 79Z','#ef5e43',0)
+  shape('M-400 15Q190 37 526 -34Q493 62 369 92L-400 134Z',hull,4)
+  shape('M-400 15Q170 43 526 -34L487 12Q240 73 -400 79Z',gunwale,0)
   shape('M-400 10Q177 36 516 -41L528 -34L520 -22Q212 48 -400 29Z','#f3bba3')
   line('M-394 14Q186 38 513 -35','#fff3d5',4)
   line('M-360 81Q258 76 480 17','#652338',5)
@@ -917,6 +1254,7 @@ function rig(canvas){
   const rope='M457 5Q472 18 451 35Q434 50 '+(446+6*sway)+' 65'
   line(rope,ink,7);line(rope,'#ffdaa1',4)
   line('M462 12l-4 3M455 27l4 1M445 39l4 2','#ad643d',1.6)
+  }
   for(let j=0;j<12;j++){
    const x=(j*53+21*sway)%480
    line('M'+x+' '+(101-x*.055-45*(x/478)**6+7*sin(j+t))+'q22 -6 46 1','#ffebc9aa',2.7)
@@ -927,6 +1265,7 @@ function rig(canvas){
    c.globalAlpha=.64*sin(q*PI)
    c.beginPath();c.ellipse(437-q*395,81+q*53+3*sway,25+29*q,4,-.12,.14,PI-.09)
    c.strokeStyle='#ffebbc';c.lineWidth=3;c.stroke()
+  }
   }
   c.restore()
   const tip=rod(1)
@@ -1061,9 +1400,52 @@ function drawCast(tip,x,y){
 }
 function castScale(w,h){return min((w<h?w/721:w/1030)*.87,h*.001111)}
 
+// A longer, silver trout with a soft dorsal, adipose fin and a spotted tail.
+// Its open lip uses the same (17,61) anchor as the other fish.
+function rainbow(c,x,y,size,angle,phase,energy){
+ const {shape,stroke,ink}=painter(c)
+ const bold=size<165?4.8:3.3,kick=sin(phase-3.75)*energy
+ c.save();c.translate(x,y);c.rotate(angle);c.scale(size/360,size/360);c.translate(-180,-90)
+ c.lineJoin='round';c.lineCap='round'
+ c.save();c.translate(273,88);c.rotate(.25*kick);c.scale(1-.15*abs(kick),1)
+ shape('M-10 -16Q14 -14 65 -46Q85 -53 78 -36L68 0L78 35Q80 49 65 43Q25 16 -12 16Z','#6b9693',bold)
+ stroke('M3 -4L67 -34M9 -1L63 -16M7 2L61 6M8 5L64 24','#325261',2)
+ for(let i=0;i<19;i++)disk(c,ink,26+i*13%41,(i*19%45-22)*(.46+(i*13%41)*.019),2.1)
+ c.restore()
+ shape('M129 54Q149 13 164 13L180 52L172 45L168 51Z M238 69Q256 43 263 56L260 77Z','#607f77',bold)
+ stroke('M144 44L160 21M152 45L164 28M160 45L168 36','#294353',2)
+ shape('M128 114Q150 153 167 147L161 123M217 112Q234 139 252 136L239 99','#f39975',bold)
+ const body='M17 61Q83 37 165 49C213 54 251 77 281 71Q291 90 280 105C240 98 201 131 124 132Q63 135 22 106L8 94L32 89Z'
+ shape(body,'#a1d2bd',0)
+ c.save();c.clip(new Path2D(body))
+ shape('M0 78Q94 38 263 78L300 80V0H0Z','#3b7275',0)
+ shape('M12 102Q133 108 290 91V149H0Z','#fff3cb',0)
+ shape('M36 78Q91 64 247 83L279 81V92Q111 99 67 102Z','#ea6f87',0)
+ stroke('M73 92Q170 83 261 89','#ffbeac',4)
+ const spot=randomFor(708)
+ for(let i=0;i<89;i++){
+  const px=46+spot()*230,py=44+spot()*34+(px-46)*.07
+  disk(c,i%4?'#172b3b':'#3a4250',px,py,1.2+spot()*1.68)
+ }
+ stroke('M42 110Q105 144 229 105','#e0af91',7)
+ c.restore()
+ shape(body,null,bold)
+ shape('M78 67Q97 82 76 106Q47 103 37 76','#f3a18a',0)
+ stroke('M76 61Q99 86 76 108M18 61L47 83L11 94Q18 102 31 103','#273247',3.3)
+ shape('M17 61Q10 57 20 56L51 85L23 85Z','#743350',2.4)
+ stroke('M18 60Q37 69 49 84M11 94L44 87','#ffeeb1',4)
+ c.save();c.translate(94,96);c.rotate(kick*.26)
+ shape('M0 0Q19 5 51 26Q26 32 3 12Z','#ec9869',3)
+ stroke('M6 6L37 22M10 11L26 20','#833c46',2)
+ c.restore()
+ disk(c,ink,54,62,12);disk(c,'#f8d682',54,62,9.4);disk(c,ink,53,62,7.4);disk(c,'#fff',51,59,2.9)
+ stroke('M96 51L132 50M159 54L185 58','#dffff3',3)
+ c.restore()
+}
 // Local coordinates are shared by the line anchor, gill, fin and tail joints.
 // Keep the eye and lip stable even on the biggest tail kick.
 function inkBass(c,x,y,size,angle,phase,energy,species=0,submerged=false){
+ if(species===1)return rainbow(c,x,y,size,angle,phase,energy)
  const {shape,stroke,ink}=painter(c)
  c.save();c.translate(x,y);c.rotate(angle);c.scale(size/360,size/360);c.translate(-180,-90)
  c.lineCap='round';c.lineJoin='round'
@@ -1588,6 +1970,7 @@ function showLanding(c,b){
  c.lineWidth=2;c.strokeStyle=gold;c.stroke();c.restore()
 }
 function castCue(c,b){
+ if(mode==='dock'&&w<h)return
  if(recovery)return
  if(!b?.pull){
   if(mode==='dock'){
@@ -1778,7 +2161,7 @@ function swipePrompt(c,dir,label,good=false,fixed=false,fill=0,tone=null,down=fa
  const size=dock?(w<h?min(1.08,w/442,h/785):min(1.04,w/1100,h/536)):
   tall?min(1.23,w/377,h/603):min(1.19,w/727,h/400)
  const cx=dock?w*(w<h?.5:.666):tall?w*(w>h*.84?.432:.5):w*.528
- const cy=dock?h*(w<h?.411:.686):tall?(mode==='fight'||mode==='bite'?max(h*.263,121+32*size):max(h*.30,147+32*size)):h*.813
+ const cy=dock?h*(w<h?.46+.54*dockBand/h:.686):tall?(mode==='fight'||mode==='bite'?max(h*.263,121+32*size):max(h*.30,147+32*size)):h*.813
  const ink='#231631',cream='#fff8d6'
  const [gold,depth]=cueColors[tone||(good?'green':'yellow')]
  const stamp=mode==='fight'?(run?min(runAge,hooked-fightPlan.switched):hooked):age
@@ -1886,7 +2269,7 @@ const banter={
 }
 const nextLine={}
 function quip(event){
- const lines=banter[event]
+ const lines=banter[event==='Trout escaped'?'Bass escaped':event]
  if(!lines)return ''
  const i=nextLine[event]??(Date.now()%lines.length)
  nextLine[event]=(i+1)%lines.length
@@ -1915,12 +2298,12 @@ function tripStatus(){
  const {label,done}=daily(log.zone)
  $('mission').textContent=(done>=2?'✓ ':done+'/2  ')+label
  $('mission').dataset.won=String(done>=2)
- $('tripStatus').textContent=n? n+' of 4 caught · Best '+biggest(rows.slice(0,n)).kg+' kg':'Catch four · Biggest bass wins'
+ $('tripStatus').textContent=n? n+' of 4 caught · Best '+biggest(rows.slice(0,n)).kg+' kg':'Catch four · Biggest fish wins'
 
 }
 function printCard(c,i){
  const day=new Date(c.when).toLocaleString('en-US',{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'})
- const place=(c.trip?waters[c.zone][0]:archiveWaters[c.zone])
+ const place=(c.trip?lakeName(c.zone):archiveWaters[c.zone])
  const title=speciesName(c)+' · '+c.kg+' kg'
  const image='<canvas id="shot'+i+'" width="456" height="456" role="img" aria-label="'+title+'"></canvas>'
  return '<figure>'+image+'<figcaption>'+title+'<br><span>'+place+'<br>'+day+'</span></figcaption></figure>'
@@ -1933,6 +2316,12 @@ function expose(c,i,ready=()=>{}){
  if(!c.trip)return
  const panel=$('shot'+i)
  if(!panel?.getContext)return
+ const backdrop=lakeArt[c.zone]
+ if(!backdrop.naturalWidth&&!backdrop.complete&&backdrop.addEventListener){
+  const retry=()=>{if(panel.isConnected)expose(c,i,ready)}
+  backdrop.addEventListener('load',retry,{once:true})
+  backdrop.addEventListener('error',retry,{once:true});return
+ }
  const photo=portraits[c.shot]
  const pen=panel.getContext('2d')
  if(photo){
@@ -1940,19 +2329,21 @@ function expose(c,i,ready=()=>{}){
   im.onload=()=>{
    if(!panel.isConnected)return
    // Frame the sunset on the opposite side when Junior holds the fish.
-   if(c.shot==='junior'&&backdrop.naturalWidth){
+   if(c.zone===0&&c.shot==='junior'&&backdrop.naturalWidth){
     pen.drawImage(backdrop,0,0,backdrop.naturalHeight*.66,backdrop.naturalHeight*.66,0,0,456,456)
-   }else buildLake(456,456)(pen,c.when*.001)
+   }else buildLake(456,456,1,c.zone)(pen,c.when*.001)
    // Leave sky above the hats, with the lake visible behind the shoulders.
    const height=Math.round(panel.height*.944)
-   pen.drawImage(im,0,panel.height-height,panel.width,height);ready()
+   if(c.zone===0&&c.id===0)pen.drawImage(im,0,panel.height-height,panel.width,height)
+   else familyPrint(pen,c,im)
+   ready()
   }
   im.onerror=()=>{if(panel.isConnected)expose({...c,shot:'jump'},i,ready)}
   im.src=photo
   return
  }
- const net=c.shot==='net',size=net?(c.small?263:+c.kg>=3?337:311):(c.small?292:333)
- buildLake(456,456)(pen,c.when*.001)
+ const net=c.shot==='net'||c.shot==='junior',size=net?(c.small?263:+c.kg>=3?337:311):(c.small?292:333)
+ buildLake(456,456,1,c.zone)(pen,c.when*.001)
  pen.save()
  if(net){
   // Square crop of the water. No horizon in the net close-up.
@@ -1979,11 +2370,11 @@ function expose(c,i,ready=()=>{}){
 }
 function entry(i=0,newFish=false,back=null){
  const n=log.catches.length
- if(!n){modal('Trip photos','Lake Fork','<p>Land four fish. Your heaviest catch wins the trip.</p><p>Pull left, keep touching the screen and flick right on green. Most close fish take the reel. If you see a down arrow after hooking one, pull down in short strokes. Distant fish always take the reel.</p>','Cast a line',again);return}
+ if(!n){modal('Trip photos',waters[log.zone].name,'<p>Land four fish. Your heaviest catch wins the trip.</p><p>Pull left, keep touching the screen and flick right on green. Most close fish take the reel. If you see a down arrow after hooking one, pull down in short strokes. Distant fish always take the reel.</p>','Cast a line',again);return}
  const c=log.catches[i],trip=c.trip?tripOf(c):[],complete=trip.length===tripSize
  const record=c.trip&&log.catches.slice(i+1).every(b=>!b.trip||b.zone!==c.zone||+b.kg<+c.kg)
- const caption=newFish?(+c.kg>=trophyKg?'Trophy bass':record?'Lake best':'Catch')+' · '+trip.length+' of 4':!c.trip?'Archive':waters[c.zone][0]+' · Trip '+c.trip
- modal(caption,c.kg+' kg',printCard(c,0)+(newFish?quip(+c.kg>=trophyKg?'trophy':record||+c.kg>=1.6?'best':'catch'):''),
+ const caption=newFish?(isTrophy(c)?(c.id===1?'Trophy trout':'Trophy bass'):record?'Lake best':'Catch')+' · '+trip.length+' of 4':!c.trip?'Archive':lakeName(c.zone)+' · Trip '+c.trip
+ modal(caption,c.kg+' kg',printCard(c,0)+(newFish?quip(isTrophy(c)?'trophy':record||+c.kg>=1.6?'best':'catch'):''),
   back?back===journal?'Field notes':'Back to trip':newFish?'Cast again':complete?'Trip photos':'Back to lake',
   back||(newFish?again:complete?()=>spread(c):dock),
   back?'':newFish?'Back to lake':n>1?i===n-1?'Latest':'Older':'',newFish?dock:()=>entry((i+1)%n))
@@ -2003,8 +2394,8 @@ function entry(i=0,newFish=false,back=null){
 function spread(c){
  const rows=tripOf(c).reverse(),winner=biggest(rows)
  const cards=rows.map((v,j)=>'<button type="button" id="print'+j+'" class="print'+(winner===v?' best':'')+'" aria-label="View '+speciesName(v)+', '+v.kg+' kg">'+printCard(v,j)+'</button>').join('')
- modal(waters[c.zone][0]+' · Trip '+c.trip,'Biggest fish · '+winner.kg+' kg',
-  '<button type="button" id="saveTrip" aria-label="Trip postcard" title="Trip postcard" disabled><svg viewBox="0 0 28 28" aria-hidden="true"><rect x="2" y="5" width="24" height="18" rx="2"/><path d="M3 19l6-7 6 7 4-4 7 6"/><circle cx="18" cy="10" r="2"/></svg></button><div class="prints">' +cards+'</div>', 'Fish again',()=>{log.zone=c.zone;save();resize();again()},'Back to lake',dock)
+ modal(lakeName(c.zone)+' · Trip '+c.trip,'Biggest fish · '+winner.kg+' kg',
+  '<button type="button" id="saveTrip" aria-label="Trip postcard" title="Trip postcard" disabled><svg viewBox="0 0 28 28" aria-hidden="true"><rect x="2" y="5" width="24" height="18" rx="2"/><path d="M3 19l6-7 6 7 4-4 7 6"/><circle cx="18" cy="10" r="2"/></svg></button><div class="prints">' +cards+'</div>', 'Fish again',()=>{selectLake(c.zone);aim()},'Back to lake',dock)
  paper.dataset.view='spread'
  const hits=rows.filter(v=>v.clean).length
  if(hits)$('kicker').textContent+=' · '+hits+' clean cast'+(hits===1?'':'s')
@@ -2025,10 +2416,10 @@ function renderPostcard(canvas,rows,winner,frames){
  const c=canvas.getContext('2d'),W=canvas.width,H=canvas.height
  const first=rows[0],ink='#251731',ivory='#fff5d5',gold='#ffdb58'
  const date=new Date(rows[3].when).toLocaleDateString('en-US',{month:'long',day:'numeric',year:'numeric'})
- const lake=waters[first.zone][0]
+ const lake=lakeName(first.zone),backdrop=lakeArt[first.zone]
  c.fillStyle=ivory;c.fillRect(0,0,W,H)
  c.save();c.beginPath();c.rect(24,24,W-48,H-48);c.clip()
- if(backdrop.naturalWidth)c.drawImage(backdrop,0,-165,W*1.93,H+170)
+ if(backdrop.naturalWidth)buildLake(W,H,1,first.zone)(c,first.when*.001)
  else {c.fillStyle='#126874';c.fillRect(0,0,W,H)}
  const wash=c.createLinearGradient(0,0,0,H)
  wash.addColorStop(0,'#29133736');wash.addColorStop(.55,'#2e143660');wash.addColorStop(1,'#082d3bbd')
@@ -2065,7 +2456,7 @@ function tripPreview(rows,winner){
  const back=()=>spread(rows[0])
  modal('Trip '+rows[0].trip+' · Four catches','Trip postcard','<canvas width="1440" height="1780" id="souvenir" role="img" aria-label="Four catch photos. Biggest fish '+winner.kg+' kg"></canvas>','Save PNG',()=>{
   const link=document.createElement('a')
-  link.download=waters[rows[0].zone][0].split(',')[0].replaceAll(' ','-')+'-Trip-'+rows[0].trip+'.png'
+  link.download=lakeName(rows[0].zone).split(',')[0].replaceAll(' ','-')+'-Trip-'+rows[0].trip+'.png'
   link.href=$('souvenir').toDataURL('image/png')
   link.click()
  },'Trip photos',back)
@@ -2080,12 +2471,13 @@ const archiveWaters=['Cinder Falls','Frost Lake','Storm Hollow','Sunrise Peak']
 const tripSize=4
 function speciesName(c){
  if(!c.trip)return archiveFish[c.id]
- return c.id===5?'Peacock bass':c.id===3?'Smallmouth bass':c.zone>=2?'Florida bass':'Largemouth bass'
+ return c.id===1?'Rainbow trout':c.id===5?'Peacock bass':c.id===3?'Smallmouth bass':c.zone===2||c.zone===3?'Florida bass':'Largemouth bass'
 }
 const key='mb-fork-ink-1',reel=$('reel'),paper=$('paper'),play=$('play')
 const log={zone:0,catches:[],mute:false,music:true,effects:true,assist:false}
 let storage=true,offline=false
 try{Object.assign(log,JSON.parse(localStorage.getItem(key)||'{}'))}catch{storage=false}
+if(!Number.isInteger(log.zone)||!waters[log.zone])log.zone=0
 function save(){try{localStorage.setItem(key,JSON.stringify(log))}catch{storage=false}}
 function status(){
  $('ready').textContent=!storage?'Progress stays in this session':offline?'Saved on device · Offline ready':'Saved on device'
@@ -2095,7 +2487,7 @@ if(location.protocol!=='file:'&&'serviceWorker' in navigator){
   const base=new URL('./',location.href)
   if(reg.scope!==base.href)return
   const current=new URL(location.pathname,base)
-  const cacheName='mb-ink-fork-v28'
+  const cacheName='mb-ink-fork-v29'
   if((await caches.keys()).includes(cacheName)&&await (await caches.open(cacheName)).match(current.href)){offline=true;status()}
  }).catch(()=>{})
 }
@@ -2211,6 +2603,7 @@ function makeRoom(depth,hold){
 }
 function cueLake(){
  if(!audio||log.mute||scoreZone===log.zone)return
+ if(score&&!score.fallback){scoreZone=log.zone;return}
  const z=scoreZone=log.zone,request=++scoreRequest
  if(score){retire(score.calm);retire(score.action);score=null}
  fetch('lake0.m4a').then(r=>r.arrayBuffer()).then(bytes=>{
@@ -2235,7 +2628,7 @@ function cueLake(){
     mixScore()
    }
    worker.onerror=()=>{worker.terminate();if(request===scoreRequest)scoreZone=-1}
-   worker.postMessage(z)
+   worker.postMessage([0,1,2,3,1,0][z])
   }catch{scoreZone=-1}
  })
 }
@@ -2303,7 +2696,7 @@ function signal(event,pan=0,transpose=1){
 }
 
 const low=.28,high=.70
-let safeTop=10
+let bandFrom=0,dockBand=0,safeTop=10
 let mode='dock',t=0,age=0,progress=0,stroke=0,spin=0,target=0,stress=.42,
  left=0,length=0,id=0,kg=0,heavy=false,run=0,runs=0,slack=0,jump=1,lastTap=-10,count=0,grace=0
 const bg=$('lake').getContext('2d'),front=$('surface').getContext('2d')
@@ -2312,8 +2705,13 @@ let lite=typeof location!=='undefined'&&location.search.includes('lite=1')
 function startModel(){model=rig($('boat'))}
 function resize(){
  const width=play.clientWidth,height=play.clientHeight
+ if(mode==='dock'&&height>0)dockBand=clamp(($('home').getBoundingClientRect().bottom||height*.205)+6,height*.16,height*.30)
  safeTop=Number.parseFloat(window.getComputedStyle?.($('hud')).top)||10
- if($('location').textContent!==waters[log.zone][0])$('location').textContent=waters[log.zone][0]
+ if($('location').textContent!==lakeName(log.zone)){
+  $('location').textContent=lakeName(log.zone)
+  $('lakes').setAttribute('aria-label','Choose a lake, currently '+lakeName(log.zone))
+  document.title='Master Baiter · '+waters[log.zone].name
+ }
  if(document.hidden||width<64||height<64||!Number.isFinite(width+height)){
   sized=false;return false
  }
@@ -2350,11 +2748,17 @@ let castTime=2,reelFinger=null,breach='leap',nextBreak=0,nearBreak=false
 const systemMotion=window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matches||false
 let reduced=log.reduced??systemMotion
 const biteWindow=()=> (count===0?2.35:heavy?1.45:1.85)+(log.assist?1.4:0)
+function headerHeight(){
+ if(reduced)return mode==='dock'?dockBand:0
+ const target=mode==='dock'?dockBand:0
+ return lerp(bandFrom,target,ease(0,.32,age))
+}
 function change(next){
+ bandFrom=headerHeight()
  drawback=null;recovery=null;retryCast=false;reelFinger=null
  play.dataset.still=String(reduced);mode=play.dataset.mode=next;age=0;mixScore()
  const home=mode==='dock'
- if(home)tripStatus()
+ if(home){tripStatus();queueResize();if(!sized)age=.33}
  $('options').hidden=$('home').hidden=$('book').hidden=!home;$('hud').hidden=home
  if(mode==='landing'){$('hud').hidden=true;reel.disabled=true;return}
  reel.disabled=mode==='cast'||mode==='wait'||mode==='result'
@@ -2390,6 +2794,7 @@ function guide(){
  if($('meters').textContent!==title)$('meters').textContent=title
 }
 function aim(){
+ asideUntil=0;$('aside').textContent=''
  soundOn()
  count=atLake().length
  heavy=false
@@ -2409,12 +2814,12 @@ function cast(grade=''){
  clean=grade==='Clean cast'&&accurate
  castGrade=clean?'Clean cast':grade==='Clean cast'?'Wide cast':grade||'Watch the fly'
  controlled=true;strips=maxLoss=0;personality=Math.random()
- id=log.zone===1&&Math.random()<(small?.84:.42)?3:log.zone===3&&Math.random()<.76?5:0
+ id=log.zone===5?1:log.zone===4?3:log.zone===1&&Math.random()<(small?.84:.42)?3:log.zone===3&&Math.random()<.76?5:0
  // A precise cast improves the odds. The fish's mass drives its fight.
- const cap=id===5?3.1:id===3?2.36:[6.45,5.82,5.92,4.7][log.zone]
+ const cap=id===5?3.1:id===3&&log.zone===1?2.36:waters[log.zone].cap
  const roll=Math.random()**(clean?.86:accurate&&!grade?1.62:2.35)
  kg=Number((small?.29+roll*1.11:.98+roll*(cap-.98)).toFixed(2))
- heavy=kg>=3.6
+ heavy=kg>=min(3.6,waters[log.zone].trophy*.76)
  stripSet=!small
  castLoad=grade?(drawback?.load??1):(small?.28:.86)
  castSpeed=drawback?.speed??.55
@@ -2446,7 +2851,7 @@ function setHook(direction){
 
 // Runs depend on the distance the angler has won back, never a fight timer.
 // Every run spends stamina. Missed turns cost line, but never reset stamina.
-const trophyKg=5.5
+// Use local weights for the same fight progression across species.
 let fightPlan
 // The wrist moves first. A damped spring follows it out to the tip.
 // The short delay along the leader is visual only, independent of steering.
@@ -2465,10 +2870,12 @@ function flexTackle(dt){
  }
 }
 function planFight(){
+ const {trophy:trophyKg,cap}=waters[log.zone]
+ const big=min(3.6,trophyKg*.76)
  const trophy=!small&&kg>=trophyKg
  const count=byHand?0:small?1:trophy?7:heavy?5:3
- const power=small?clamp((kg-.29)/1.11):trophy?clamp((kg-trophyKg)/(6.45-trophyKg)):
-             heavy?clamp((kg-3.6)/(trophyKg-3.6)):clamp((kg-.98)/2.62)
+ const power=small?clamp((kg-.29)/1.11):trophy?clamp((kg-trophyKg)/(cap-trophyKg)):
+             heavy?clamp((kg-big)/(trophyKg-big)):clamp((kg-.98)/(big-.98))
  const step=byHand?.238-.047*power:small?.125-.024*power:trophy?.078-.007*power:
             heavy?.088-.009*power:.098-.011*power
  const push=small?.62:trophy?1.60:heavy?1.25:.87
@@ -2553,7 +2960,7 @@ function fightStep(dt){
     plan.flash=crisp?2:1;signal(crisp?'perfect':'turn',0,[1,1,1.125,1.25][min(3,plan.chain)])
    }else{
     plan.chain=0;plan.misses++;plan.flash=-1;controlled=false;signal('miss')
-    if(plan.misses>=2&&!log.assist){lose('Bass escaped','On a run, drag anywhere in the arrow’s direction and hold. When the arrow flips, slide back.');return}
+    if(plan.misses>=2&&!log.assist){lose(id===1?'Trout escaped':'Bass escaped','On a run, drag anywhere in the arrow’s direction and hold. When the arrow flips, slide back.');return}
    }
    plan.flashUntil=hooked+1.15
    run=brakeTime=0;stress=.40;grace=1.3;slack=0;tipEcho=1;plan.rest=.95
@@ -2580,6 +2987,88 @@ function takeLine(){
  // Strong fish give ground briefly when turned, then load the rod again.
  const gain=fightPlan.step*(1+(fightPlan.flash===2?.55+.1*clamp(fightPlan.chain-1,0,2):.22)*fightPlan.rest+.12*clamp(1-left/length))
  retrieve(gain*(stress>=low&&stress<=high?1:.2),false)
+}
+
+// These roadside stops are fictional, even though the lakes are real.
+const stops=[
+ ['Bait & Switch', 'Free worms with every purchase of worms.', 'The bait is fresh. The alibis are frozen.', 'They sell a lure that catches fishermen. I bought two.'],
+ ['Pecos crossing', 'Dad said he could cast over the bridge. We’re down two flies.', 'I counted six trucks while Dad untangled his line.', 'Dad says he’s fishing the shade. The shade moved.'],
+ ['Marsh lookout', 'That bird caught three fish while Dad picked a lure.', 'The egret just gave us the side-eye. We’re on his spot.', 'No rod, no reel, no problem. I want a beak.'],
+ ['On the pier', 'Dad practiced his cast here. That’s his hat in the palm tree.', 'Someone tell the fish this is a fishing pier.', 'Dad brought a folding chair. Guess who’s sitting in it?'],
+ ['The palisades', 'Dad yelled “Fish on!” Even the echo sounded surprised.', 'That echo just doubled our catch.', 'Dad tried to keep his fishing spot a secret. The canyon told everyone.'],
+ ['Mount Hood', 'Dad says he’s waist deep. I’d like a second opinion.', 'I asked Dad how cold the water was. His teeth answered.', 'Dad swears he saw Bigfoot. I think it was a wet labradoodle.']
+]
+const visits=waters.map(()=>0)
+let asideUntil=0,asideText=''
+function visitStop(zone){
+ const stop=stops[zone]
+ asideText=stop[1+visits[zone]++%(stop.length-1)]
+ asideUntil=t+4.8
+ $('aside').textContent=stop[0]+'. '+asideText
+ soundOn();signal('page')
+}
+function selectLake(zone){
+ if(zone===log.zone&&mode==='dock'&&!paper.open)return
+ log.zone=zone;save()
+ asideUntil=0;$('aside').textContent=''
+ dock();document.activeElement?.blur?.();resize();bandFrom=dockBand;render()
+ soundOn();signal('page')
+}
+function lakePicker(){
+ const cards=waters.map((v,i)=>{
+  const n=log.catches.filter(c=>c.trip&&c.zone===i).length
+  return '<button class="destination" id="goLake'+i+'" aria-pressed="'+(log.zone===i)+'">'+
+   '<img alt="" src="'+v.art+'"><strong>'+v.state+'</strong>'+
+   '<span>'+v.name+'</span><small>'+v.view+'</small>'+
+   (n?'<b>'+(n%tripSize?n%tripSize+'/4':'★ '+Math.floor(n/tripSize))+'</b>':'')+'</button>'
+ }).join('')
+ modal('Texas · Florida · Oregon','Pick a lake','<div class="destinations">'+cards+'</div><p class="tourTip">Tap a sparkling landmark before casting to hear from Junior.</p>','Back to dock',dock)
+ paper.dataset.view='lakes'
+ waters.forEach((_,i)=>$('goLake'+i).onclick=()=>selectLake(i))
+}
+$('lakes').onclick=lakePicker
+$('prev').onclick=()=>selectLake((log.zone+waters.length-1)%waters.length)
+$('next').onclick=()=>selectLake((log.zone+1)%waters.length)
+function atStop(x,y){
+ const a=lake.stop
+ return a&&abs(x-a.x)<a.w&&abs(y-a.y)<a.h
+}
+function dockAside(c){
+ if(mode!=='dock'||!lake.stop)return
+ const {x,y,w:half,h:rise}=lake.stop
+ const n=log.zone
+ if(t>=asideUntil){
+  const flash=reduced?.62:clamp(1-abs((t%4.6)-1.1)*1.42)
+  if(flash===0)return
+  c.save();c.translate(x+half*.54,y-rise*.23)
+  c.scale(flash,flash);c.rotate(reduced?0:t*.6)
+  const {shape}=painter(c)
+  shape('M0 -13L2 -2L12 0L2 2L0 13L-2 2L-12 0L-2 -2Z','#fffac0',1.4)
+  c.restore()
+  return
+ }
+ const size=clamp(u*.039,14,21),W=min(w-24,size*22)
+ const cx=clamp(x,W/2+10,w-W/2-10)
+ const cy=h*(w<h?.442+.55*dockBand/h:.465)
+ c.save();c.font='italic 850 '+size+'px system-ui, sans-serif'
+ const lines=['']
+ for(const word of asideText.split(' ')){
+  const i=lines.length-1,s=(lines[i]+' '+word).trim()
+  if(c.measureText(s).width>W-28)lines.push(word)
+  else lines[i]=s
+ }
+ const H=lines.length*size*1.22+size*1.94
+ c.translate(cx,cy)
+ if(!reduced)c.globalAlpha=ease(0,.3,asideUntil-t)
+ const ink='#251630'
+ c.fillStyle='#fff6d8';c.lineWidth=3.6;c.strokeStyle=ink;c.lineJoin='round'
+ c.beginPath();c.moveTo(-W/2+9,-H/2);c.lineTo(-W*.14,-H/2);c.lineTo(clamp(x-cx,-W*.32,W*.32),-H/2-14)
+ c.lineTo(W*.02,-H/2);c.lineTo(W/2,-H/2+1);c.lineTo(W/2-5,H/2);c.lineTo(-W/2,H/2-3);c.closePath();c.fill();c.stroke()
+ c.textAlign='center';c.textBaseline='middle'
+ c.fillStyle='#9c3328';c.fillText(stops[n][0].toUpperCase(),0,-H/2+size*.94)
+ c.fillStyle=ink
+ lines.forEach((line,j)=>c.fillText(line,0,-H/2+size*(2.18+j*1.22)))
+ c.restore()
 }
 
 function retrieve(metres,manual){
@@ -2671,7 +3160,8 @@ play.addEventListener('pointerdown',e=>{
  if(onReel&&mode==='fight'&&!byHand&&!run){e.preventDefault();windStart(e);return}
  if(start||mode==='cast'||mode==='wait'||mode==='result')return
  e.preventDefault()
- if(mode==='dock')aim()
+ const stopTap=mode==='dock'&&!onReel&&atStop(e.clientX,e.clientY)
+ if(mode==='dock'&&!stopTap)aim()
  start={x:e.clientX,y:e.clientY,id:e.pointerId,onReel,phase:mode,moved:false}
  play.setPointerCapture(e.pointerId)
  if(mode==='aim')startCastGesture(e,onReel)
@@ -2681,6 +3171,9 @@ function motion(e){
  if(!start||e.pointerId!==start.id)return
  const dx=e.clientX-start.x,dy=e.clientY-start.y
  if(Math.hypot(dx,dy)>8)start.moved=true
+ if(start.phase==='dock'&&mode==='dock'&&start.moved){
+  aim();start.phase='aim';startCastGesture({clientX:start.x,clientY:start.y},false)
+ }
  if(mode==='aim'&&start.moved){
   if(drawback&&(drawback.pull>0||-dx>4&&-dx>abs(dy)*.62))backStroke(e)
   else if(drawback)point(e.clientX,e.clientY)
@@ -2712,7 +3205,8 @@ play.addEventListener('pointerup',e=>{
  if(!start||start.id!==e.pointerId)return
  const a=start
  motion(e)
- if(a.phase==='fight'&&mode==='fight'&&run&&a.onReel&&!a.moved)tap()
+ if(a.phase==='dock'&&mode==='dock'&&!a.moved)visitStop(log.zone)
+ else if(a.phase==='fight'&&mode==='fight'&&run&&a.onReel&&!a.moved)tap()
  else if(a.phase==='aim'&&mode==='aim'){
   if(drawback?.pull)finishStroke(e)
  }
@@ -2728,6 +3222,9 @@ window.addEventListener('keydown',e=>{
  if(k==='Escape'){e.preventDefault();pause();return}
  if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown',' '].includes(k))return
  if(k===' '&&e.target!==reel&&e.target.closest?.('button'))return
+ if(mode==='dock'&&e.target.closest?.('nav')&&(k==='ArrowLeft'||k==='ArrowRight')){
+  e.preventDefault();selectLake((log.zone+waters.length+(k==='ArrowLeft'?-1:1))%waters.length);return
+ }
  e.preventDefault()
  if(k===' '){
   if(mode==='fight'&&byHand)strip(u*.3)
@@ -2786,13 +3283,13 @@ function land(){
 $('book').onclick=journal
 function pauseCard(){
  const text=mode==='fight'?(run?'Drag in the arrow’s direction and hold. If it flips, drag back.':byHand?'Pull down in short strokes. Let the line relax between pulls.':'Hold the reel to wind. Let go when the reel glows red.'):mode==='bite'?'Tap the reel as soon as you resume.':mode==='wait'||mode==='cast'?'Wait until you see Strike! Then tap the reel once.':'Pull left, wait for green, flick right and lift.'
- modal('Lake Fork · '+(count%4)+' of 4','Paused','<p>'+text+'</p><button class="tab" id="tune">Controls &amp; sound</button>','Resume',resume,'End cast',dock)
+ modal(waters[log.zone].name+' · '+(count%4)+' of 4','Paused','<p>'+text+'</p><button class="tab" id="tune">Controls &amp; sound</button>','Resume',resume,'End cast',dock)
  $('tune').onclick=()=>settings(pauseCard)
 }
 function settings(back){
  const choices=[['music','Music'],['effects','Sounds'],['assist','Easy reel'],['reduced','Less motion']]
  const buttons=choices.map(([key,name])=>'<button class="tab" id="opt'+key+'">'+name+' <b></b></button>').join('')
- modal('Tackle box','Controls & sound','<div class="switches">'+buttons+'</div><p class="note">Easy reel gives you longer to hook a fish, forgives missed turns and limits tension while holding.</p><div class="how"><p><b>Cast</b> Pull left and keep your finger down. When the green arrow appears, flick right and lift. Lift early to cancel. A longer pull and faster flick reach bigger bass.</p><p><b>Hook</b> Tap the orange reel on Strike! You can also swipe up for a close cast or down for a far cast.</p><p><b>Turn</b> Swipe anywhere in the arrow’s direction. Keep your finger down when it turns green. Swipe back when the arrow flips. Consecutive perfect turns give you a bigger reeling bonus. Miss twice and the bass escapes.</p><p><b>Land</b> Hold, tap or rub the green reel. Release on red. Keep the marker in the green zone. For hand line, swipe down in short strokes.</p><p><b>Keyboard</b> ↑ far, ↓ near, ← draw, → cast. Use Space to hook or reel, arrows to steer, Esc to pause.</p></div>','Done',back)
+ modal('Tackle box','Controls & sound','<div class="switches">'+buttons+'</div><p class="note">Easy reel gives you longer to hook a fish, forgives missed turns and limits tension while holding.</p><div class="how"><p><b>Cast</b> Pull left and keep your finger down. When the green arrow appears, flick right and lift. Lift early to cancel. A longer pull and faster flick reach bigger fish.</p><p><b>Hook</b> Tap the orange reel on Strike! You can also swipe up for a close cast or down for a far cast.</p><p><b>Turn</b> Swipe anywhere in the arrow’s direction. Keep your finger down when it turns green. Swipe back when the arrow flips. Consecutive perfect turns give you a bigger reeling bonus. Miss twice and the fish escapes.</p><p><b>Land</b> Hold, tap or rub the green reel. Release on red. Keep the marker in the green zone. For hand line, swipe down in short strokes.</p><p><b>Keyboard</b> ↑ far, ↓ near, ← draw, → cast. Use Space to hook or reel, arrows to steer, Esc to pause.</p></div>','Done',back)
  paper.dataset.view='settings'
  albumBack=back
  for(const [key,name] of choices){
@@ -2814,16 +3311,16 @@ function settings(back){
 $('options').onclick=()=>settings(dock)
 function journal(){
  const rows=atLake(),n=rows.length,goal=daily(log.zone),record=n?biggest(rows):null
- const labels=[['First catch',n>0],['Full trip',n>=4],['Clean cast',rows.some(c=>c.clean)],['3 perfect turns',rows.some(c=>c.perfect>=3)],['Steady hand',rows.some(c=>c.controlled&&!c.small)],['5.5 kg trophy',rows.some(c=>+c.kg>=trophyKg)]]
+ const labels=[['First catch',n>0],['Full trip',n>=4],['Clean cast',rows.some(c=>c.clean)],['3 perfect turns',rows.some(c=>c.perfect>=3)],['Steady hand',rows.some(c=>c.controlled&&!c.small)],[waters[log.zone].trophy+' kg trophy',rows.some(isTrophy)]]
  const badges=labels.map(([name,won])=>'<span class="'+(won?'earned':'')+'">'+(won?'★ ':'☆ ')+name+'</span>').join('')
  const recap='<div class="ledger"><div><b>'+n+'</b>caught</div><div><b>'+(record?record.kg+' kg':'…')+'</b>lake best</div><div><b>'+Math.floor(n/4)+'</b>trips</div></div>'
  const dailyRow='<div class="goal"><b>Today · '+min(2,goal.done)+'/2</b> '+goal.label+'</div>'
- const album=n?'<div class="switches"><button id="record" class="tab">Best fish</button><button id="lastTrip" class="tab">'+(n>=4?'Trip photos':'Last catch')+'</button></div>':'<p>Catch four bass to fill a page. Your biggest wins.</p>'
- modal('Lake Fork · '+(n%4)+' of 4','Field notes',recap+dailyRow+'<div class="badges">'+badges+'</div>'+album,'Fish now',again,log.catches.length?'All catches':'How to fish',log.catches.length?()=>entry():()=>settings(journal))
+ const album=n?'<div class="switches"><button id="record" class="tab">Best fish</button><button id="lastTrip" class="tab">'+(n>=4?'Trip photos':'Last catch')+'</button></div>':'<p>Catch four fish to fill a page. Your biggest wins.</p>'
+ modal(waters[log.zone].name+' · '+(n%4)+' of 4','Field notes',recap+dailyRow+'<div class="badges">'+badges+'</div>'+album,'Fish now',again,log.catches.length?'All catches':'How to fish',log.catches.length?()=>entry():()=>settings(journal))
  paper.dataset.view='journal'
  if(n){
   $('record').onclick=()=>entry(log.catches.indexOf(record),false,journal)
-  $('lastTrip').onclick=()=>n>=4?spread(rows[n%4]):entry(0,false,journal)
+  $('lastTrip').onclick=()=>n>=4?spread(rows[n%4]):entry(log.catches.indexOf(rows[0]),false,journal)
  }
 }
 
@@ -2906,6 +3403,7 @@ function horizon(c,W,H,clock){
 }
 function lakeEdge(c){
  if(mode==='landing'||mode==='result')return
+ if(log.zone===1||log.zone===4)return
  const quiet=reduced?0:t
  c.save()
  // Blades on the near bank stay below the touch targets.
@@ -3037,7 +3535,7 @@ function landingRibbon(c,elapsed,xc,yc,r){
  const size=clamp(u*.072,22,46),s=size/30
  const x=clamp(xc,108*s,w-108*s)
  const y=clamp(yc-r*.81-size,52*s,h*.33)
- const title=fish.record?'NEW LAKE BEST':fightPlan.trophy?'TROPHY BASS':fish.clean?'CLEAN CAST':'LANDED'
+ const title=fish.record?'NEW LAKE BEST':fightPlan.trophy?(id===1?'TROPHY TROUT':'TROPHY BASS'):fish.clean?'CLEAN CAST':'LANDED'
  c.save();c.translate(x,y+(1-q)*size);c.rotate(-.045)
  const scale=s*(q+(reduced?0:.16*sin(PI*q)))
  c.scale(scale,scale);c.lineJoin='round'
@@ -3132,7 +3630,8 @@ function render(){
  if(mode==='fight')fishWake(front,x,y)
  if(mode==='aim'||mode==='dock')castCue(front,drawback)
  lakeEdge(front)
- swipeCoach(front)
+ dockAside(front)
+ if(mode!=='dock'||t>=asideUntil)swipeCoach(front)
  tensionGauge(front)
  $('spool').setAttribute('transform','rotate('+spin.toFixed(1)+')')
 

@@ -1,8 +1,17 @@
-# Master Baiter · Lake Fork
+# Master Baiter
 
 [Play on GitHub Pages](https://santixs-stack.github.io/master-baiter/)
 
-Catch four bass per trip. Your heaviest wins. Field notes tracks the lake record, today’s challenge, six stamps and your photos.
+Tap the lake name under the title to see all six fishing spots. Use the arrows to switch directly. Each lake keeps its own trip, record and daily challenge. Tap the sparkling landmark before casting for a joke. The lakes are real. The illustrations and bait shop are fictional.
+
+- Lake Fork, Texas · Red bass boat and the original sunset bait shack
+- Amistad Reservoir, Texas · Timber dock below the Pecos bridge
+- Lake Okeechobee, Florida · Green jon boat in the marsh
+- Lake Ida, Florida · Painted pier in Delray Beach
+- Lake Billy Chinook, Oregon · Blue drift boat by the palisades
+- Lost Lake, Oregon · Chest waders and rainbow trout under Mount Hood
+
+Catch four fish per trip. Your heaviest wins. Field notes tracks the lake record, today’s challenge, six stamps and your photos.
 
 - Pull left and keep your finger down. Wait for green, flick right, then lift. Lift before the flick to gather the line and try again. Taps never cast. A longer pull and faster flick reach farther.
 - Tap the orange reel on STRIKE! You can also swipe up after a close cast or down after a far cast.
