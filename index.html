@@ -581,6 +581,11 @@ footer button,#paper[data-view=spread] footer button{font:italic 900 17px/1.1 va
 .prizeGoal canvas{position:static;display:block;width:min(80%,32dvh);height:auto;margin:auto}
 .prizeGoal strong,.prizeGoal small{display:block;color:var(--ink)}
 .prizeGoal small{font-size:13px}
+
+#paper .posePicker{display:grid;grid-template-columns: .85fr 1.2fr 1.1fr;gap:4px;max-width:340px;margin:7px auto 11px}
+#paper .posePicker button{border:2px solid var(--ink);border-radius:9px 7px;background:#fff6d5;color:var(--ink);font:900 clamp(12px,3.4vw,14px)/1.08 var(--comic);padding:3px 5px;box-shadow:0 2px var(--ink);text-wrap:balance}
+#paper .posePicker button[aria-pressed=true]{background:#10675b;color:#fffada;box-shadow:inset 0 0 0 1.5px #ffdd6d;transform:translateY(2px)}
+#paper .posePicker button:active{transform:translateY(2px);box-shadow:none}
 </style></head>
 <body>
 <main id="play" data-mode="dock">
@@ -1422,7 +1427,7 @@ function portraitJunior(c,zone,cheer,holding){
 // the local belly and tail depth for every species and weight.
 function familyPrint(c,fish){
  const {id,zone}=fish,dad=fish.shot==='family',trophy=trophyFish(fish)
- const lip=dad&&[0,3,5,6].includes(id)
+ const lip=dad&&canLift(fish)
  const size=printLength(fish.kg,id)*(lip?.9:dad?.95:.88),scale=size/360
  const angle=dad?.078:-.07,cy=345
  const shift=max(0,size-203)*.38
@@ -1474,6 +1479,124 @@ function familyPrint(c,fish){
  }
  inkBass(c,cx,cy,size,angle,2,.16,id,false,true)
  for(const hand of [head,back])inkedHold(c,hand)
+ c.restore()
+}
+
+// Only these four bass share the rolled lower lip in inkBass.
+function canLift(fish){return !!fish.trip&&[0,3,5,6].includes(speciesId(fish))}
+function standingShot(shot){return shot==='standDad'||shot==='standJunior'}
+function juniorShot(shot){return shot==='junior'||shot==='standJunior'}
+
+function portraitDeck(c,zone){
+ const {shape,stroke}=painter(c),[,shade,,,,trim,rail,hull]=kits[zone]
+ if(zone===1||zone===3){
+  shape('M-5 377H461V462H-5Z',clothLight(c,[0,377],[0,460],'#d98a54','#ffce86','#c17349'),3)
+  for(const y of [378,397,424,455]){
+   stroke('M0 '+y+'h456','#562f38',2)
+   stroke('M0 '+(y+2)+'h456','#ffe7a0',1.5)
+   for(let i=0;i<7;i++){
+    c.save();c.translate(i*74-y%37,y)
+    stroke('M0 7q20 -2 48 0m-27 5q17 1 42 -1','#954a3f87',1.4)
+    disk(c,'#65373a',6,12,1.8);c.restore()
+   }
+  }
+ }else{
+  shape('M-6 355Q218 368 462 340V456H-6Z',hull,3)
+  shape('M-6 355Q218 368 462 340V353Q219 382 -6 369Z',rail,2)
+  stroke('M0 358Q218 371 456 343',trim,2)
+  shape('M-6 387L462 373V467H-6Z',clothLight(c,[15,380],[15,456],'#987979','#f5c58f','#be7659'),2.5)
+  stroke('M0 390L456 376','#ffe9b9',3)
+  stroke('M0 414L456 405M0 447L456 441',shade+'66',1.6)
+ }
+}
+function standingLegs(c,zone,jr){
+ const {shape,stroke}=painter(c)
+ const shoe=jr?['#16847f','#124452','#adf3d7']:zone===3?['#285577','#142f51','#99dbdf']:['#995438','#653637','#ffc373']
+ const [light,base,dark]=jr?['#9589ae','#645982','#382e4a']:['#e2bd88','#ac855e','#654049']
+ c.fillStyle='#441b3470';c.beginPath();c.ellipse(136,201,141,14,-.02,0,TAU);c.fill()
+ dockFoot(c,165,72,-.09,1,true,shoe)
+ dockFoot(c,65,76,.08,1,false,shoe)
+ shape('M41 -34L188 -38Q204 -11 199 20L208 66L201 80Q170 92 130 86L113 39L103 86Q67 98 22 83L27 53L23 42Q25 -8 41 -34Z',clothLight(c,[25,31],[208,16],dark,base,light,base,dark,base,light),3.4)
+ shape('M35 -20L188 -25L200 2L147 10L172 15L106 16L119 28L72 10L27 21Z M83 34L120 23L110 57L104 87L87 88L95 55L71 61L94 44Z','#29153160',0)
+ stroke('M26 75Q64 88 103 78M130 78Q172 82 202 70M137 6L142 28L132 34M119 32L158 46',dark,2.5)
+ shape('M37 24L85 30L80 67Q53 70 35 62Z',base,2.6)
+ shape('M35 24L85 27L86 39L58 45L33 36Z',light,2.5)
+ disk(c,dark,58,38,3)
+ stroke('M31 82L58 87M153 86L183 83',light,2)
+}
+function standingKid(c,zone){
+ const {shape,stroke}=painter(c),vest=juniorVests[zone]
+ shape('M65 -172Q100 -188 156 -170Q193 -160 189 -96L182 -44Q199 -31 190 -22L196 -10Q118 9 33 -6L30 -22L41 -41Q23 -138 65 -172Z',clothLight(c,[33,-98],[193,-76],'#af4333','#fa8554','#ffb26e','#ec7443'),3.5)
+ shape('M55 -133Q81 -104 155 -105L173 -132Q149 -85 99 -78L147 -79L106 -61Q122 -40 182 -44L149 -30L96 -39L70 -23Z','#77213766',0)
+ stroke('M124 -15Q153 -15 184 -30M48 -9Q134 -1 187 -13','#923135',2.3)
+ if(vest){
+  shape('M48 -158L92 -177L150 -116L164 -163Q197 -140 192 -92L187 -36Q143 -16 57 -34L45 -97Z',vest,3)
+  shape('M53 -119Q85 -65 144 -55L144 -29L59 -36Z M153 -86Q180 -93 190 -119L184 -70L154 -56Z','#43133550',0)
+  stroke('M149 -114L151 -30M66 -83Q119 -66 187 -82','#342332',10)
+  stroke('M66 -83Q119 -66 187 -82','#71565a',3)
+  stroke('M102 -141L123 -115M176 -132L181 -114','#ffe493',8)
+  shape('M136 -84L164 -85L165 -68L137 -66Z','#5a4855',3)
+  stroke('M143 -79L158 -80','#f9d182',3)
+  stroke('M86 -148Q111 -151 143 -111M164 -152L169 -139M100 -39Q125 -35 139 -36','#fff3ad',2.1)
+  stroke('M117 -108L132 -99M167 -51L178 -57M117 -47L135 -44','#50203896',2)
+ }
+}
+function standingHead(c,zone,jr){
+ c.save()
+ if(jr){
+  // Keep Junior's original hat, cape and scarf, above the standing shirt.
+  c.translate(110,-253);c.scale(.69,.69);c.translate(-254,-151)
+  c.clip(new Path2D('M0 0H512V245L310 245L326 268L295 327L203 281L183 378L168 422H0Z'))
+  c.drawImage(family,0,512,512,512,0,0,512,512)
+ }else{
+  const [x,y,sx,sy]=dadHeadFit[0]
+  c.translate(81,-248);c.rotate(.11);c.translate(24+x,-44+y);c.scale(sx,sy)
+  sprite(c,0,0,0,0,181,zone)
+ }
+ c.restore()
+}
+function standingPrint(c,fish){
+ const {zone,id}=fish,jr=juniorShot(fish.shot)
+ const {shape,stroke}=painter(c),mx=jr?286:295,my=jr?147:133
+ const scale=jr?.65:.71,ox=52,oy=427-scale*206
+ const palette=jr?['#fc915d','#ba493c','#ffd698']:kits[zone],kit=jr?-1:zone
+ c.save();c.lineJoin='round';c.lineCap='round'
+ portraitDeck(c,zone)
+ if(jr){c.translate(456,0);c.scale(-1,1)}
+ c.save();c.translate(ox,oy);c.scale(scale,scale)
+ if(jr){c.save();c.translate(110,0);c.scale(.86,1);c.translate(-110,0)}
+ standingLegs(c,zone,jr)
+ if(jr)c.restore()
+ const r=jr?.88:1
+ const wrist=[(mx-23*r-ox)/scale,(my+7*r-oy)/scale],elbow=[244,jr?-115:-124]
+ shirtArm(c,[155,jr?-135:-162],elbow,wrist,Math.atan2(wrist[1]-elbow[1],wrist[0]-elbow[0]),true,kit,palette)
+ if(jr)standingKid(c,zone)
+ else jacket(c,{point:(x,y)=>[x,y],stretch:0,turn:0,drag:0,lift:0,inhale:0},zone)
+ standingHead(c,zone,jr)
+ // Rest the free hand inside the near pocket.
+ shape('M36 -10Q47 -23 65 -12L85 5L79 18L53 23L36 11Z','#ffae6a',3)
+ stroke('M33 10Q55 29 91 2','#322337',4.5)
+ stroke('M39 17Q61 30 92 7','#ffda95',2.5)
+ shirtArm(c,[57,jr?-133:-161],[15,-71],[48,-8],1.03,true,kit,palette)
+ c.restore()
+ // Pivot at (22,106) on the lower jaw as the weight changes. The palm
+ // passes behind the chin, the thumb curls down inside the open mouth.
+ c.translate(mx,my)
+ c.save();c.scale(r,r)
+ shape('M-31 -1L-18 -15Q-10 -21 2 -12L11 6L-5 17Q-12 24 -29 15Z','#d9744a',2)
+ c.restore()
+ const size=printLength(fish.kg,id)*.735,a=PI/2+.059,s=size/360
+ const dx=-158*s,dy=16*s
+ inkBass(c,-dx*cos(a)+dy*sin(a),-dx*sin(a)-dy*cos(a),size,a,2,.08,id)
+ c.scale(r,r)
+ // Tuck the thumb inside even a small mouth without shrinking the wrist.
+ const thumb=clamp(s/(.705*r),.65,1)
+ c.scale(thumb,1)
+ shape('M-10 -18Q-4 -21 4 -18L13 -12Q18 -8 16 0L15 6Q13 11 8 8Q5 7 5 1L4 -4L-3 -6L-6 1Q1 0 2 5Q3 8 0 11Q1 15 -4 17Q-5 22 -11 22Q-20 21 '+(-23/thumb)+' 15L'+(-29/thumb)+' 11L'+(-28/thumb)+' -3Q'+(-21/thumb)+' -15 -10 -18Z',clothLight(c,[-9,-18],[-8,23],'#ffda90','#ffb16f','#dd7348'),2.2)
+ shape('M-4 -5L-6 1Q-13 1 -17 6L-12 0Z M-22 12Q-15 18 -5 17Q-7 23 -13 21Z','#be573c70',0)
+ stroke('M-6 1Q-13 1 -16 5M0 11Q-7 8 -13 12M-4 17Q-8 16 -11 18M-18 -9Q-11 -14 -4 -12','#853e36',1.55)
+ shape('M9 -1Q11 -3 14 -1L13 5Q10 7 9 4Z','#ffce94',.85,'#b56546')
+ stroke('M-13 -15L-8 -17M9 -11L13 -7M-7 4L-3 4','#ffe3a6',2.3)
  c.restore()
 }
 
@@ -3550,7 +3673,7 @@ function tripStatus(){
 function guideStamp(c,n){
  if(!n)return ''
  const total=Object.keys(species).length,done=n===total
- return '<span class="guideStamp'+(c.shot==='junior'?' onLeft':'')+(done?' complete':'')+'">'+
+ return '<span class="guideStamp'+(juniorShot(c.shot)?' onLeft':'')+(done?' complete':'')+'">'+
   '<strong>'+(done?'Guide complete':'New species')+'</strong>'+
   '<b>Fish guide · '+n+'/'+total+'</b></span>'
 }
@@ -3578,7 +3701,8 @@ function expose(c,i,ready=()=>{}){
   backdrop.addEventListener('load',retry,{once:true})
   backdrop.addEventListener('error',retry,{once:true});return
  }
- const photo=c.shot==='family'||c.shot==='junior'
+ const standing=canLift(c)&&standingShot(c.shot)
+ const photo=standing||c.shot==='family'||c.shot==='junior'
  if(photo){
   const waiting=[family,faces,...printArt].find(im=>!im.naturalWidth&&!im.complete&&im.addEventListener)
   if(waiting){
@@ -3597,7 +3721,8 @@ function expose(c,i,ready=()=>{}){
  const finish=()=>{if(trophyFish(c))prizeSeal(pen);pen.resetTransform();ready()}
  if(photo){
   buildLake(456,456,1,c.zone)(pen,c.when*.001)
-  familyPrint(pen,{...c,id:speciesId(c)})
+  const print=standing?standingPrint:familyPrint
+  print(pen,{...c,id:speciesId(c)})
   finish();return
  }
  const net=c.shot==='net',length=printLength(c.kg,c.id)
@@ -3629,6 +3754,12 @@ function expose(c,i,ready=()=>{}){
  else {spray(pen,splash,336,.21,90+size*.22,661);attachedLine(pen,[0,-12],fishLip(x,y,size,angle),size,16)}
  pen.restore();finish()
 }
+function posePicker(){
+ return '<div class="posePicker" role="group" aria-label="Photo pose">'+
+  '<button type="button" id="tripPose">Original</button>'+
+  '<button type="button" id="dadPose">Dad standing</button>'+
+  '<button type="button" id="kidPose">Jr standing</button></div>'
+}
 function entry(i=0,newFish=false,back=null,backLabel=''){
  const n=log.catches.length
  if(!n){modal('Trip photos',waters[log.zone].name,'<p>Land four fish. Your heaviest catch wins the trip.</p><p>Pull left, keep touching the screen and flick right on green. Most close fish take the reel. If you see a down arrow after hooking one, pull down in short strokes. Distant fish always take the reel.</p>','Cast a line',again);return}
@@ -3638,7 +3769,7 @@ function entry(i=0,newFish=false,back=null,backLabel=''){
  const prize=trophyFish(c)
  const souvenir=prize?'<button type="button" id="savePrize" aria-label="Trophy print" title="Trophy print" disabled><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M3 17V24H25V17M14 3V18M7 11L14 18L21 11" fill="none" stroke="currentColor" stroke-width="3"/></svg></button>':''
  const caption=newFish?(prize?'Trophy catch':record?'Lake best':'Catch')+' · '+trip.length+' of 4':!c.trip?'Archive':lakeName(c.zone)+' · Trip '+c.trip
- modal(caption,c.kg+' kg',souvenir+printCard(c,0,number)+(newFish?quip(prize?'trophy':record||+c.kg>=1.6?'best':'catch'):''),
+ modal(caption,c.kg+' kg',souvenir+printCard(c,0,number)+(canLift(c)?posePicker():'')+(newFish?quip(prize?'trophy':record||+c.kg>=1.6?'best':'catch'):''),
   back?backLabel||(back===journal?'Field notes':'Back to trip'):newFish?'Cast again':complete?'Trip photos':'Back to lake',
   back||(newFish?again:complete?()=>spread(c):dock),
   back?'':newFish?'Back to lake':n>1?i===n-1?'Latest':'Older':'',newFish?dock:()=>entry((i+1)%n))
@@ -3654,16 +3785,30 @@ function entry(i=0,newFish=false,back=null,backLabel=''){
  }
  paper.dataset.view=c.trip?'photo':'plain'
  albumBack=back
- if(prize){
-  const button=$('savePrize')
-  button.onclick=()=>trophyPreview(c,()=>entry(i,newFish,back,backLabel))
-  expose(c,0,()=>{button.disabled=false})
- }else expose(c,0)
+ const button=prize?$('savePrize'):null
+ if(button)button.onclick=()=>trophyPreview(c,()=>entry(i,newFish,back,backLabel))
+ const poses=canLift(c)?[['tripPose',c.originalShot||c.shot],['dadPose','standDad'],['kidPose','standJunior']]:[]
+ function repaint(){
+  if(button)button.disabled=true
+  for(const [key,shot] of poses)$(key).setAttribute('aria-pressed',String(c.shot===shot))
+  const who=juniorShot(c.shot)?'Junior':'Dad'
+  const description=standingShot(c.shot)?who+' standing, holding a bass vertically by its lower jaw. ':''
+  $('shot0').setAttribute('aria-label',description+speciesName(c)+' · '+c.kg+' kg')
+  $('detail').querySelector?.('.guideStamp')?.classList.toggle('onLeft',juniorShot(c.shot))
+  expose(c,0,()=>{if(button)button.disabled=false})
+ }
+ for(const [key,shot] of poses)$(key).onclick=()=>{
+  if(c.shot===shot)return
+  if(!c.originalShot)c.originalShot=c.shot
+  c.shot=shot
+  save();repaint()
+ }
+ repaint()
 }
 function spread(c){
  const rows=tripOf(c).reverse(),winner=biggest(rows)
  const numbers=firstCatchNumbers()
- const cards=rows.map((v,j)=>'<button type="button" id="print'+j+'" class="print'+(winner===v?' best'+((v.shot==='junior')!==numbers.has(v)?' reverse':''):'')+'" aria-label="View '+speciesName(v)+', '+v.kg+' kg'+(numbers.has(v)?', new species '+numbers.get(v)+' of '+Object.keys(species).length:'')+'">'+printCard(v,j,numbers.get(v))+'</button>').join('')
+ const cards=rows.map((v,j)=>'<button type="button" id="print'+j+'" class="print'+(winner===v?' best'+(juniorShot(v.shot)!==numbers.has(v)?' reverse':''):'')+'" aria-label="View '+speciesName(v)+', '+v.kg+' kg'+(numbers.has(v)?', new species '+numbers.get(v)+' of '+Object.keys(species).length:'')+'">'+printCard(v,j,numbers.get(v))+'</button>').join('')
  modal(lakeName(c.zone)+' · Trip '+c.trip,'Biggest fish · '+winner.kg+' kg',
   '<button type="button" id="saveTrip" aria-label="Trip postcard" title="Trip postcard" disabled><svg viewBox="0 0 28 28" aria-hidden="true"><rect x="2" y="5" width="24" height="18" rx="2"/><path d="M3 19l6-7 6 7 4-4 7 6"/><circle cx="18" cy="10" r="2"/></svg></button><div class="prints">' +cards+'</div>'+tripRoute(c.zone), 'Fish again',()=>{selectLake(c.zone);aim()},'Back to lake',dock)
  paper.dataset.view='spread'
@@ -3715,7 +3860,7 @@ function renderPostcard(canvas,rows,winner,frames){
   c.strokeStyle=ink;c.lineWidth=5;c.strokeRect(-292,-318,584,636)
   c.drawImage(frames[i],-271,-296,542,542);c.lineWidth=3;c.strokeRect(-271,-296,542,542)
   c.fillStyle=ink;c.font='700 47px Caveat, cursive';c.fillText(speciesName(fish)+' · '+fish.kg+' kg',0,280,540)
-  const number=numbers.get(fish),side=fish.shot==='junior'?-1:1
+  const number=numbers.get(fish),side=juniorShot(fish.shot)?-1:1
   if(number){
    c.save();c.translate(side*173,-284);c.rotate(-side*.055)
    c.fillStyle=ink;c.fillRect(-109,-39,218,82)
@@ -3774,7 +3919,7 @@ if(location.protocol!=='file:'&&'serviceWorker' in navigator){
   const base=new URL('./',location.href)
   if(reg.scope!==base.href)return
   const current=new URL(location.pathname,base)
-  const cacheName='mb-ink-fork-v45'
+  const cacheName='mb-ink-fork-v46'
   if((await caches.keys()).includes(cacheName)&&await (await caches.open(cacheName)).match(current.href)){offline=true;status()}
  }).catch(()=>{})
 }
@@ -4601,9 +4746,16 @@ function lose(reason,lesson){
 function land(){
  const trip=1+Math.floor(count/tripSize)
  const shots=[['family','net','junior','jump'],['junior','jump','family','net'],['family','jump','junior','net'],['junior','net','family','jump']]
- const shot=shots[(trip-1)%shots.length][count%tripSize]
+ const originalShot=shots[(trip-1)%shots.length][count%tripSize]
  const previous=atLake(),record=previous.length>0&&+kg.toFixed(2)>+biggest(previous).kg
- log.catches.unshift({zone:log.zone,record,chain:fightPlan.bestChain,id,kg:kg.toFixed(2),when:Date.now(),trip,shot,clean,controlled,small,byHand,strips,style:fightPlan.style,perfect:fightPlan.perfect,turns:fightPlan.turns,seconds:Math.round(hooked),turned:!byHand&&runs>0&&maxLoss<=2.35})
+ // Mix the two solo portraits into bass trophies, keeping the trip's
+ // original composition available even after the player changes the pose.
+ let shot=originalShot
+ if(fightPlan.trophy&&canLift({trip,id,zone:log.zone})){
+  const slot=previous.filter(v=>canLift(v)&&trophyFish(v)).length%4
+  if(slot<2)shot=slot?'standJunior':'standDad'
+ }
+ log.catches.unshift({zone:log.zone,originalShot,record,chain:fightPlan.bestChain,id,kg:kg.toFixed(2),when:Date.now(),trip,shot,clean,controlled,small,byHand,strips,style:fightPlan.style,perfect:fightPlan.perfect,turns:fightPlan.turns,seconds:Math.round(hooked),turned:!byHand&&runs>0&&maxLoss<=2.35})
  if(fightPlan.trophy)fightPlan.honor=distinction(log.catches[0])
  if(pinnedFish()?.id===id)log.pins[log.zone]=null
  release();save();change('landing');fx('spray',.52,.92)
