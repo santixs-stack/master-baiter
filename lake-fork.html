@@ -711,61 +711,155 @@ function showLoss(reason){
 // Shirt, shade, highlights, vest, vest shadow, trim, gunwale, hull.
 const kits=[
  ['#2667ce','#133e88','#79beff','#f3682b','#b53123','#ffdc68','#ed5b43','#aa342d'],
- ['#809354','#425238','#c5d986','#397588','#204354','#bee9db','#e17731','#814531'],
+ ['#88995e','#46513c','#c7d397','#397588','#204354','#bee9db','#e17731','#814531'],
  ['#77ccb6','#287982','#cbffde','#ffb932','#cf5f20','#ffed9b','#99bb5d','#385c45'],
- ['#ff7861','#ab3f55','#ffbaa0','#1fbcb9','#136979','#f6d767','#44b29c','#245565'],
+ ['#82b6cc','#3d6382','#d1edf2','#476789','#273854','#fff4d3','#44b29c','#245565'],
  ['#b4453f','#722a39','#f0835b','#ffa52e','#ba4620','#ffec90','#46b9c3','#204f74'],
  ['#adbed1','#647595','#e4f1ff','#dda43b','#964525','#ffe7a2','#729076','#304949']
 ]
-function layers(c){
- const {shape,stroke,ink}=painter(c),zone=log.zone
+// The cast moves the shoulders first. A damped response lets the loose
+// fabric catch up after each stop without changing grip or line physics.
+function garmentMotion(){
+ let last=-1,lake=-1,travel=0,velocity=0
+ return (time,zone,lean,breath,reach,back,brace,pull,pump)=>{
+  const dt=time-last
+  const drive=clamp(lean*3+.6*reach-.54*back+.19*pull-.28*pump,-1,1)
+  if(reduced||lake!==zone||last<0||dt<0||dt>.18){
+   velocity=0;travel=drive
+  }else if(dt>0){
+   // Exact solution for a critically damped spring with a fixed target.
+   const omega=19,decay=Math.exp(-omega*dt),gap=travel-drive
+   const step=(velocity+omega*gap)*dt
+   travel=drive+(gap+step)*decay
+   velocity=(velocity-omega*step)*decay
+  }
+  last=time;lake=zone
+  const drag=clamp(travel-drive,-.8,.8)
+  const inhale=reduced?0:sin(time*2.15)
+  const turn=clamp(.86*reach-.56*back+.75*pull-.35*brace,-1,1)
+  const lift=clamp(back+.44*reach+.72*brace+.36*pump)
+  const stretch=clamp(.44*lift+.45*turn-.12*inhale,-1,1)
+  // Counter-rotate the fabric at the hips so the hem stays on the seat.
+  const point=(x,y,vest=false)=>{
+   const height=ease(-22,-173,y),waist=1-ease(-9,-92,y)
+   const side=(x-112)/91
+   const rib=sin(PI*clamp((-y-12)/190))
+   const a=-lean*waist,dx=x-100,dy=y+30
+   const slip=vest?1.65:1
+   return [100+dx*cos(a)-dy*sin(a)+rib*(turn*8+side*(inhale*2.2-3*lift)+9*drag*slip)+height*turn*3,
+    -30+dx*sin(a)+dy*cos(a)-breath*waist-height*(5*lift+2*inhale)+
+    rib*(side*turn*8+4*drag*slip-4*stretch)+(vest?2.5*drag:0)]
+  }
+  return {point,turn,drag,lift,stretch,inhale}
+ }
+}
+// Store the control points of the tailored panels once. Every seam and its
+// highlights use the same anchors, even as the fabric stretches around a rib.
+const garmentPaths=new Map()
+function garmentPainter(c,pose,vest=false){
+ const {ink}=painter(c)
+ const pin=(x,y)=>pose.point(x,y,vest)
+ function shape(data,fill,width=2.7,line=ink){
+  let commands=garmentPaths.get(data)
+  if(!commands){
+   commands=data.match(/[MLQCZ][^MLQCZ]*/g).map(command=>[
+    command[0],command.slice(1).trim().split(/\s+/).map(Number)])
+   garmentPaths.set(data,commands)
+  }
+  c.beginPath()
+  for(const [verb,p] of commands){
+   if(verb==='Z'){c.closePath();continue}
+   const [x,y]=pin(p[0],p[1])
+   if(verb==='M')c.moveTo(x,y)
+   else if(verb==='L')c.lineTo(x,y)
+   else if(verb==='Q')c.quadraticCurveTo(x,y,...pin(p[2],p[3]))
+   else c.bezierCurveTo(x,y,...pin(p[2],p[3]),...pin(p[4],p[5]))
+  }
+  if(fill){c.fillStyle=fill;c.fill()}
+  if(width){c.lineWidth=width;c.strokeStyle=line;c.stroke()}
+ }
+ return {shape,stroke:(path,color=ink,width=2)=>shape(path,null,width,color),ink,pin}
+}
+function layers(c,pose){
+ const {shape,stroke,ink,pin}=garmentPainter(c,pose),zone=log.zone
  const [shirt,shadow,light,pfd,dark,tape]=kits[zone]
  if(zone===1||zone===3){
-  // Folded fishing shirt collar and a contrasting neck gaiter.
-  shape('M38 -206L74 -238L134 -228L165 -196L149 -170L94 -195L51 -181Z',light,3)
-  shape('M57 -239L122 -234L159 -213L131 -180L76 -200Z',pfd)
-  stroke('M89 -199L124 -192L149 -211',tape,4)
-  shape('M132 -135L180 -142L181 -97L135 -95Z',shadow)
-  shape('M129 -138L180 -145L182 -128L145 -119L130 -124Z',light)
-  disk(c,ink,153,-129,3)
-  stroke('M41 -62L90 -47L128 -45M76 -28L110 -25',shadow,3)
-  if(zone===3)for(let j=0;j<5;j++)flower(c,57+24*j,-41-(j%2)*12,tape)
+  // Soft sun gaiter and an open, vented fishing shirt.
+  shape('M53 -222Q94 -197 158 -217L166 -199L144 -171L93 -183L61 -198Z',clothLight(c,[82,-219],[77,-173],dark,pfd,dark),2.7)
+  shape('M63 -211Q105 -194 158 -208Q133 -193 110 -197L127 -191Q89 -194 63 -211Z',pfd,0)
+  stroke('M73 -208Q111 -193 146 -202M126 -186L139 -186',tape,2)
+  shape('M143 -178L162 -205Q175 -195 178 -173L158 -180L151 -159Z',light,2.4)
+  shape('M39 -185Q39 -206 52 -219Q87 -199 125 -190L146 -174Q123 -181 94 -165L85 -183Q63 -194 39 -185Z',clothLight(c,[77,-215],[70,-167],light,shirt,light),2.5)
+  stroke('M48 -192L54 -211Q88 -193 117 -189M162 -198L171 -182','#fff6dcad',1.8)
+  // Front placket, small snaps and the bellows of the chest pocket.
+  stroke('M155 -173Q195 -108 177 -56L184 -31',shadow,6)
+  stroke('M158 -170Q198 -108 180 -56L187 -32',light,2)
+  for(const [x,y] of [[173,-134],[182,-99],[181,-65],[183,-40]]){
+   disk(c,ink,...pin(x,y),2.8);disk(c,'#fff4db',...pin(x-.4,y-.4),1.7)
+  }
+  shape('M112 -132L165 -137L171 -90L149 -78L118 -83Z',clothLight(c,[122,-135],[160,-78],shadow,shirt,shirt),2.1)
+  stroke('M122 -112L124 -87L149 -82L166 -91M144 -119L147 -94',light,1.7)
+  shape('M110 -136L165 -141L168 -120L144 -110L113 -116Z',shirt,2.1)
+  stroke('M116 -119L144 -114L163 -121',light,2)
+  disk(c,ink,...pin(144,-119),2.5)
+  stroke('M58 -124Q52 -86 62 -65M62 -54L67 -46','#2824397a',2)
+  stroke('M86 -78Q113 -61 149 -62M147 -34L169 -41','#fff9df8a',2.2)
   return
  }
- // Front and back foam panels with bound edges, reflective tape and buckles.
- shape('M30 -166Q29 -193 59 -212L81 -204L55 -133L69 -101L104 -92L135 -181L144 -208L167 -203Q192 -160 197 -109L200 -51Q132 -28 37 -50L28 -102Z',pfd,3.5)
- shape('M32 -151L53 -123L67 -86L149 -59L196 -78L200 -51Q133 -33 38 -50Z',dark,0)
- stroke('M42 -186L34 -137L38 -63M145 -181L153 -190L178 -150',tape,6)
- shape('M174 -166L185 -165L204 -50L191 -47Z',ink,1)
- shape('M41 -158L52 -160L53 -118L40 -121Z M148 -156L168 -164L176 -134L158 -130Z',tape,1.4)
- for(const y of [-95,-67]){
-  shape('M33 '+y+'q69 20 163 1l2 11q-91 19-164 0Z','#252639',2)
-  shape('M149 '+(y+3)+'l21 -2l2 15l-21 2Z','#555967',2)
-  stroke('M154 '+(y+8)+'l11 -1','#c1c4bd',2)
+ // Soft side gusset between the two pads. The armhole opens as the rod lifts.
+ const harness=garmentPainter(c,pose,true)
+ const fill=harness.shape,sew=harness.stroke,P=harness.pin
+ fill('M36 -146Q47 -200 66 -199L147 -177Q184 -127 189 -48Q112 -28 35 -50Q24 -85 36 -146Z',shadow,3)
+ fill('M47 -139Q70 -111 115 -127L152 -96L151 -43Q101 -38 57 -46Z','#35263955',0)
+ fill('M73 -121Q100 -100 118 -99L90 -84L111 -86L92 -65L115 -73L100 -49L77 -53Z',shadow,0)
+ sew('M81 -101L103 -97L87 -88M94 -66L109 -72','#17152696',2)
+ // Back panel with an inset binding and a hem that follows the hip.
+ fill('M61 -212Q31 -200 28 -157Q20 -113 28 -78Q27 -66 31 -61Q24 -54 34 -46Q62 -39 91 -39L95 -101Q64 -116 60 -144Q56 -179 82 -201Z',clothLight(c,[25,-65],[101,-67],dark,pfd,pfd,dark),3.1)
+ fill('M34 -159Q38 -117 72 -103L88 -69Q61 -72 35 -91L41 -83L31 -86Z',dark,0)
+ sew('M54 -195Q28 -166 38 -112M68 -109Q74 -103 87 -101',tape,4)
+ sew('M58 -190Q33 -118 87 -96L85 -53M37 -52L79 -46','#46223b99',1.9)
+ // Front pad and curved zipper. Keep a strip of shirt visible at the armhole.
+ fill('M143 -208Q175 -208 186 -158Q203 -110 197 -83Q203 -76 197 -69Q204 -57 198 -50Q151 -35 110 -39L113 -100Q139 -125 133 -162Z',clothLight(c,[113,-118],[202,-128],dark,pfd,pfd,tape,pfd),3)
+ fill('M116 -96Q147 -101 155 -144Q152 -107 145 -95Q168 -99 183 -118L197 -52Q162 -39 113 -41Z',dark,0)
+ fill('M143 -182L151 -199Q164 -194 171 -176L155 -181L147 -169Z',tape,0)
+ sew('M120 -96Q144 -121 141 -162M123 -49Q163 -50 191 -59','#57253b91',2.3)
+ sew('M172 -175Q197 -116 191 -83L196 -61','#30263a',7)
+ sew('M172 -175Q197 -116 191 -83L196 -61','#947977',1.7)
+ fill('M43 -163L54 -162L52 -129L41 -131Z M149 -158L166 -164L172 -138L155 -131Z',tape,1.8)
+ // Webbing follows the rib cage separately at the sternum and lower ribs.
+ // The buckles are rigid and rotate along the tangent to each strap.
+ for(const [y,mid] of [[-95,-70],[-63,-42]]){
+  const a=P(30,y),b=P(111,mid),end=P(198,y-4)
+  const belt='M'+a+'Q'+b+' '+end
+  const draw=painter(c)
+  c.save();c.translate(0,3);draw.stroke(belt,'#301c3b52',12);c.restore()
+  draw.stroke(belt,ink,10);draw.stroke(belt,'#413a49',6)
+  draw.stroke('M'+[a[0]+3,a[1]-2]+'Q'+[b[0],b[1]-2]+' '+[end[0]-2,end[1]-2],'#94808b',1.5)
+  const f=.73+.044*pose.turn+.018*pose.drag
+  const at=i=>lerp(lerp(a[i],b[i],f),lerp(b[i],end[i],f),f)
+  const tangent=i=>lerp(b[i]-a[i],end[i]-b[i],f)
+  c.save();c.translate(at(0),at(1));c.rotate(Math.atan2(tangent(1),tangent(0)))
+  draw.shape('M-12 -6Q-12 -8 -8 -8H9L12 -5V5L9 8H-9L-12 5Z','#353141',2.1)
+  draw.stroke('M-8 4V-4H-4M5 -4H8V4M-2 -3H3','#afa59a',2.3)
+  c.restore()
  }
  if(zone===5){
-  shape('M34 -50Q104 -31 196 -49L192 -6Q121 5 38 -8Z','#516658',3)
+  shape('M34 -48Q104 -31 196 -48L192 -6Q121 5 38 -8Z','#516658',3)
   stroke('M37 -37Q107 -18 193 -36','#24313a',11)
   shape('M142 -36L169 -39L170 -24L143 -20Z','#72797c',2.5)
   stroke('M148 -32L163 -34','#e1d4aa',3)
  }
 }
-function flower(c,x,y,color){
- for(let k=0;k<5;k++)disk(c,color,x+4*cos(1.257*k),y+4*sin(1.257*k),3.2)
- disk(c,'#673749',x,y,2)
-}
 function sleevePattern(c,upper,F,length,along){
  const zone=log.zone
- if(zone===3){
-  for(let i=0;i<4;i++){flower(c,...upper(i*22,-14+21*(i%2)),'#fff0a2');flower(c,...F(length*(.19+i*.21),-9+18*(i%2)),'#fff0a2')}
- }else if(zone===4){
+ if(zone===4){
   const {stroke}=painter(c)
   for(const [fn,len] of [[upper,along],[F,length]]){
    for(let k=0;k<len-5;k+=24)stroke('M'+fn(k,-37)+'L'+fn(k,37),'#371c388c',8)
    for(let k=-13;k<=13;k+=23)stroke('M'+fn(0,k)+'L'+fn(len,k),'#3617328c',9)
    stroke('M'+fn(0,-6)+'L'+fn(len,-6),'#ffb8758c',1.9)
   }
- }else if(zone===2||zone===1){
+ }else if(zone===2){
   const {stroke}=painter(c)
   stroke('M'+F(length*.35,-20)+'L'+F(length*.34,22),kits[zone][2],9)
   stroke('M'+F(length*.45,-20)+'L'+F(length*.44,22),kits[zone][1],3)
@@ -1008,7 +1102,11 @@ function familyPrint(c,fish,print){
   shape('M244 283L283 269L340 320L402 277L429 304L410 391L255 402Z',z===2?'#49c4c1':z>=4?'#be472a':'#ff9827',4)
  }else{
   shape('M17 231L71 203L159 258L204 229L223 273L178 254L142 291L76 255L76 285Z',light,4)
-  if(z===3)for(let i=0;i<5;i++)flower(c,25+50*i,277+i%2*16,tape)
+  stroke('M137 291L156 371',shade,5)
+  stroke('M143 293L162 372',light,2)
+  shape('M42 273L108 289L103 340L67 348L33 323Z',cloth,2.6)
+  shape('M41 274L108 289L102 306L66 307L39 292Z',light,2)
+  disk(c,ink,68,299,3)
  }
  c.restore()
  c.save();c.beginPath()
@@ -1157,23 +1255,49 @@ function painter(c){
  function stroke(data,color=ink,width=2){shape(data,null,width,color)}
  return {shape,stroke,ink}
 }
-function jacket(c){
- const {shape,stroke}=painter(c),[shirt,shadow,light]=kits[log.zone]
- shape('M46 -4Q10 -83 33 -174Q44 -230 98 -242L151 -229Q174 -200 178 -164Q209 -110 190 -48L197 -27Q150 -3 46 -4Z',shirt)
- shape('M42 -159Q56 -85 129 -64L101 -81L187 -49L153 -49L190 -31Q109 -3 47 -8Q19 -96 42 -159',shadow,0)
- // Folded hood behind the neck, with a deep lining and a lit rolled hem.
- if(log.zone===0||log.zone===2||log.zone>=4){
- shape('M93 -230Q39 -257 6 -213Q-7 -191 22 -167L52 -148L91 -193L145 -204Z',shadow,3.5)
- shape('M10 -214Q36 -246 77 -231L114 -205Q76 -211 51 -178Q12 -184 10 -214Z',shirt,0)
- shape('M9 -203Q15 -237 62 -237L91 -220Q41 -229 9 -203Z',light,0)
- shape('M8 -204Q30 -225 62 -218L111 -204Q79 -207 53 -195Q27 -182 8 -204Z','#101e48',2.4)
- stroke('M9 -207Q29 -227 61 -220L92 -211',light,3.2)
- stroke('M17 -196Q30 -186 51 -193L66 -198','#3558a2',2.3)
+// Use local coordinates so the light wraps across each turning piece of cloth.
+function clothLight(c,start,end,...colors){
+ const g=c.createLinearGradient(...start,...end)
+ colors.forEach((color,i)=>g.addColorStop(i/(colors.length-1),color))
+ return g
+}
+function jacket(c,pose){
+ const {shape,stroke}=garmentPainter(c,pose),[shirt,shadow,light]=kits[log.zone]
+ const hood=log.zone!==1&&log.zone!==3
+ const outline='M42 -5Q33 -12 39 -24Q29 -28 36 -38Q22 -79 29 -137Q34 -191 55 -209Q83 -232 141 -217Q164 -208 175 -170Q207 -122 190 -60Q199 -53 192 -43Q187 -38 199 -28Q206 -20 191 -15Q139 4 42 -5Z'
+ shape(outline,clothLight(c,[16,-100],[239,-86],shadow,shirt,shirt,shirt,light),3)
+ c.save();c.clip()
+ // Cast shadow beneath the near arm, gathered fabric at the sitting hip.
+ c.globalAlpha=.64
+ c.translate(0,-39);c.scale(1,1+.17*pose.stretch);c.translate(0,39)
+ shape('M23 -171Q83 -109 196 -114L177 -88Q136 -81 88 -97Q110 -81 151 -74Q109 -72 87 -81Q116 -58 172 -61Q109 -38 58 -58L71 -42Q112 -23 186 -40Q144 -22 89 -23L121 -16L46 -1L17 -30Z',shadow,0)
+ shape('M34 -90Q47 -62 104 -44Q62 -52 36 -66ZM34 -39Q70 -16 140 -21Q87 -7 33 -23ZM111 -68Q142 -62 192 -78Q170 -65 111 -68Z',shirt,0)
+ shape('M32 -114Q27 -73 45 -49L39 -69L50 -61Q36 -80 32 -114ZM150 -31Q181 -36 192 -45L185 -35Z',light,0)
+ c.globalAlpha=1
+ shape('M48 -101Q51 -83 70 -72L63 -83Q89 -61 125 -60Q82 -58 48 -87M73 -36Q99 -31 159 -45Q127 -30 73 -36','#3521394d',0)
+ stroke('M46 -64Q53 -53 71 -49M63 -88L71 -80M142 -28L167 -32','#26173399',1.6)
+ stroke('M36 -37Q53 -29 79 -30M40 -23L58 -19M158 -48Q187 -53 193 -63M186 -32L192 -28','#26172d94',1.9)
+ c.restore()
+ stroke('M38 -13Q113 -4 197 -23','#2c1d376b',2)
+ stroke('M50 -11Q124 -5 190 -22','#fff2d87d',1.6)
+ if(hood){
+  c.save();c.translate(76,-206);c.rotate(-.14*pose.drag+.049*pose.lift);c.translate(-76,206)
+  shape('M97 -228Q48 -254 11 -222Q-1 -211 7 -193Q18 -173 40 -161L61 -169Q71 -193 109 -194Z',clothLight(c,[60,-234],[45,-166],light,shirt,shadow),3.1)
+  shape('M10 -203Q36 -228 78 -215L105 -200Q74 -201 54 -179Q20 -183 10 -203Z','#1e2440',2.2)
+  shape('M14 -201Q35 -186 65 -195L48 -182Q29 -183 14 -201Z',shadow,0)
+  stroke('M11 -210Q32 -233 66 -225M19 -187L38 -174',light,2.6)
+  stroke('M25 -216Q50 -226 67 -219M36 -184L50 -188','#413352ad',1.7)
+  c.restore()
  }
- shape('M64 -238L55 -220Q141 -164 162 -216L132 -245Z','#e38b53')
- stroke('M108 -202Q149 -173 169 -210M139 -191L135 -145M156 -190L168 -153','#132758',2.5)
- stroke('M145 -91L180 -84M79 -39Q94 -34 145 -39','#112954',2)
- layers(c)
+ // Tuck the neck behind the collar. Shape the shadow under the jaw.
+ shape('M69 -249Q68 -222 53 -214Q89 -184 135 -182Q159 -188 156 -211L139 -245Z','#ed985d',2.6)
+ shape('M69 -243Q85 -214 158 -216L147 -196Q114 -200 91 -208L81 -215L80 -209L64 -220Z','#b85941',0)
+ stroke('M65 -217Q84 -203 104 -199','#ffd395',3)
+ if(hood){
+  shape('M53 -215Q89 -193 131 -191L162 -209L169 -194Q150 -175 133 -175Q85 -181 50 -200Z',shirt,2.5)
+  stroke('M64 -205Q102 -185 130 -185L153 -196',light,2.6)
+ }
+ layers(c,pose)
 }
 // A continuous shirt silhouette. The inside seam gathers at the elbow
 // while the outside edge rolls around it. No shoulder or elbow end caps.
@@ -1183,7 +1307,8 @@ function shirtArm(c,shoulder,elbow,wrist,axis,near){
  const a=Math.atan2(ey-sy,ex-sx),b=Math.atan2(wy-ey,wx-ex)
  const turn=clamp(Math.atan2(sin(a-b),cos(a-b)),0,2.85)
  const along=Math.hypot(ex-sx,ey-sy),length=Math.hypot(wx-ex,wy-ey)
- const radius=near?23:20,bulge=near?32:26
+ const bunch=clamp(turn/1.8)
+ const radius=near?21+3*bunch:20,bulge=near?31+3*bunch:26
  const tuck=min(.68*along,.62*length,radius*Math.tan(turn*.5))
  const roll=radius*4/3*Math.tan(turn*.25)
  const point=(x,y,angle)=>(s,v)=>[x+cos(angle)*s-sin(angle)*v,y+sin(angle)*s+cos(angle)*v]
@@ -1192,18 +1317,21 @@ function shirtArm(c,shoulder,elbow,wrist,axis,near){
  const fold=clamp(turn/1.75),pinch=-Math.hypot(radius,tuck)
  const armpit=upper(-9,bulge-1),neck=upper(-13,-bulge+3)
  const outline='M'+armpit+
-  'C'+upper(13,bulge+6)+' '+U(-36,radius-1)+' '+U(0,radius)+
+  'C'+upper(13,bulge+5)+' '+U(-33,radius-2)+' '+U(-22,radius+1)+
+  'Q'+U(-15,radius+2+5*bunch)+' '+U(-10,radius+1)+'L'+U(0,radius+2)+
   'C'+U(roll,radius)+' '+F(-roll,radius)+' '+F(0,radius)+
-  'C'+F(length*.31,radius+3)+' '+W(-23,16)+' '+W(-11,18)+
+  'Q'+F(12,radius+2+4*bunch)+' '+F(19,radius+1)+
+  'C'+F(length*.4,radius+3)+' '+W(-31,15)+' '+W(-25,18)+
+  'Q'+W(-20,18+5*bunch)+' '+W(-11,18)+
   'L'+W(2,16)+'L'+W(2,-16)+'L'+W(-10,-18)+
   'C'+W(-30,-17)+' '+F(min(length-22,tuck+25),-radius-3)+' '+F(tuck+5,-radius)+
   'Q'+crease(0,pinch+2*fold)+' '+U(-tuck-6,-radius)+
-  'C'+U(-tuck-23,-radius-1)+' '+upper(18,-bulge-7)+' '+neck
+  'C'+U(-tuck-23,-radius-1)+' '+upper(18,-bulge-4)+' '+neck
  // Match the shoulder to the torso fill, leaving the armhole open.
  const body=outline+' C'+upper(-26,-16)+' '+upper(-32,19)+' '+armpit+' Z'
  const [shirt,shade,light]=kits[log.zone]
  c.save()
- shape(body,near?shirt:shade,0)
+ shape(body,near?clothLight(c,upper(0,-bulge),upper(0,bulge+12),light,shirt,shirt,shirt,shade):shade,0)
  c.clip(new Path2D(body))
  shape('M'+upper(-14,14)+'Q'+upper(18,31)+' '+U(-24,15)+
   'L'+U(-40,10)+'C'+U(-10,16)+' '+F(6,19)+' '+F(length*.48,10)+'L'+F(length*.32,17)+
@@ -1214,30 +1342,61 @@ function shirtArm(c,shoulder,elbow,wrist,axis,near){
   shape('M'+F(tuck+6,-19)+'Q'+F(length*.67,-24)+' '+W(-13,-13)+
    'Q'+F(length*.69,-19)+' '+F(tuck+6,-16),light,0)
  }
+ const v=length*.58
+ // A separate light across the forearm keeps the fabric rounded at full flex.
+ if(near){
+  shape('M'+F(-6,-14)+'Q'+F(v,-36)+' '+W(2,-21)+'L'+W(-6,19)+
+   'Q'+F(v,26)+' '+F(-7,17)+'L'+F(5,12)+'L'+F(-5,3)+'Q'+F(15,11)+' '+F(-6,-14),
+   clothLight(c,F(v,-29),F(v,25),light,shirt,shirt,shirt,shade),0)
+ }
  sleevePattern(c,upper,F,length,along)
+ if(near){
+  if(log.zone===3){
+   // Small embroidered fish on the upper sleeve.
+   c.save();c.translate(...upper(4,-1));c.rotate(a-.46)
+   shape('M-9 -1Q0 -11 13 -3Q7 5 -2 4L-11 1L-17 5L-15 0L-18 -6Z','#25435b',1.4)
+   stroke('M-7 0Q-1 -4 6 -3','#a8e3df',1.9)
+   disk(c,'#ffe5a2',8,-3,1.3);c.restore()
+  }
+  // The seams follow each bone. Fold fan tightens at the inside of the elbow.
+  shape('M'+upper(-19,-18)+'Q'+upper(-5,-35)+' '+upper(21,-27)+
+   'Q'+upper(4,-27)+' '+upper(-19,-18),light,0)
+  shape('M'+upper(-16,1)+'Q'+upper(-10,21)+' '+upper(19,25)+
+   'L'+upper(9,18)+'Q'+upper(20,23)+' '+U(-9,17)+'Q'+U(-48,30)+' '+upper(-21,24)+'Z','#321b3647',0)
+  stroke('M'+upper(-16,-19)+'Q'+upper(-30,10)+' '+upper(-3,28),'#231b3575',1.7)
+  stroke('M'+upper(-11,-20)+'Q'+upper(-19,-9)+' '+upper(-16,0),'#fff2d995',1.9)
+  shape('M'+U(-39,-20)+'Q'+U(-26,-2)+' '+U(-18,11)+'L'+U(-19,1)+
+   'L'+U(-7,12)+'L'+U(-19,-14)+'Z','#2d1b363b',0)
+  stroke('M'+U(-30,-11)+'Q'+U(-25,1)+' '+U(-15,8)+'M'+F(16,-14)+'L'+F(29,6),'#30183083',1.5)
+  stroke('M'+F(18,15)+'Q'+F(length*.55,19)+' '+W(-17,12),'#21183277',1.8)
+  stroke('M'+F(v,-17)+'Q'+F(v+5,-21)+' '+W(-17,-13),'#fff8e9a3',2.5)
+  stroke('M'+W(-30,-16)+'L'+W(-21,-5)+'M'+W(-38,16)+'L'+W(-26,4),'#30193174',1.8)
+ }
  // Two compressed fabric folds, widening as the wrist pulls back.
  shape('M'+U(-tuck-24,-radius-3)+'L'+crease(-1,pinch+12*fold)+
   'L'+crease(7,pinch+7*fold)+'L'+crease(16,pinch+19*fold)+
   'L'+F(tuck+15,-radius-3)+'L'+crease(0,pinch-10)+'Z',shade,0)
  stroke('M'+crease(0,pinch+3)+'Q'+crease(-2,pinch+9)+' '+crease(5,pinch+7+6*fold)+
-  'M'+U(-tuck-19,-radius+8)+'L'+crease(-7,pinch+16*fold),'#15326c',1.65)
+  'M'+U(-tuck-19,-radius+8)+'L'+crease(-7,pinch+16*fold),'#361a37aa',1.65)
  stroke('M'+W(-12,-17)+'L'+W(-25,-6)+'M'+W(-23,7)+'L'+W(-13,15),shade,1.6)
  c.restore()
  stroke(outline,ink,2.6)
  // A dark shoulder seam separates the sleeve from the folded hood.
  if(near){
-  stroke('M'+armpit+'C'+upper(-26,29)+' '+upper(-35,-9)+' '+neck,ink,3.5)
+  stroke('M'+armpit+'C'+upper(-26,29)+' '+upper(-35,-9)+' '+neck,ink,2.5)
   stroke('M'+upper(-19,14)+'Q'+upper(-25,-7)+' '+upper(-10,-23),light,2.5)
  }
  shape('M'+W(-10,-18)+'Q'+W(-14,0)+' '+W(-10,18)+'L'+W(2,17)+
   'Q'+W(-1,-1)+' '+W(2,-17)+'Z',shade,2)
  stroke('M'+W(-7,-14)+'L'+W(-8,-5),light,2)
+ if(near){disk(c,ink,...W(-5,6),2.6);disk(c,light,...W(-5.4,5.6),1.6)}
 }
 function lineHand(c,x,y,angle,size=1){
  const {shape,stroke}=painter(c)
  c.save();c.translate(x,y);c.rotate(angle);c.scale(size,size)
  shape('M-21 6Q-24 -17 -10 -19Q-1 -29 11 -20Q24 -21 23 -10Q30 -3 23 4Q27 10 19 15Q20 24 5 23L-13 18Z','#faad65')
  shape('M-20 3Q-3 17 19 12Q13 25 -12 17Z','#ce6845',0)
+ stroke('M-15 -11Q-10 -19 -1 -14M12 -13L15 -10','#ffd398',3)
  stroke('M-19 -3Q-16 -16 -5 -12L8 -6Q9 1 -2 1L-9 -1M23 -10L12 -12M23 4L11 0M19 15L9 11')
  c.restore()
 }
@@ -1263,6 +1422,7 @@ function rodHand(c,x,y,rodAxis,wristAxis){
  c.restore()
 }
 function rig(canvas){
+ const dress=garmentMotion()
  let grip=0,lastDraw=0
  const c=canvas.getContext('2d'),{shape,stroke:line,ink}=painter(c)
  return (w,h,t,progress,pump,flick,bend,steer,scale,haul,spin,wind,load,loose,m,k)=>{
@@ -1286,18 +1446,20 @@ function rig(canvas){
   const brace=progress*(.25+load*.7)+pump*.22
   const fighting=mode==='fight'||mode==='landing'
   const sidePull=fighting?steer*progress:0
-  const lean=-.155*twist-.135*brace+(sidePull<0?.077:.14)*sidePull+.009*sway
+  const lean=-.189*twist+.042*reach-.025*back-.135*brace+(sidePull<0?.077:.14)*sidePull+.009*sway
   const effort=mode==='fight'&&run&&!reduced?sin(runAge*12)*1.9:0
-  const breath=sway*2+effort
+  const breath=sway*2+effort+(reduced?0:1.4*sin(t*2.15))-3*back+3*reach
+  const windup=reduced?0:(mode==='cast'||mode==='aim'?m?.haul||0:0)
+  const cloth=dress(t,zone,lean,breath,reach,back,brace,sidePull,pump+.4*windup)
   // Rotate the shoulder with the same pivot as the collar. Let the
   // shoulder blade travel forward on delivery and lift under a load.
-  const shoulder=[100-24*cos(lean)+137*sin(lean)+10*reach-4*back,
-   -30+breath-24*sin(lean)-137*cos(lean)-6*back-6*reach-5*brace]
+  const shoulder=[100-24*cos(lean)+137*sin(lean)+14*reach-6*back+6*sidePull,
+   -30+breath-24*sin(lean)-137*cos(lean)-10*back-5*reach-6*brace-2*cloth.inhale-5*windup]
   // In a relaxed pose the elbow points toward the camera. Project
   // the bones into the side view before solving, easing to full reach.
   const ready=1-ease(0,.93,max(abs(flick),reach,progress,back))
   const gx=m?.gripX??224+8*ready+57*reach-18*back-20*back*(1-back)-12*brace+sidePull*27
-  const gy=m?m.gripY+breath:-195-17*ready-106*flick-64*progress-34*pump-57*reach-36*back*(1-back)+breath+(portrait?2:12)*sidePull+9*abs(sidePull)
+  const gy=m?m.gripY+sway*2+effort:-195-17*ready-106*flick-64*progress-34*pump-57*reach-36*back*(1-back)+breath+(portrait?2:12)*sidePull+9*abs(sidePull)
   const angle=-.108-(m?.angle??(.47+.64*progress))-.2*pump+(fighting?-.17*progress+.41*sidePull-(portrait?.18:0)*max(0,sidePull):0)
   const tipLen=portrait?367:348
   // In the narrow side view the rod points into the lake, out of plane.
@@ -1378,8 +1540,8 @@ function rig(canvas){
   const farAxis=Math.atan2(off[1]-farElbow[1],off[0]-farElbow[0])
   shirtArm(c,[145+sin(lean)*148,-177+breath],farElbow,off,farAxis,false)
   c.save();c.translate(100,-30+breath);c.rotate(lean);c.translate(-100,30)
-  jacket(c)
-  c.save();c.translate(108,-292);c.rotate(-.223*(m?.look||0)+progress*.06+.013*sway+(reduced?0:.032*effort+.055*k.track-.085*k.cheer))
+  jacket(c,cloth)
+  c.save();c.translate(108+5*cloth.turn,-292-4*cloth.lift-2*cloth.inhale);c.rotate(-.045*cloth.turn-.223*(m?.look||0)+progress*.06+.013*sway+(reduced?0:.032*effort+.055*k.track-.085*k.cheer))
   sprite(c,0,face,0,0,181);c.restore();c.restore()
   // Flex travels to the tip after the wrist stop.
   const path=Array.from({length:25},(_,j)=>rod(j/24))
@@ -2689,7 +2851,7 @@ if(location.protocol!=='file:'&&'serviceWorker' in navigator){
   const base=new URL('./',location.href)
   if(reg.scope!==base.href)return
   const current=new URL(location.pathname,base)
-  const cacheName='mb-ink-fork-v31'
+  const cacheName='mb-ink-fork-v32'
   if((await caches.keys()).includes(cacheName)&&await (await caches.open(cacheName)).match(current.href)){offline=true;status()}
  }).catch(()=>{})
 }
