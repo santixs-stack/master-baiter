@@ -2095,7 +2095,8 @@ if(location.protocol!=='file:'&&'serviceWorker' in navigator){
   const base=new URL('./',location.href)
   if(reg.scope!==base.href)return
   const current=new URL(location.pathname,base)
-  if((await caches.keys()).includes('mb-ink-fork-v27')&&await (await caches.open('mb-ink-fork-v26')).match(current.href)){offline=true;status()}
+  const cacheName='mb-ink-fork-v28'
+  if((await caches.keys()).includes(cacheName)&&await (await caches.open(cacheName)).match(current.href)){offline=true;status()}
  }).catch(()=>{})
 }
 
