@@ -765,7 +765,9 @@ function rig(canvas){
   const wide=m?.wide||0,pan=m?.pan||0
   const sx=lerp(unit*(1+.05*progress),castScale(w,h),wide)
   const origin=portrait?16*unit:max(16*unit,(w-1150*unit)*.18)
-  const ox=lerp(origin,min(358*sx,w*.245-59*sx),pan)
+  const pocket=(1-ease(.58,.79,aimX))*(1-ease(.96,1.42,w/h))
+  const delivery=m?ease(.516,.646,castPhase())*(1-ease(.78,.984,castPhase())):0
+  const ox=lerp(origin,min(358*sx,w*.245-59*sx),pan)-(reduced?0:24*sx*delivery*pocket)
   const sway=reduced?0:sin(t*1.6)
   const oy=(portrait?h*.839:h*.864)+sx*(3*sway+4*progress)
   c.save();c.translate(ox,oy);c.scale(sx,sx);c.lineCap='round';c.lineJoin='round'
@@ -789,7 +791,10 @@ function rig(canvas){
   const narrow=1-ease(1.1,1.94,w/h)
   const forward=m?ease(.518,.638,castPhase()):0
   const side=1-.19*narrow
-  const available=(w*aimX-ox-.072*u)/sx-gx
+  // Leave room beyond the tip for the entire loop to unroll on
+  // a portrait phone, even at minimum casting distance.
+  const clearance=.072+narrow*delivery*(.072+.078*pocket)
+  const available=(w*aimX-ox-clearance*u)/sx-gx
   const projection=lerp(side,clamp(available/(tipLen*max(.1,cos(angle))),.18,side),forward)
   const rod=(f)=>{
    const bow=(m?.flex||0)*.98+progress*(.31+load*.84+.025*effort)
@@ -815,7 +820,8 @@ function rig(canvas){
   shape('M59 -22L127 -28L194 4L169 32L60 32Z','#986153',0)
   line('M199 -25L216 -14L200 -7M218 1L232 28','#4d3340',2)
   // Hang the spool below the cork on a short reel foot.
-  const rx=gx-35*cos(angle)-42*sin(angle),ry=gy-35*sin(angle)+42*cos(angle)
+  const axisAngle=Math.atan2(sin(angle),projection*cos(angle))
+  const rx=gx-35*cos(axisAngle)-42*sin(axisAngle),ry=gy-35*sin(axisAngle)+42*cos(axisAngle)
   const crank=[rx+14*cos(spin),ry+14*sin(spin)]
   // Follow the handle only when engaged. Slide back to the line
   // during a run instead of teleporting between the two grips.
@@ -840,7 +846,7 @@ function rig(canvas){
    line(seg,ink,7.4-j*.19);line(seg,j%6?'#b26b37':'#ffd570',4.6-j*.16)
   }
   line('M'+off+'Q'+(off[0]+16)+' '+(off[1]+39+loose*28)+' '+[gx+8,gy]+'L'+path.map(([x,y],j)=>[x+5*(1-j/24),y+5*(1-j/24)]).join('L'),'#ffed86',1.6)
-  c.save();c.translate(gx,gy);c.rotate(angle)
+  c.save();c.translate(gx,gy);c.rotate(axisAngle)
   shape('M-58 -5L-42 -5L-38 -9L38 -8L44 0L39 8L-38 9L-42 5L-58 5Z','#ebb36b')
   line('M-39 0L37 -2','#fff2bc',3);line('M-31 -7V7M29 -7V7','#7c4637',2)
   shape('M-50 6L-23 8L-31 14L-31 25L-39 25L-39 14L-50 11Z','#ac7749',2.4)
@@ -859,7 +865,7 @@ function rig(canvas){
   const drop=sqrt(max(0,upper**2-along**2))
   const elbow=[shoulder[0]+(dx*along-dy*drop)/span,shoulder[1]+(dy*along+dx*drop)/span]
   const forearm=Math.atan2(gy-elbow[1],gx-elbow[0])
-  const axis=forearm+clamp(angle-forearm,-.64,.64)*.38
+  const axis=forearm+clamp(axisAngle-forearm,-.64,.64)*.38
   const wrist=[gx-23*cos(axis),gy-23*sin(axis)]
   shirtArm(c,shoulder,elbow,wrist,axis,true)
   rodHand(c,gx,gy,axis)
@@ -934,7 +940,7 @@ function castingPose(){
   gripX:232-33*elbow+30*reach-17*close,gripY:-212-94*elbow-49*reach,
   haul:ease(.12,.236,s)-ease(.29,.426,s)+ease(.472,.58,s)-ease(.6,.77,s),
   twist:.39*turn-.28*(ease(.431,.595,s)-ease(.66,.94,s)),
-  wide:reduced?1:1-ease(.68,.997,s),pan:reduced?.42:1-ease(.423,.81,s)}
+  wide:reduced?1:1-ease(.68,.997,s),pan:reduced?.42:1-ease(.423,w<h?.673:.81,s)}
 }
 // A traveling fold. The rod leg grows while the fly leg runs out.
 // The leader rolls over last, clearing the tip before dropping to the rise.
@@ -1773,7 +1779,7 @@ if(location.protocol!=='file:'&&'serviceWorker' in navigator){
   const base=new URL('./',location.href)
   if(reg.scope!==base.href)return
   const current=new URL(location.pathname,base)
-  if((await caches.keys()).includes('mb-ink-fork-v20')&&await (await caches.open('mb-ink-fork-v20')).match(current.href)){offline=true;status()}
+  if((await caches.keys()).includes('mb-ink-fork-v21')&&await (await caches.open('mb-ink-fork-v21')).match(current.href)){offline=true;status()}
  }).catch(()=>{})
 }
 
