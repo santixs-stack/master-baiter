@@ -538,8 +538,8 @@ footer button,#paper[data-view=spread] footer button{font:italic 900 17px/1.1 va
 #nextStop{display:block;max-width:34%;text-align:right}
 #nextStop span{display:inline}
 #paper .lakeStars{font:900 18px/1 system-ui;letter-spacing:0;color:#ffdc48;white-space:nowrap;text-shadow:0 1px var(--ink)}
-#paper .lakeView{position:relative}
-#paper .destination .lakeStars{position:absolute;bottom:4px;margin:0;left:4px;padding:3px 6px 5px;background:#281735;border-radius:6px 3px;font-size:14px}
+#paper .destination .lakeView{position:relative;display:block;width:100%;margin:0;padding:0}
+#paper .destination .lakeStars{position:absolute;color:#ffdf5b;font:900 14px/1 system-ui;letter-spacing:1px;bottom:4px;margin:0;left:4px;padding:3px 6px 5px;background:#281735;border-radius:6px 3px}
 #paper .fishCard[aria-pressed=true]{background:#abf1d5;box-shadow:0 2px var(--ink),inset 0 0 0 2px #229e79}
 .fishCard[aria-pressed=true] b{background:#126456;color:#fffde2}
 #paper .fishCard:focus-visible,#tourOpen:focus-visible,#nextStop:focus-visible{outline:3px solid #da5224;outline-offset:2px}
@@ -3514,7 +3514,7 @@ if(location.protocol!=='file:'&&'serviceWorker' in navigator){
   const base=new URL('./',location.href)
   if(reg.scope!==base.href)return
   const current=new URL(location.pathname,base)
-  const cacheName='mb-ink-fork-v41'
+  const cacheName='mb-ink-fork-v42'
   if((await caches.keys()).includes(cacheName)&&await (await caches.open(cacheName)).match(current.href)){offline=true;status()}
  }).catch(()=>{})
 }
