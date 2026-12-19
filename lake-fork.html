@@ -950,8 +950,8 @@ function garmentPainter(c,pose,vest=false){
  }
  return {shape,stroke:(path,color=ink,width=2)=>shape(path,null,width,color),ink,pin}
 }
-function layers(c,pose){
- const {shape,stroke,ink,pin}=garmentPainter(c,pose),zone=log.zone
+function layers(c,pose,zone){
+ const {shape,stroke,ink,pin}=garmentPainter(c,pose)
  const [shirt,shadow,light,pfd,dark,tape]=kits[zone]
  if(zone===1||zone===3){
   // Soft sun gaiter and an open, vented fishing shirt.
@@ -1253,6 +1253,7 @@ function skiff(c,zone){
 
 // These seams use coordinates on the two original 300-unit reaction rows.
 // Each panel follows the shoulder, scarf and elbow of that specific pose.
+const juniorVests=['#ff9827','','#45cec1','','#bd492b','#c34b2b']
 const vestCuts=[
  ['M120 162Q127 145 145 161L170 184L183 171Q190 186 175 233L158 228L152 209Q153 170 120 162Z M112 198L124 237L99 249L107 226Z','M152 210L179 213M107 227L117 222','M143 167L151 177'],
  ['M97 138L109 135Q119 169 138 185L161 176L139 232L128 246L90 242L100 233Q118 236 114 222L128 226Q136 215 124 213Q133 202 123 200Q133 184 104 196L88 205L97 177Q111 145 97 138Z','M132 212L146 214M95 188L114 190','M111 158L116 172'],
@@ -1316,172 +1317,163 @@ function printLength(kg,id){
 }
 function basketLength(kg,id,r){return printLength(kg,id)*r/247}
 
-// The two original poses are composed in the same local coordinates with
-// Dad on the left. Keep the faces, hair and hat brims from the posed art.
-function portraitHeads(c,print,dad){
- c.save()
- if(!dad){c.translate(456,0);c.scale(-1,1)}
- const mask=dad?
-  'M0 0H456V221L408 234L383 235Q374 253 348 266Q323 280 285 243L244 244L217 226L215 212C207 285 88 267 60 207L60 188L15 180Z':
-  'M0 0H456V188L405 192C409 247 357 257 323 258Q259 255 251 222L242 205L232 225L206 238L187 240Q150 299 101 254L82 246L53 242L0 223Z'
- c.clip(new Path2D(mask));c.drawImage(print,0,0,456,430);c.restore()
+// Reuse the inked hands from the original two fishing portraits. Each
+// outline follows the point where fingers meet the fish. Map only the
+// skin onto the current catch, never its painted fish or clothing.
+const printHands={
+ jaw:[0,246,196,'M245 190Q249 209 304 207Q352 205 363 229Q375 255 348 276Q360 311 314 336Q306 373 263 384Q238 413 193 397C109 367 90 256 123 190Q135 165 152 137Q166 110 198 100Q236 81 273 101Q279 112 256 146Q239 171 245 190Z'],
+ dad:[0,895,299,'M743 367L780 360Q772 300 831 304Q831 276 853 264Q876 250 897 268Q923 232 971 264Q1018 242 1037 289Q1073 395 974 407Q955 435 904 424Q866 448 830 430Q762 448 743 367Z'],
+ tail:[1,366,277,'M244 292Q250 258 287 264Q313 221 350 242Q380 221 410 250Q439 232 455 268Q497 263 495 320Q488 378 430 380C361 408 250 365 244 292Z'],
+ belly:[1,696,299,'M562 324L600 322Q604 282 645 293Q654 262 694 273Q725 243 749 269Q797 228 821 294L846 291Q856 348 797 370Q753 407 678 393Q568 409 562 324Z']
 }
-const coralKit=['#ff9869','#c6573d','#ffd197']
-const juniorVests=['#ff9827','','#45cec1','','#bd492b','#c34b2b']
-function portraitClothes(c,z,dad){
- const [shirt,shade,light,front,side,trim]=kits[z]
- const {shape,stroke,ink}=painter(c),dock=!juniorVests[z]
- const shadeTo=(a,b,...colors)=>clothLight(c,[a,260],[b,330],...colors)
- // Dad's collar and hood sit behind the chin. The gaiter tucks into
- // the open collar at the two docks.
- shape('M-48 500L-23 292Q-18 238 53 222L181 204Q263 225 275 362L283 477Z',shadeTo(-8,246,shade,shirt,shirt,shade),4)
- if(!dock){
-  shape('M8 285C-15 218 34 186 83 195L204 201Q257 228 224 275L146 305Z',shadeTo(14,74,light,shirt,shade),4)
-  stroke('M13 249Q25 215 64 215',light,4)
- }
- shape('M71 196L193 198L196 262L154 294L61 241Z','#ffaf6d',3.5)
- shape('M74 204L191 214L191 268Q125 280 74 233Z','#bc593e',0)
- if(dock){
-  shape('M54 227Q117 279 206 247L203 286L155 324L61 266Z',shadeTo(66,181,side,front,side),3)
-  stroke('M82 258Q144 289 194 266M135 286L158 295',trim,2.4)
-  shape('M36 243L60 221Q85 254 155 313L96 289L83 308Z M155 313L205 239L227 264L191 307L186 290Z',shadeTo(51,147,light,shirt,light),3)
-  stroke('M155 314L165 490',shade,8);stroke('M159 316L169 490',light,2)
-  for(const y of [328,367,406]){disk(c,ink,156+(y-313)*.073,y,4);disk(c,trim,155+(y-313)*.073,y-1,2.5)}
-  shape('M64 321L132 330L127 389L92 398L56 378Z',shirt,2.8)
-  shape('M64 320L133 328L131 350L96 355L62 339Z',light,2.7)
-  disk(c,ink,97,345,3.4)
- }else{
-  shape('M46 226Q138 303 211 249L223 268Q170 331 132 310L43 248Z',shirt,3)
-  stroke('M69 251Q156 309 206 263',light,3)
-  for(const flip of [false,true]){
-   c.save()
-   if(flip){c.translate(297,19);c.scale(-.83,1)}
-   shape('M2 326Q-1 267 44 235L100 269Q93 323 154 338L155 492L0 492Z',shadeTo(8,146,side,front,front,side),4)
-   shape('M28 295Q37 266 51 258L79 275L68 308Z',trim,2.5)
-   stroke('M92 279Q85 334 146 346L146 490',trim,3)
-   stroke('M19 369L150 390',ink,16);stroke('M20 367L149 388','#514052',7)
-   c.restore()
-  }
- }
- // Junior's hat flaps hang behind the shoulders and the scarf overlaps
- // the vest neckline. Keep the camera-facing side of the cap intact.
- c.save();if(!dad)c.translate(-15,5)
- shape('M254 196L400 184Q420 239 445 293L400 315L241 287Z','#62485c',4)
- shape('M282 211L321 251L287 291L264 278Z M393 221L404 271L368 266Z','#392939',0)
- shape('M208 490L227 338Q236 281 307 270L367 267Q425 261 476 357L508 470Z',shadeTo(234,430,'#ce5941','#ff9869','#ffb37b','#cf5844'),4)
- shape('M305 233L359 241L356 289L328 303L305 280Z','#ed8b59',3)
- if(!dock){
-  shape('M246 309Q256 276 283 276L336 327L387 270Q426 276 432 324L420 490L246 490Z',shadeTo(250,406,'#61203480',juniorVests[z],juniorVests[z],'#75303b90'),3.5)
-  stroke('M265 302L272 336M399 297L397 327','#ffe698',11)
-  stroke('M336 328L338 490M250 377L426 370',ink,9)
-  stroke('M252 375L425 368','#6a5663',3)
- }
- shape('M277 280Q287 256 303 263Q318 281 336 284L367 260Q385 250 394 276Q354 316 333 322Q294 313 277 280Z','#d7bce1',3.6)
- shape('M285 284Q325 309 367 286Q344 306 316 302L338 312Q310 312 285 284Z','#846584',0)
- stroke('M295 267Q309 291 347 289M337 284L375 261',ink,3)
- stroke('M290 277Q300 290 326 294M357 289L382 269','#fff1ff',3)
+function inkedHold(c,hand){
+ const [sheet,u,v,mask]=printHands[hand.key]
+ c.save();c.translate(hand.x,hand.y);c.rotate(hand.angle);c.scale(hand.s,hand.s)
+ if(sheet)c.scale(-1,1)
+ c.translate(-u,-v)
+ c.clip(new Path2D(mask))
+ c.drawImage(printArt[sheet],0,-990,1440,1440)
  c.restore()
 }
-// Portraits use a bent elbow with the forearm reaching towards the lens.
-// Draw both shoulders in outside-in coordinates. The cuff ends at the
-// wrist of the supporting hand, even when the fish fills the frame.
-function portraitSleeve(c,g,kit){
- const {shape,stroke,ink}=painter(c),[base,shade,light]=kit
- const {x,y,s,adult,tilt}=g
- c.save()
- if(!adult){c.translate(456,0);c.scale(-1,1)}
- const wx=x-s*(52*cos(tilt)+23*sin(tilt)),wy=y+s*(23*cos(tilt)-52*sin(tilt))
- const ex=adult?22:44,ey=adult?412:407
- const k=adult?1:.81
- c.save();c.translate(ex,ey);c.scale(k,k)
- const sleeve='M-38 8C-42 -30 -40 -99 -24 -134C-8 -173 46 -173 66 -135C81 -108 65 -69 59 -43Q63 -38 58 -29L50 -2C44 33 20 44 -9 39Q-38 33 -38 8Z'
- shape(sleeve,clothLight(c,[-36,-94],[66,-68],shade,base,base,base,light),3.6)
- c.clip(new Path2D(sleeve))
- shape('M-40 33V-151Q-23 -161 0 -161C-32 -143 -28 -74 -18 -55L-25 -65Q-23 -44 2 -31Q15 -43 50 -48L35 -39L68 -51V26Z',shade,0)
- shape('M-2 -151C28 -169 70 -140 66 -108Q57 -134 34 -140L45 -139Q31 -150 -2 -151',light,0)
- stroke('M-18 -132Q-2 -150 15 -147M58 -111L55 -91',light,2.4)
- stroke('M47 -62Q50 -80 62 -99M-24 -54Q-15 -44 -7 -40',shade,2.5)
- c.restore()
- // Rotate about the elbow. A curved cuff wraps around the base of the wrist.
- const a=Math.atan2(wy-ey,wx-ex),d=Math.hypot(wx-ex,wy-ey)/k
- c.save();c.translate(ex,ey);c.rotate(a);c.scale(k,k)
- const top='7 -44Q'+d*.48+' -44 '+(d-12)+' -30Q'+(d-6)+' -32 '+(d+3)+' -27'
- const bottom='Q'+(d+8)+' -2 '+(d+2)+' 26Q'+(d-6)+' 31 '+(d-14)+' 29C'+d*.58+' 32 8 52 -22 34Q-42 21 -40 -4'
- const forearm='M-40 -4C-38 -29 -22 -44 '+top+bottom+'Z'
- shape(forearm,clothLight(c,[0,-40],[0,39],light,base,base,base,shade),0)
- c.save();c.clip(new Path2D(forearm))
- shape('M-46 -4Q-25 26 5 24L-1 20Q21 27 '+d+' 15V53H-47Z',shade,0)
- shape('M-12 -35Q3 -44 '+d*.76+' -29Q'+d*.49+' -34 18 -30L24 -33Q6 -37 -12 -35',light,0)
- shape('M'+(d-12)+' -33q-8 17 0 43l-8 -10q7 16 6 33h25v-68Z',shade,0)
- stroke('M'+(d-5)+' -26q5 24 0 49',base,3.5)
- c.restore()
- stroke(forearm,ink,3.5)
- stroke('M-16 -38Q-5 -44 12 -37M2 -44Q15 -44 28 -33',shade,2.4)
- shape('M9 -42Q25 -38 34 -24L22 -34L26 -27Q20 -37 9 -42 M-34 19Q-18 23 -7 20L-16 24L-10 26Q-23 27 -34 19',shade,0)
- // The far side of the hand is behind the fish. Carry the wrist angle
- // into the visible hand so the cuff never cuts across the knuckles.
- g.bend=a-tilt
- c.restore()
- c.translate(x,y);c.rotate(tilt);c.scale(s,s)
- shape('M-44 18Q-38 0 -34 -8Q-29 -18 -10 -17L14 -11L21 12Q2 33 -43 26Z','#cd6843',2.8)
- c.restore()
-}
-
-// The thumb stays behind the fish. The visible knuckles and wrist form
-// one contour, with the little finger tucked nearer the heel of the hand.
-function portraitHand(c,g){
+// Work from the outside of the sleeve towards the wrist. When the fish
+// is held closer, the forearm is foreshortened, with the cuff in front.
+function photoArm(c,hand,zone,adult,right){
  const {shape,stroke,ink}=painter(c)
- const {x,y,s,adult,tilt}=g
+ const [fabric,shade,light]=adult?kits[zone]:['#ff9b6b','#c55b3e','#ffd39e']
  c.save()
- if(!adult){c.translate(456,0);c.scale(-1,1)}
- c.translate(x,y);c.rotate(tilt);c.scale(s,s)
- const edge=(dx,dy)=>[-52+dx*cos(g.bend)-dy*sin(g.bend),23+dx*sin(g.bend)+dy*cos(g.bend)].join(' ')
- const fingers=adult?
-  'Q-18 -12 -13 -5L-6 -16C-2 -22 6 -22 8 -15L13 -22C20 -31 32 -24 27 -13C35 -23 45 -14 40 -3L31 14':
-  'Q-17 -13 -13 -5L-9 -16C-6 -24 6 -26 8 -15L11 -26C14 -36 30 -32 27 -17C32 -27 44 -21 40 -7L31 14'
- const hand='M'+edge(3,-18)+'Q-35 6 -26 -4'+fingers+'Q25 24 12 29Q-6 42 -29 38L'+edge(3,18)+'Q'+edge(7,0)+' '+edge(3,-18)+'Z'
- shape(hand,clothLight(c,[0,-20],[5,41],'#ffcf8a','#ffb26b','#ffae68','#e9804c'),3.3)
- c.save();c.clip(new Path2D(hand))
- shape('M-65 -5Q-54 21 -39 30Q-9 39 12 24L10 28Q31 17 39 1L37 43H-60Z','#c66442',0)
- shape('M-43 9Q-36 10 -28 4L-37 13L-33 11Q-39 17 -43 9','#ffda91',0)
- shape('M-26 14Q-12 17 -6 8Q-6 19 11 11Q8 21 25 15Q12 27 -11 27L-6 24Q-21 25 -26 14','#f69654',0)
- c.restore()
- stroke('M-13 -5L-21 6Q-25 10 -29 10M8 -15Q1 -6 -2 2Q-5 10 -12 14M27 -13Q22 -7 18 3Q15 11 8 15',ink,2.35)
- if(!adult)stroke('M27 -17L27 -12',ink,2.35)
- stroke('M-15 6Q-12 5 -9 8M5 4Q9 3 12 6M25 4Q28 3 31 6M-30 23Q-24 30 -13 30','#bf5a37',1.65)
- // Follow the foreshortened curve of each fingertip.
- for(const [u,v,r] of (adult?[[-21,-1,.66],[0,-12,.51],[20,-17.5,.48],[34,-8,.38]]:[[-21,-1,.6],[-1,-13,.36],[19,-22,.26],[34,-12,.28]])){
-  c.save();c.translate(u,v);c.rotate(r)
-  if(u===-21)c.scale(.68,.68)
-  shape('M-4 1Q-4 -5 0 -5Q4 -5 4 1Q1 4 -4 1','#ffce92',1,'#d8754d')
-  stroke('M-3 -2Q-1 -6 2 -4','#fff0b3',1.8)
+ if(right){c.translate(456,0);c.scale(-1,1)}
+ const lip=hand.key==='jaw',h=hand.s
+ const wx=(right?456-hand.x:hand.x)-(lip?103:right?22:25)*h
+ const wy=hand.y+(lip?121:adult?142:124)*h
+ const sx=adult?55:(right?65:299)
+ const sy=adult?297:right?336:344,k=adult?1:.78
+ const ex=right?(adult?219:60):adult?24:256,ey=464
+ const a=Math.atan2(wy-ey,wx-ex)
+ const d=Math.hypot(wx-ex,wy-ey)/k
+ if(!right||!adult){
+  c.save();c.translate(ex,ey);c.scale(k,k)
+  const x=(sx-ex)/k,y=(sy-ey)/k
+  const upper='M-42 4Q-47 -51 '+(x-46)+' '+y+'c6 -56 85 -64 91 -6Q52 -56 46 -4Q35 42 0 41Q-43 41 -42 4Z'
+  shape(upper,clothLight(c,[-42,-42],[x+50,-22],shade,fabric,fabric,light,fabric),3.4)
+  c.clip(new Path2D(upper))
+  shape('M-46 -163Q-34 -84 -10 -63L-20 -82Q-6 -55 24 -49L12 -45L54 -46V42H-55Z',shade,0)
+  shape('M-43 -75Q-27 -34 15 -39L-5 -31Q-23 -29 -43 -53Z',fabric,0)
+  c.save();c.translate(x,y)
+  shape('M-38 -10Q-16 -58 25 -32Q4 -40 -14 -25L-9 -31Q-26 -24 -38 -10',light,0)
+  stroke('M-37 -1Q-30 -22 -12 -26','#fff4d795',3)
+  stroke('M32 -24Q46 8 20 50M23 46L8 71M-34 20Q-41 33 -30 53','#33162d80',2.1)
+  if(adult&&zone===3){
+   shape('M-16 -2Q-2 -15 17 -4Q8 7 1 6L-8 2L-18 7L-14 0L-18 -6Z','#25435b',1.7)
+   stroke('M-11 -2Q-4 -6 7 -5','#a8e3df',2)
+   disk(c,'#ffe5a2',10,-4,1.7)
+  }
   c.restore()
+  if(adult&&zone===4)sleevePattern(c,(q,v)=>[x+v-q*x/180,y+q],()=>[0,0],0,180,zone)
+  c.restore()
+ }else{
+  shape('M235 311Q198 307 192 373L178 475H242Z',shade,3.6)
  }
+ c.save();c.translate(ex,ey);c.rotate(a);c.scale(k,k)
+ // The elbow remains round at close range, then tapers to a ribbed cuff.
+ const forearm='M-41 1C-40 -32 -19 -49 17 -45Q'+d*.66+' -41 '+(d-12)+' -30q9 -4 17 2q7 28 0 56q-8 7 -18 4C'+d*.49+' 39 -37 64 -41 1Z'
+ shape(forearm,clothLight(c,[0,-44],[0,42],light,fabric,fabric,fabric,shade),3.4)
+ c.clip(new Path2D(forearm))
+ shape('M-35 5Q-20 25 22 20L8 27Q30 28 '+d+' 14V60H-50Z',shade,0)
+ stroke('M-29 -16Q-17 -45 18 -38',light,3.1)
+ shape('M-31 -19Q-13 -52 17 -40L10 -38L29 -31Q-4 -40 -31 -19',light,0)
+ if(adult)sleevePattern(c,()=>[0,0],(q,v)=>[q,v],d,0,zone)
+ c.translate(d,0)
+ stroke('M-25 -27Q-53 -33 -68 -27M-34 22L-54 28','#33162d70',2.1)
+ stroke('M-33 -24Q-49 -29 -66 -23','#ffefbd80',2.7)
+ shape('M-10 -30L-26 -13L-21 -11L-14 2L-30 17L-17 11L-18 35H13V-36Z',shade,0)
+ shape('M-12 -30Q-17 2 -12 33L9 29V-30Z',shade,2.3)
+ stroke('M-7 -22L-8 -9',light,3.2)
+ stroke('M-26 -21L-17 -14M-31 17L-15 5','#2d1d3388',2.3)
+ c.restore()
+ // Turn the opening of the sleeve towards the lens. The wrist is inside
+ // the rolled rim and the fingers curl over the near edge of the fish.
+ c.translate(wx,wy);c.rotate(lerp(a,-1.48,.54))
+ const radius=h*(lip?96:111)
+ c.scale(radius/30,radius/30)
+ shape('M-16 -32Q-25 0 -16 32Q8 36 14 21Q26 0 13 -23Q9 -34 -16 -32Z',shade,2.9)
+ stroke('M-10 -27Q-14 -15 -14 -6',light,2.7)
+ shape('M-6 -24Q-13 1 -6 23Q8 28 17 9Q24 -15 8 -23Z','#311e34',2)
+ shape('M-3 -19Q-14 -2 -4 18Q8 22 25 22Q39 7 36 -18Q20 -16 10 -20Q2 -23 -3 -19Z',clothLight(c,[-5,8],[32,8],'#ca623f','#ffad66','#ffbc71'),2.5)
+ stroke('M1 -13Q5 -16 14 -14','#ffda87',2.2)
  c.restore()
 }
-
-function familyPrint(c,fish,print){
- const dad=fish.shot==='family',z=fish.zone,offsets=species[fish.id].grip
- const size=printLength(fish.kg,fish.id),scale=size/360
- const cx=227,cy=334-max(0,offsets[0]-49)*scale,angle=dad?.036:-.042
+function portraitDad(c,zone,face,holding){
+ c.save();c.translate(-14,508);c.scale(1.28,1.28)
+ const pose={point:(x,y)=>[x,y],stretch:0,turn:0,drag:0,lift:0,inhale:0}
+ jacket(c,pose,zone)
+ if(!holding)shirtArm(c,[52,-165],[33,-58],[84,37],1.07,true,zone)
+ const [x,y,sx,sy]=dadHeadFit[face]
+ c.translate(81,-248);c.rotate(.15);c.translate(24+x,-44+y);c.scale(sx,sy)
+ sprite(c,0,face,0,0,181,zone)
+ c.restore()
+}
+function portraitJunior(c,zone,cheer,holding){
+ c.save();c.translate(holding?369:cheer?353:365,cheer?241:254);c.scale(-1,1);c.rotate(cheer?.02:.1)
+ if(holding)c.clip(new Path2D('M-280 -300H300V80L-15 77Q-38 121 -117 96L-260 89Z'))
+ sprite(c,1,cheer?joy:0,0,0,cheer?356:holding?382:381,zone)
+ c.restore()
+}
+// A hand at the jaw is reserved for bass. The two cradle poses follow
+// the local belly and tail depth for every species and weight.
+function familyPrint(c,fish){
+ const {id,zone}=fish,dad=fish.shot==='family',trophy=trophyFish(fish)
+ const lip=dad&&[0,3,5,6].includes(id)
+ const size=printLength(fish.kg,id)*(lip?.9:dad?.95:.88),scale=size/360
+ const angle=dad?.078:-.07,cy=345
+ const shift=max(0,size-203)*.38
+ const cx=dad?187+shift+(lip?11:0):310-shift
  c.save();c.lineJoin='round';c.lineCap='round'
  if(!dad){c.translate(456,0);c.scale(-1,1)}
- c.save();c.translate(17,18);c.scale(.93,.93)
- portraitClothes(c,z,dad)
- portraitHeads(c,print,dad)
- c.restore()
- const hands=offsets.map((depth,i)=>{
-  const adult=i===0,dx=adult?-max(45,90*scale):max(33,63*scale),dy=depth*scale
-  const u=cx+dx*cos(angle)-dy*sin(angle)
-  const x=adult?u:456-u,y=cy+dx*sin(angle)+dy*cos(angle)
-  const s=(adult?.94:.73)*clamp(size/235,.86,1)
-  const tilt=(adult?angle:-angle)-(adult?.1:.19)
-  const grip={x,y,s,adult,tilt}
-  portraitSleeve(c,grip,adult?kits[z]:coralKit)
-  return grip
- })
- inkBass(c,cx,cy,size,angle,2,.16,fish.id)
- for(const hand of hands)portraitHand(c,hand)
+ const excited=faces.naturalWidth&&trophy
+ if(dad){
+  const {shape,stroke}=painter(c)
+  shape('M220 380L470 369V500H205Z','#443452',3)
+  shape('M283 391Q267 447 292 472H410L424 369Z',zone===5?'#516658':'#ffac6b',3)
+  portraitJunior(c,zone,excited)
+  const color=zone===1||zone===3?'#9c5541':zone===5?'#1f676e':kits[zone][6]
+  if(zone===5)shape('M214 380Q329 349 469 373V470H214Z','#516658',4)
+  shape('M195 417Q353 409 466 388V470H191Z',color,3.6)
+  stroke('M209 425Q356 418 465 396','#ffd28a',4)
+  stroke('M210 432Q356 425 465 403','#36182b88',3)
+ }
+ portraitDad(c,zone,excited?joy:0,dad)
+ if(!dad)portraitJunior(c,zone,false,true)
+ const grip=(key,dx,dy,s,tilt)=>({key,s,angle:angle+tilt,x:cx+dx*cos(angle)-dy*sin(angle),y:cy+dx*sin(angle)+dy*cos(angle)})
+ const [belly,tail]=species[id].grip
+ const k=clamp(size/230,.84,1)
+ const head=lip?grip('jaw',-168*scale,19*scale,.306*k,0):
+  grip('belly',-max(40,(id===14?54:78)*scale),belly*scale-8,(dad?.29:.255)*k,-.16)
+ const back=grip(dad?'dad':'tail',max(39,62*scale),tail*scale-8,(dad?.283:.26)*k,dad?-.22:-.05)
+ const {shape,stroke}=painter(c)
+ if(!dad){
+  shape('M278 312Q333 334 378 313L396 473H270Z','#ff9869',3)
+  if(juniorVests[zone]){
+   shape('M284 312L332 337L369 313L386 466H278Z',juniorVests[zone],3)
+   stroke('M281 414L375 417','#302534',10)
+   stroke('M282 413L375 416','#66545c',3)
+  }
+ }
+ if(dad){
+  photoArm(c,back,zone,true,true)
+  photoArm(c,head,zone,true,false)
+ }else{
+  photoArm(c,head,zone,false,false)
+  photoArm(c,back,zone,false,true)
+ }
+ for(const hand of [head,back]){
+  c.save();c.translate(hand.x,hand.y);c.rotate(hand.angle);c.scale(hand.s,hand.s)
+  if(hand.key==='jaw'){
+   shape('M-99 20Q-79 -54 -25 -90Q27 -106 45 -73L62 37L-59 116Z','#ffaf63',9)
+  }else shape('M-111 28Q-86 -65 68 -61L108 2L78 67Q6 108 -90 80Z','#d8784a',10)
+  c.restore()
+ }
+ inkBass(c,cx,cy,size,angle,2,.16,id,false,true)
+ for(const hand of [head,back])inkedHold(c,hand)
  c.restore()
 }
 
@@ -1559,9 +1551,9 @@ function clothLight(c,start,end,...colors){
  colors.forEach((color,i)=>g.addColorStop(i/(colors.length-1),color))
  return g
 }
-function jacket(c,pose){
- const {shape,stroke}=garmentPainter(c,pose),[shirt,shadow,light]=kits[log.zone]
- const hood=log.zone!==1&&log.zone!==3
+function jacket(c,pose,zone=log.zone){
+ const {shape,stroke}=garmentPainter(c,pose),[shirt,shadow,light]=kits[zone]
+ const hood=zone!==1&&zone!==3
  const outline='M42 -5Q33 -12 39 -24Q29 -28 36 -38Q22 -79 29 -137Q34 -191 55 -209Q85 -203 126 -206Q159 -203 175 -170Q207 -122 190 -60Q199 -53 192 -43Q187 -38 199 -28Q206 -20 191 -15Q139 4 42 -5Z'
  shape(outline,clothLight(c,[16,-100],[239,-86],shadow,shirt,shirt,shirt,light),3)
  c.save();c.clip()
@@ -1588,7 +1580,7 @@ function jacket(c,pose){
   stroke('M62 -213Q96 -196 125 -200L134 -203',light,2.6)
   stroke('M78 -202Q101 -192 126 -192','#191839a6',1.8)
  }
- layers(c,pose)
+ layers(c,pose,zone)
  if(hood){
   // A folded hood hangs from the nape over the back of the vest.
   // Its lowest fold settles a little later than the shoulders.
@@ -2088,7 +2080,7 @@ function castScale(w,h){return min((w<h?w/721:w/1030)*.87,h*(footing()==='pier'?
 
 // A longer, silver trout with a soft dorsal, adipose fin and a spotted tail.
 // Its open lip uses the same (17,61) anchor as the other fish.
-function rainbow(c,x,y,size,angle,phase,energy){
+function rainbow(c,x,y,size,angle,phase,energy,held){
  const {shape,stroke,ink}=painter(c)
  const bold=size<165?4.8:3.3,kick=sin(phase-3.75)*energy
  c.save();c.translate(x,y);c.rotate(angle);c.scale(size/360,size/360);c.translate(-180,-90)
@@ -2100,7 +2092,7 @@ function rainbow(c,x,y,size,angle,phase,energy){
  c.restore()
  shape('M129 54Q149 13 164 13L180 52L172 45L168 51Z M238 69Q256 43 263 56L260 77Z','#607f77',bold)
  stroke('M144 44L160 21M152 45L164 28M160 45L168 36','#294353',2)
- shape('M128 114Q150 153 167 147L161 123M217 112Q234 139 252 136L239 99','#f39975',bold)
+ shape('M128 114Q150 153 167 147L161 123'+(held?'':'M217 112Q234 139 252 136L239 99'),'#f39975',bold)
  const body='M17 61Q83 37 165 49C213 54 251 77 281 71Q291 90 280 105C240 98 201 131 124 132Q63 135 22 106L8 94L32 89Z'
  shape(body,'#a1d2bd',0)
  c.save();c.clip(new Path2D(body))
@@ -2130,9 +2122,9 @@ function rainbow(c,x,y,size,angle,phase,energy){
 }
 // Local coordinates are shared by the line anchor, gill, fin and tail joints.
 // Keep the eye and lip stable even on the biggest tail kick.
-function inkBass(c,x,y,size,angle,phase,energy,species=0,submerged=false){
- if(species>=10)return drawCatch(c,x,y,size,angle,phase,energy,species,submerged)
- if(species===1)return rainbow(c,x,y,size,angle,phase,energy)
+function inkBass(c,x,y,size,angle,phase,energy,species=0,submerged=false,held=false){
+ if(species>=10)return drawCatch(c,x,y,size,angle,phase,energy,species,submerged,held)
+ if(species===1)return rainbow(c,x,y,size,angle,phase,energy,held)
  const {shape,stroke,ink}=painter(c)
  c.save();c.translate(x,y);c.rotate(angle);c.scale(size/360,size/360);c.translate(-180,-90)
  c.lineCap='round';c.lineJoin='round'
@@ -2154,7 +2146,9 @@ function inkBass(c,x,y,size,angle,phase,energy,species=0,submerged=false){
   c.save();c.translate(111,120);c.rotate(.19*kick)
   shape('M-14 0Q-8 34 26 43Q35 44 30 9Z','#f4d466',2.7)
   stroke('M0 14L20 36M12 18L25 31','#bb7631',1.8);c.restore()
+  // The rear fin folds flat where the angler supports the tail.
   c.save();c.translate(225,114);c.rotate(.12*sweep)
+  if(held)c.scale(1,.22)
   shape('M-28 5Q-5 38 30 38Q45 38 34 -2Z',fin,2.7)
   stroke('M-12 9L23 31M0 7L30 26M13 3L32 18',ray,1.8);c.restore()
  }
@@ -2381,7 +2375,7 @@ const tailCuts={
  round:'M-8 -21Q33 -55 69 -39Q99 -9 76 36Q54 55 -8 23Z',
  knife:'M-12 -9Q18 -4 63 -17Q92 -17 78 6Q53 26 -12 19Z'
 }
-function drawCatch(c,x,y,size,angle,phase,energy,id,under){
+function drawCatch(c,x,y,size,angle,phase,energy,id,under,held=false){
  const {shape,stroke,ink}=painter(c)
  const [flank,back,fin,glint,belly,body,cut]=fishPaint[id]
  const bold=size<165?4.55:3.15,kick=sin(phase-3.9)*energy,sweep=sin(phase-2.6)*energy
@@ -2429,7 +2423,7 @@ function drawCatch(c,x,y,size,angle,phase,energy,id,under){
   shape('M56 109Q97 '+(169+flap)+' 200 130Q300 '+(95-flap)+' 299 101L284 86L156 95Z',fin,3)
   if(detail)for(let i=0;i<17;i++)stroke('M'+(92+i*12)+' '+(133-i*2.4+3*sin(phase+i*.35))+'l-8 -17',back,1.7)
  }else if(!under){
-  blade(gar?196:194,gar?102:deep?122:112,gar?64:72,gar?-23:deep?-40:-33,false,fin)
+  if(!held)blade(gar?196:194,gar?102:deep?122:112,gar?64:72,gar?-23:deep?-40:-33,false,fin)
   if(!gar)blade(102,deep?137:119,49,-29,false,id===21?'#f78d58':fin)
  }
  shape(body,flank,0)
@@ -3569,8 +3563,11 @@ function printCard(c,i,n){
 }
 // Rebuild the saved shot from its lake, pose and species. No photo data in storage.
 // Reuse the same portrait for a saved fish in its single print and trip spread.
-// Only the original faces are baked in. Render the saved fish in every lake.
-const portraits={family:'catch-dad.webp',junior:'catch-son.webp'}
+// Use the same bodies and expressions as the lake. The two posed
+// illustrations supply the hand contours around the variable catch.
+const printArt=['catch-dad.webp','catch-son.webp'].map(src=>{
+ const im=new Image();im.src=src;return im
+})
 function expose(c,i,ready=()=>{}){
  if(!c.trip)return
  const panel=$('shot'+i)
@@ -3581,7 +3578,17 @@ function expose(c,i,ready=()=>{}){
   backdrop.addEventListener('load',retry,{once:true})
   backdrop.addEventListener('error',retry,{once:true});return
  }
- const photo=portraits[c.shot]
+ const photo=c.shot==='family'||c.shot==='junior'
+ if(photo){
+  const waiting=[family,faces,...printArt].find(im=>!im.naturalWidth&&!im.complete&&im.addEventListener)
+  if(waiting){
+   const retry=()=>{if(panel.isConnected)expose(c,i,ready)}
+   waiting.addEventListener('load',retry,{once:true})
+   waiting.addEventListener('error',retry,{once:true})
+   return
+  }
+  if(!family.naturalWidth||printArt.some(im=>!im.naturalWidth))return expose({...c,shot:'net'},i,ready)
+ }
  const pen=panel.getContext('2d')
  // Keep the 456-unit framing, with finer linework for the saved print.
  const resolution=photo&&trophyFish(c)?2:1
@@ -3589,19 +3596,9 @@ function expose(c,i,ready=()=>{}){
  pen.setTransform(resolution,0,0,resolution,0,0)
  const finish=()=>{if(trophyFish(c))prizeSeal(pen);pen.resetTransform();ready()}
  if(photo){
-  const im=new Image()
-  im.onload=()=>{
-   if(!panel.isConnected)return
-   // Frame the sunset on the opposite side when Junior holds the fish.
-   if(c.zone===0&&c.shot==='junior'&&backdrop.naturalWidth){
-    pen.drawImage(backdrop,0,0,backdrop.naturalHeight*.66,backdrop.naturalHeight*.66,0,0,456,456)
-   }else buildLake(456,456,1,c.zone)(pen,c.when*.001)
-   familyPrint(pen,{...c,id:speciesId(c)},im)
-   finish()
-  }
-  im.onerror=()=>{if(panel.isConnected)expose({...c,shot:'jump'},i,ready)}
-  im.src=photo
-  return
+  buildLake(456,456,1,c.zone)(pen,c.when*.001)
+  familyPrint(pen,{...c,id:speciesId(c)})
+  finish();return
  }
  const net=c.shot==='net',length=printLength(c.kg,c.id)
  const size=net?basketLength(c.kg,c.id,215):length*.89
@@ -3777,7 +3774,7 @@ if(location.protocol!=='file:'&&'serviceWorker' in navigator){
   const base=new URL('./',location.href)
   if(reg.scope!==base.href)return
   const current=new URL(location.pathname,base)
-  const cacheName='mb-ink-fork-v44'
+  const cacheName='mb-ink-fork-v45'
   if((await caches.keys()).includes(cacheName)&&await (await caches.open(cacheName)).match(current.href)){offline=true;status()}
  }).catch(()=>{})
 }
