@@ -1426,6 +1426,13 @@ function rodHand(c,x,y,rodAxis,wristAxis){
  stroke('M-9 -2L-2 -5M4 -1L9 -3','#de8247',1.4)
  c.restore()
 }
+// Register the two sheets at the ear and jaw before applying the head nod.
+// Only the live angler uses these offsets. Portrait cards keep their own crop.
+const dadHeadFit=[
+ [0,0,1,1],[0,1,1,1],[-2,0,1,1],
+ [-4,1,1.13,1.029],[-3,1,1.13,1.029],[-1,1,1.13,1.029],
+ [-2,1,1.13,1.029],[-1,1,1.13,1.029]
+]
 function rig(canvas){
  const dress=garmentMotion()
  let grip=0,lastDraw=0
@@ -1437,7 +1444,7 @@ function rig(canvas){
   // A wide shot leaves room to see the backcast. Follow the delivery
   // toward the water, keeping the rise at its actual screen position.
   const wide=m?.wide||0,pan=m?.pan||0
-  const sx=lerp(unit*(1+.05*progress),castScale(w,h),wide)
+  const sx=scale*lerp(unit*(1+.05*progress),castScale(w,h),wide)
   const origin=portrait?16*unit:max(16*unit,(w-1150*unit)*.18)
   const pocket=(1-ease(.58,.79,aimX))*(1-ease(.96,1.42,w/h))
   const delivery=m?ease(.516,.646,castPhase())*(1-ease(.78,.984,castPhase())):0
@@ -1552,7 +1559,10 @@ function rig(canvas){
   c.save()
   c.translate(81+3*cloth.turn,-248-5*cloth.lift-2*cloth.inhale)
   c.rotate(nod)
-  sprite(c,0,face,27,-44,181)
+  const [faceX,faceY,faceWidth,faceHeight]=dadHeadFit[face]
+  c.translate(24+faceX,-44+faceY)
+  c.scale(faceWidth,faceHeight)
+  sprite(c,0,face,0,0,181)
   c.restore();c.restore()
   // Flex travels to the tip after the wrist stop.
   const path=Array.from({length:25},(_,j)=>rod(j/24))
@@ -1685,7 +1695,7 @@ function strokePose(s,load){
   gripX:232-33*elbow+30*reach-17*close,gripY:-212-94*elbow-49*reach,
   haul:ease(.12,.236,s)-ease(.29,.426,s)+ease(.472,.58,s)-ease(.6,.77,s),
   twist:.39*turn-.28*(ease(.431,.595,s)-ease(.66,.94,s)),
-  wide:reduced?1:1-ease(.68,.997,s),pan:reduced?.42:1-ease(.423,w<h?.673:.81,s)}
+  wide:reduced?1:1-ease(.594,.845,s),pan:reduced?.42:1-ease(.423,w<h?.673:.81,s)}
 }
 // A traveling fold. The rod leg grows while the fly leg runs out.
 // The leader rolls over last, clearing the tip before dropping to the rise.
@@ -1907,7 +1917,7 @@ function inkBass(c,x,y,size,angle,phase,energy,species=0,submerged=false){
 function fishSkin(x,y,size,angle,phase,energy,waterY){
  const c=front
  c.save()
- if(Number.isFinite(waterY)){c.beginPath();c.rect(0,0,w,waterY);c.clip()}
+ if(Number.isFinite(waterY)){c.beginPath();c.rect(-size,-size,2*size,max(0,waterY+size));c.clip()}
  inkBass(c,x,y,size,angle,phase,energy,id)
  c.restore()
 }
@@ -1944,48 +1954,23 @@ function attachedLine(c,tip,lip,size,sag,under=0,trail=null){
  disk(c,'#fff1ad',r*.31,-r*.28,r*.36)
  c.restore()
 }
-function fishPose(x,y){
- const a=4*jump*(1-jump),jumping=breach==='leap',out=ease(0,.36,a)
- const body=u*(.172+.185*sqrt(clamp(kg/6.45)))*(1+.25*clamp(1-left/length))
- const sz=body*lerp(.86,1,out)
- const pitch=jumping?lerp(.99,-.82,jump)+.12*sin(jump*21):.65+.23*sin(jump*17)
- const angle=lerp(.07*sin(t*5)-.12*fishV,pitch,out)
- const dx=jumping?sz*(.5-jump)*.46:sz*.055*sin(jump*19)
- // The fish pivots around its jaw as it turns. Keep a narrow silhouette
- // when it faces the boat without snapping the knot across the screen.
- const side=lerp(fightPlan.swim,1,out)
- const sx=(side<0?-1:1)*(.19+.81*abs(side)),sy=lerp(.76,1,out)
- const lip=fishLip(0,0,sz,angle)
- const drift=lerp(sz*.14*side,dx,out)
- const cy=y+sz*lerp(.125+.06*(1-abs(side))+(fightPlan.style==='Diver'&&run?.09:0),
-  .48-a*(jumping?1.19:breach==='head'?.48:.38),out)
- const edge=sz*(.49*abs(cos(angle))+.18*abs(sin(angle)))
- const cx=clamp(x+drift,edge,w-edge)+(side-sx)*lip[0]
- if(hooked<.18&&mode==='fight'){
-  const b=takePose(w*aimX,waterLevel()+u*aimY,1,true),q=ease(0,.18,hooked)
-  const p={a:a*q,sz:lerp(b.sz,sz,q),angle:lerp(b.angle,angle,q),cx:lerp(b.cx,cx,q),cy:lerp(b.cy,cy,q),sx:lerp(1,sx,q),sy:lerp(1,sy,q)}
-  p.lip=fishLip(p.cx,p.cy,p.sz,p.angle,p.sx,p.sy)
-  return p
- }
- return {a,sz,angle,cx,cy,sx,sy,lip:fishLip(cx,cy,sz,angle,sx,sy)}
+// Track the submerged silhouette from its mouth. A run turns it around
+// this point, so neither the leader nor the wake jumps to the far flank.
+function fishPose(x,y,view){
+ const a=4*jump*(1-jump),side=fightPlan.swim
+ const sx=(side<0?-1:1)*(.17+.83*abs(side)),sy=.51+.09*a
+ const sz=u*(.148+.167*sqrt(clamp(kg/6.45)))*(1+.27*view.near)
+ const angle=.07*sin(t*7)+.09+a*.13
+ const lip=[x,y+(2+sz*.04)*(1-a)*ease(0,.17,hooked)]
+ const delta=fishLip(0,0,sz,angle,sx,sy)
+ return {a,sz,angle,sx,sy,lip,cx:x-delta[0],cy:lip[1]-delta[1]}
 }
-function hookedBass(c,p,water){
- const {cx,cy,sx,sy,sz,angle,a}=p
- const phase=t*(a>0?23:run?16:10),energy=a>0?.96:run?1.15:.65
- // Draw one pose on either side of the waterline. No separate shadow
- // fish changing position under the hook as the head breaks the surface.
- function paint(under){
-  c.save();c.beginPath()
-  if(under)c.rect(0,water,w,h)
-  else c.rect(0,0,w,water)
-  c.clip()
-  if(under)c.globalAlpha=.48+.14*abs(sx)
-  c.translate(cx,cy);c.scale(sx,sy)
-  inkBass(c,0,0,sz,angle,phase,energy,id,under)
-  c.restore()
- }
- if(cy+sz*.62>=water)paint(true)
- if(cy-sz*.62<=water)paint(false)
+function hookedBass(c,p){
+ c.save()
+ c.translate(p.cx,p.cy);c.scale(p.sx,p.sy)
+ c.globalAlpha=.16+.1*p.a
+ inkBass(c,0,0,p.sz,p.angle,t*(run?16:10),run?1.15:.65,id,true)
+ c.restore()
 }
 
 // The near and far lips meet at the yoke. The basket below them tapers
@@ -1993,7 +1978,7 @@ function hookedBass(c,p,water){
 function hoop(c,x,y,r,lift,near){
  const {shape,stroke,ink}=painter(c)
  const depth=.68+.32*lift
- c.save();c.translate(x,y);c.rotate(.17+.12*lift);c.scale(r/200,r/200)
+ c.save();c.translate(x,y);c.rotate(-.17-.12*lift);c.scale(-r/200,r/200)
  c.lineJoin='round';c.lineCap='round'
  const far='M-193 0C-194 -84 -89 -127 17 -115C122 -104 146 -8 202 -8'
  const lip='M-193 0C-193 86 -94 135 26 116C121 103 146 8 202 8'
@@ -2116,10 +2101,10 @@ function spray(c,x,y,time,r,seed=10){
  }
  c.restore()
 }
-function netCatch(tip,x,y){
+function netCatch(tip,x,y,view){
  const c=front,q=max(0,age-celebrationLength()),move=reduced?Number(q>0):ease(.025,.83,q)
  const scoop=ease(.29,1.12,q),raise=ease(.97,1.76,q)
- const xc=lerp(w<h?clamp(x,w*.79,w*.82):x,w*(w<h?.445:.49),move),yc=lerp(y,h*.56,move)-raise*u*.098
+ const xc=lerp(x,w*(w<h?.543:.515),move),yc=lerp(y,h*.56,move)-raise*u*.098
  const r=u*(.302+(w<h?.098:.118)*scoop)
  c.save()
  // Project the rod and the line's starting point through one camera.
@@ -2133,12 +2118,19 @@ function netCatch(tip,x,y){
   dusk.addColorStop(0,'#1237441a');dusk.addColorStop(1,'#1125348c')
   c.fillStyle=dusk;c.fillRect(0,0,w,h);c.globalAlpha=1
  }
- const nx=xc+(1-scoop)*u*.68,ny=yc+(1-scoop)*u*.46
- const rising=ease(0,.62,q),fatigue=1-ease(.68,2.27,q)
- const size=lerp(u*(heavy?.417:small?.27:.334),r*(small?1.16:heavy?1.58:1.45),move)
- const angle=lerp(.87,.18,scoop)+(.12*fatigue+.016)*sin(q*19)
- const fy=yc+size*(.35*(1-rising)-.025+.025*sin(q*18)*fatigue+.072*scoop)
- const fx=xc+size*(.058*sin(q*12)*fatigue-.032)
+ // Push the submerged rim in from the angler's side. Move in screen
+ // space so the pan cannot make the hoop retreat as it reaches the fish.
+ const reach=ease(.22,1.08,q)
+ const nx=lerp(-r*1.05,xc,reach),ny=yc+(1-reach)*u*.29+u*.063*sin(PI*reach)
+ const rising=ease(.45,1.04,q),fatigue=1-ease(.68,2.27,q)
+ // Match the last submerged pose exactly and roll the fish upright
+ // as the camera comes down to water level.
+ const p=fishPose(x,y,view)
+ const size=lerp(p.sz,r*(small?1.16:heavy?1.58:1.45),move)
+ const angle=lerp(p.angle,lerp(.29,-.16,scoop)+(.12*fatigue+.016)*sin(q*19),move)
+ const sy=lerp(p.sy,1,move),sx=lerp(p.sx,1,move)
+ const fy=lerp(p.cy,yc+size*(.325*(1-rising)-.025+.025*sin(q*18)*fatigue+.072*scoop),move)
+ const fx=lerp(p.cx,xc+size*(.058*sin(q*12)*fatigue+.043),move)
  const water=lerp(y,h*.57,move)
  c.save();c.globalAlpha=1-.72*raise
  for(let j=0;j<5;j++){
@@ -2148,10 +2140,10 @@ function netCatch(tip,x,y){
   c.beginPath();c.ellipse(xc,water,(.12+f)*r*1.49,r*(.052+.36*f),0,0,TAU);c.stroke()
  }
  c.restore()
- if(scoop>.001){
+ if(reach>0){
   c.save();c.globalAlpha=.52*raise;c.fillStyle='#192538'
-  c.beginPath();c.ellipse(nx+u*.023,water+.05*u,r*.95,r*.35,.17+.12*raise,0,TAU);c.fill();c.restore()
-  c.globalAlpha=scoop*(.45+.55*raise)
+  c.beginPath();c.ellipse(nx-u*.023,water+.05*u,r*.95,r*.35,-.17-.12*raise,0,TAU);c.fill();c.restore()
+  c.globalAlpha=.49+.51*raise
   hoop(c,nx,ny,r,raise,false)
  }
  c.globalAlpha=1
@@ -2164,15 +2156,25 @@ function netCatch(tip,x,y){
  }
  spray(c,xc,water,q-.96,r*.83,87)
  const line=water+u*raise*.38
- if(raise<1){c.save();c.globalAlpha=.38;fishSkin(fx,fy,size,angle,t*19,fatigue+.18);c.restore()}
- fishSkin(fx,fy,size,angle,t*19,fatigue+.18,line)
+ c.save()
+ c.translate(fx,fy);c.scale(sx,sy)
+ const phase=t*10+q*9*move,energy=lerp(.65,fatigue+.18,move)
+ if(raise<1){
+  c.globalAlpha=lerp(.16+.1*p.a,.21+.26*rising,move)
+  inkBass(c,0,0,size,angle,phase,energy,id,true)
+ }
+ if(q>.38){
+  c.globalAlpha=ease(.38,.94,q)
+  fishSkin(0,0,size,angle,phase,energy,(line-fy)/sy)
+ }
+ c.restore()
  if(q<1.38){
   c.save();c.globalAlpha=1-ease(1.06,1.38,q)
-  attachedLine(c,[tx,ty],fishLip(fx,fy,size,angle),size,u*(.018+.05*scoop))
+  attachedLine(c,[tx,ty],fishLip(fx,fy,size,angle,sx,sy),size,u*lerp(.09*(1-stress),.018+.05*scoop,move))
   c.restore()
  }
- if(scoop>.001){
-  c.globalAlpha=scoop*(.55+.45*raise);hoop(c,nx,ny,r,raise,true);c.globalAlpha=1
+ if(reach>0){
+  c.globalAlpha=.58+.42*raise;hoop(c,nx,ny,r,raise,true);c.globalAlpha=1
  }
  spray(c,xc,water,age,u*.34,23)
 
@@ -2182,14 +2184,12 @@ function netCatch(tip,x,y){
    let a=rand()*PI,s=q-1.34-rand()*.77,dx=cos(a)*.87,dy=.29+.50*sin(a)
    if(s<0||s>.45)continue
    c.globalAlpha=.79*(1-s/.45)
-   drop(c,nx+r*dx,ny+r*(dy+.29*dx+s*s*2.1),r*(.013+.013*s),0)
+   drop(c,nx+r*dx,ny+r*(dy-.29*dx+s*s*2.1),r*(.013+.013*s),0)
   }
  }
  c.globalAlpha=1;landingRibbon(c,q,xc,yc,r)
  c.restore()
 }
-// Follow the line through the pickup, back stop and pause. Keep this clock
-// independent of frame rate, and don't advance the forward cast on a hold.
 
 function backPhase(){
  if(recovery)return recovery.phase*(1-ease(0,.92,recoveryTime()))
@@ -2734,11 +2734,11 @@ function expose(c,i,ready=()=>{}){
   spray(pen,234,327,.31,363,184)
  }
  if(net){
-  pen.save();pen.translate(220,248);pen.rotate(.18)
+  pen.save();pen.translate(230,248);pen.rotate(-.16)
   pen.beginPath();pen.ellipse(0,0,size*.445,size*.16,0,0,TAU)
   pen.fillStyle='#15142b88';pen.fill();pen.restore()
  }
- inkBass(pen,net?219:228,net?221:204,size,net?.18:.77,net?4:2,net?.12:.72,c.id)
+ inkBass(pen,net?231:228,net?221:204,size,net?-.16:.77,net?4:2,net?.12:.72,c.id)
  if(net)hoop(pen,225,213,215,1,true)
  else {spray(pen,218,341,.21,234,661);attachedLine(pen,[0,5],fishLip(228,204,size,.77),size,16)}
  pen.restore();ready()
@@ -2862,7 +2862,7 @@ if(location.protocol!=='file:'&&'serviceWorker' in navigator){
   const base=new URL('./',location.href)
   if(reg.scope!==base.href)return
   const current=new URL(location.pathname,base)
-  const cacheName='mb-ink-fork-v33'
+  const cacheName='mb-ink-fork-v35'
   if((await caches.keys()).includes(cacheName)&&await (await caches.open(cacheName)).match(current.href)){offline=true;status()}
  }).catch(()=>{})
 }
@@ -3272,7 +3272,7 @@ function planFight(){
    leap:style==='Jumper'?i%2===1||i===2:style==='Diver'?i===count-1:i===1||i>1&&sin(i*4+TAU*personality)>.23
   })
  }
- fightPlan={style,tipSide:0,tipSpeed:0,trail:new Float32Array(11),swim:1,misses:0,turns:0,perfect:0,chain:0,bestChain:0,flash:0,warningSound:'',legs,step:step*(.96+.08*personality),trophy,direction:personality<.5?1:-1,
+ fightPlan={distance:length,style,tipSide:0,tipSpeed:0,trail:new Float32Array(11),swim:1,misses:0,turns:0,perfect:0,chain:0,bestChain:0,flash:0,warningSound:'',legs,step:step*(.96+.08*personality),trophy,direction:personality<.5?1:-1,
   turned:false,warning:0,switched:-10,rest:0}
 }
 function runLeg(){return fightPlan.legs[runs-1]}
@@ -3740,6 +3740,8 @@ function update(dt){
   if(mode!=='fight')return
   fightStep(dt)
   if(mode!=='fight')return
+  // Smooth individual spool clicks without delaying the actual controls.
+  fightPlan.distance=lerp(fightPlan.distance,left,1-Math.exp(-dt*7))
   trackPace()
   mixFight()
   if(battleCue()==='home'&&!fightPlan.homeSound){fightPlan.homeSound=true;signal('home')}
@@ -3831,7 +3833,7 @@ function feedingBass(c,x,y){
  if(!a)return
  const p=takePose(x,y,a,held)
  c.save()
- c.globalAlpha=(held?.68:.52)*ease(0,.52,a)
+ c.globalAlpha=(held?.24:.19)*ease(0,.52,a)
  inkBass(c,p.cx,p.cy,p.sz,p.angle,t*14,.7,id,true)
  c.restore()
  if(!reduced){
@@ -3930,6 +3932,108 @@ function landingRibbon(c,elapsed,xc,yc,r){
  c.restore()
 }
 
+// Keep camera motion independent from input, tension and the cast target.
+function lakeCamera(){
+ const fighting=mode==='fight',landing=mode==='landing',portrait=w<h
+ const distance=fighting?fightPlan.distance:landing?fightPlan.distance*(1-ease(0,.32,age)):length
+ const near=1-ease(.36,max(2.7,length),distance)
+ const flight=mode==='cast'?age-castTime:mode==='wait'?age:
+  mode==='bite'||fighting||landing?1:-1
+ const travel=reduced?0:ease(-.36,.33,flight)*(.29+.71*ease(2.8,6.6,distance))
+ // The first run has no reversals. Close early if the player turns the
+ // fish quickly, or if the run is about to time out.
+ let panel=0
+ if(!reduced&&fighting&&fightPlan.trophy&&runs===1&&run){
+  const effort=runLeg().effort
+  panel=ease(.48,.79,runAge)*(1-ease(1.85,2.18,runAge))*ease(0,.34,effort-pressure)
+ }
+ const scale=lerp(1-.19*travel*(1-near),portrait?.705:lerp(.785,1,ease(1.04,2.08,w/h)),panel)
+ const close=portrait?.79:lerp(.704,.63,ease(1.2,2.13,w/h))
+ const drift=clamp(fishX-.55,-.26,.26)
+ const line=lerp(aimX,close,near)+drift*(portrait?.24:.36)*(1-near)
+ const x=lerp(clamp(line,portrait?.68:.555,.9),portrait?.448:.436,panel)
+ const y=lerp(lerp(aimY,.155,near)+.009*sin(t*3.2),.142,panel)
+ const zoom=1+(reduced?0:.067*ease(-.97,-.49,flight)*(1-travel*(1-near)))
+ return {near,scale,x,y,zoom,panel}
+}
+
+// Draw at the actual aspect ratio. The water can stretch, the fish cannot.
+function fightPanel(c,q){
+ const portrait=w<h,edge=(1-q)*w*.62
+ const top=w*(portrait?.641:.569)+edge,bottom=w*(portrait?.477:.418)+edge
+ const span=w-(top+bottom)*.5+edge
+ const seam=clamp(u/375,.68,1.4)
+ c.save()
+ c.beginPath();c.moveTo(top,-2);c.lineTo(w+1,-2);c.lineTo(w+1,h+2);c.lineTo(bottom,h+2);c.closePath();c.clip()
+ c.save()
+ c.translate(edge,0)
+ c.scale(w/844,h/390)
+ underwaterLake(c,runAge)
+ c.restore()
+ // Bubbles stay circular even on narrow screens.
+ const drift=randomFor(44)
+ for(let i=0;i<64;i++){
+  const x=edge+w*(.416+drift()*.6)+6*sin(i+runAge*2)
+  const y=(drift()*h+h*2-runAge*(.064+.142*drift())*h)%h
+  const r=seam*(1+4*drift())
+  c.beginPath();c.arc(x,y,r,0,TAU);c.strokeStyle='#98ffef88';c.lineWidth=.9;c.stroke()
+  disk(c,'#ffffecab',x-.3*r,y-.56*r,.32*r)
+ }
+ const size=min(span*(portrait?.80:.72),h*.725)
+ const a=runAge,dir=run>0?-1:1
+ const angle=(portrait?.38:.14)+.146*cos(8*a)-.055*steer
+ const cx=w*(portrait?.781:.745)+edge+size*.041*sin(4.6*a)*run
+ const cy=h*(portrait?.523:.482)+size*.057*sin(5.7*a)
+ const sz=size*(1+.037*cos(a*6))
+ c.save();c.translate(cx,cy);c.scale(dir,1)
+ const next=randomFor(142)
+ for(let i=0;i<19;i++){
+  const x=sz*(.39+(a*.78+next()*.39)%.39),y=sz*(sin(i*7)*.175+angle*.39)
+  c.beginPath();c.moveTo(x,y);c.lineTo(x+next()*sz*.22,y+sz*.009)
+  c.lineWidth=seam*(next()*1.8+.5);c.strokeStyle='#d6fffaad';c.stroke()
+ }
+ inkBass(c,0,0,sz,angle,t*16,1.23,id)
+ c.restore()
+ const lip=fishLip(cx,cy,sz,angle,dir)
+ attachedLine(c,[top-.022*w,0],lip,sz,3,1)
+ for(let j=0;j<11;j++){
+  const r=(a*1.8+j*.236)%1
+  const x=lip[0]+dir*r*sz*(.094+.117*sin(j*8)),y=lip[1]-r*sz*.29
+  c.beginPath();c.arc(x,y,seam*(1.6+3*next()),0,TAU)
+  c.strokeStyle='#f3ffebad';c.lineWidth=1.4*seam;c.stroke()
+ }
+ c.restore()
+ c.save()
+ c.beginPath();c.moveTo(top,-2);c.lineTo(bottom,h+2)
+ c.lineWidth=14*seam;c.strokeStyle='#1e1129';c.stroke()
+ c.lineWidth=6*seam;c.strokeStyle='#fff8d7';c.stroke()
+ c.restore()
+}
+
+function underwaterLake(c,s){
+ const g=c.createLinearGradient(0,0,50,390)
+ ;['#fff4a7','#51dbca','#118e9d','#0d5073','#132547'].forEach((v,j)=>g.addColorStop([0,.16,.46,.74,1][j],v))
+ c.fillStyle=g;c.fillRect(0,0,844,390)
+ const rng=randomFor(44)
+ for(let j=0;j<13;j++){
+  let x=415+rng()*580+8*sin(s*2+j),ww=rng()*57
+  c.fillStyle=j%2?'#fffdb122':'#b7ffff1a'
+  c.beginPath();c.moveTo(x,0);c.lineTo(x+ww,0);c.lineTo(x+ww*2.5-195,390);c.lineTo(x-216,390);c.fill()
+ }
+ for(let i=0;i<68;i++){
+  let x=400+rng()*490+15*sin(s*2+i),y=54*rng()**2,ww=rng()*61
+  c.beginPath();c.moveTo(x,y);c.quadraticCurveTo(x+.38*ww,y-7+5*sin(i+s*3),x+ww,y+2);c.lineTo(x+ww*.28,y+2);c.fillStyle=i%4?'#fffabe8c':'#119ebb94';c.fill()
+ }
+ const {shape}=painter(c)
+ shape('M310 390L340 240Q402 228 436 264L513 278L524 298L560 304L625 345L714 311L743 279L773 276L789 239L846 202V392Z','#15406a',0)
+ for(let i=0;i<42;i++){
+  const x=310+rng()*590,l=(.25+abs(x-617)/220)*(38+rng()*111),dx=24*sin(s*2+i)-14
+  c.save();c.translate(x,390);c.scale(l/150,l/150)
+  shape('M-6 4Q23 -58 '+dx+' -83T'+(dx-6)+' -154Q'+(dx-6)+' -118 '+(dx+11)+' -88T10 4Z',i%3?'#0b3752':'#198283',2,'#142b48')
+  c.restore()
+ }
+}
+
 function aimGuide(tip){
  const x=w*aimX,y=waterLevel()+u*aimY,c=front
  rise(farSpot*w,waterLevel()+u*.058,u*.088,aimX>=splitSpot)
@@ -3941,9 +4045,10 @@ function aimGuide(tip){
  c.lineWidth=4;c.strokeStyle='#34212b99';c.stroke()
  c.lineWidth=2;c.strokeStyle='#ffefbb';c.stroke();c.restore()
 }
-function surface(tip,x,y,flick){
+function surface(tip,x,y,flick,view){
  const c=front,a=mode!=='fight'
- const p=a?null:fishPose(x,y),leap=p?.a||0,sz=p?.sz||0
+ const p=a?null:fishPose(x,y,view),leap=p?.a||0,sz=p?.sz||0
+ if(p)hookedBass(c,p)
  if(a){
   c.save()
   c.beginPath();c.moveTo(...tip)
@@ -3959,7 +4064,7 @@ function surface(tip,x,y,flick){
   c.strokeStyle='rgba(255,243,206,'+(.95-q*.94)+')';c.lineWidth=1+(1-q)*1.5;c.stroke()
  }
  if(a)feedingBass(c,x,y)
- if(p)hookedBass(c,p,y)
+ if(p&&run&&!reduced&&jump>=.9)spray(c,x,y,(runAge*1.29)%1,sz*.57,66)
  if(leap>0)spray(c,x,y,jump,sz*.75,97)
  if(!a&&jump>.82&&jump<1)spray(c,x,y,(jump-.82)*3,sz*.6,51)
  for(let i=0;i<49;i++){
@@ -3984,14 +4089,20 @@ function surface(tip,x,y,flick){
 function render(){
  const landing=mode==='landing',fight=mode==='fight'||landing
  const motion=['aim','cast','wait','bite'].includes(mode)?castingPose():null,flick=motion?.arm||0
+ const view=lakeCamera()
+ bg.save()
+ // Far shore moves less than the anglers. Keep touch targets in screen space.
+ bg.translate((1-view.zoom)*w*.65,(1-view.zoom)*h*.43)
+ bg.scale(view.zoom,view.zoom)
  lake(bg,t,motion)
+ bg.restore()
  // Keep the action on open water when the camera is close to the shoulders.
- const x=w*(fight?lerp(aimX,(w<h?.757:.716)+(fishX-.55)*(w<h?.31:.42),progress):aimX)
- const y=waterLevel()+u*(fight?(.06+.096*clamp(1-left/(length+1))+.009*sin(t*3.2)):aimY)
+ const x=w*(fight?lerp(aimX,view.x,progress):aimX)
+ const y=waterLevel()+u*(fight?lerp(aimY,view.y,progress):aimY)
  const bend=progress*(clamp((x-w*.53)/u,-.7,.7)*1.14+.105*sin(t*5)+.18)
  const load=clamp(stress+.06*tipEcho*sin(t*36)+.11*abs(steer))
  const pump=.49*stroke+.59*pose+.047*tipEcho*sin(t*32)+(landing?.73*ease(0,.53,age):0)
- let tip=model(w,h,t,progress,pump,flick,bend,steer,1,motion?.haul||hand,spin*PI/180,wind,load,fight?min(1,loose):0,motion,sonPose())
+ let tip=model(w,h,t,progress,pump,flick,bend,steer,view.scale,motion?.haul||hand,spin*PI/180,wind,load,fight?min(1,loose):0,motion,sonPose())
  front.clearRect(0,0,w,h)
  if(mode==='aim'&&recovery){
   drawCast(tip,x,y)
@@ -3999,13 +4110,14 @@ function render(){
  }
  else if(mode==='aim'&&drawback?.pull)drawCast(tip,x,y)
  else if(mode==='aim')aimGuide(tip)
- else if(landing)netCatch(tip,x,y)
+ else if(landing)netCatch(tip,x,y,view)
  else if(mode==='cast')drawCast(tip,x,y)
- else if(fight||mode==='wait'||mode==='bite')surface(tip,x,y,flick)
+ else if(fight||mode==='wait'||mode==='bite')surface(tip,x,y,flick,view)
  if(mode==='bite')strikeClock(front,x,y)
  if(mode==='fight')fishWake(front,x,y)
  if(mode==='aim'||mode==='dock')castCue(front,drawback)
  lakeEdge(front)
+ if(view.panel>0)fightPanel(front,view.panel)
  dockAside(front)
  if(mode!=='dock'||t>=asideUntil)swipeCoach(front)
  tensionGauge(front)
