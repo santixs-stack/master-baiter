@@ -2,14 +2,17 @@
 
 [Play on GitHub Pages](https://santixs-stack.github.io/master-baiter/)
 
-Catch four bass on Lake Fork, Texas. Your heaviest fish wins the trip. Tap Field notes to see your saved catches and trip photos.
+Catch four bass per trip. Your heaviest wins. Field notes tracks the lake record, today’s challenge, six stamps and your photos.
 
-- Pull left, wait for green, then flick right and let go. A longer pull and a faster flick carry the fly farther. Tap a ripple to quick cast.
-- Swipe in the direction shown when the fish takes the fly. One in four close fish takes short downward strips on average. The rest use the reel for a single run. Far fish always use the reel. Let a running fish take line, steer against it, then tap or rub the reel. Watch the green band.
-- On a keyboard, choose near or far with ↓ or ↑. Press ← to draw back, then → to cast. Escape pauses the game.
+- Tap a ripple to cast right away. For a chance at a bigger fish, pull left, wait for green and flick right. A longer pull and faster flick reach farther.
+- When the fish bites, swipe with the arrow or tap the reel.
+- Follow the arrow during a run. Drag and hold, then change direction when it flips. A perfect turn gives a brief boost. Two missed runs lose the fish in normal play.
+- Hold, tap or rub the reel between runs. Release above green. One in four close fish on average needs short down strokes instead. The rest use the reel for one run. Far fish always use the reel.
+- Controls & sound includes Easy reel, less motion, music and effects. Easy reel gives extra hook time, forgives missed turns and protects against excess tension while holding.
+- Keyboard controls use ↑ or ↓ to choose far or near, ← to draw back, → to cast, Space to hook and reel, and the side arrows to steer. Esc pauses.
 
-On iPhone, open the game in Safari and use Share → Add to Home Screen. After opening the installed game online, check Field notes for “Offline ready” before playing without a connection. Catches stay in the current browser or installed app. The previous editions used separate saves.
+For offline play on iPhone or iPad, use Safari’s Share menu to add the game to the Home Screen. Open the installed game online first. Check Field notes for “Offline ready”. The browser and installed app may keep separate saves. Close old game windows between sessions to pick up updates.
 
-Serve the repository root over HTTPS or localhost. The game needs no build step. Update the cache version in sw.js when changing assets.
+Serve the repository root over HTTPS or localhost. No build step is required for these release files. The two HTML entry points should match. Update the cache version in sw.js and the matching readiness check when changing assets.
 
 Music generated with Google Lyria. Fishing effects from ElevenLabs. Caveat is distributed under the SIL Open Font License in Caveat-OFL.txt.
