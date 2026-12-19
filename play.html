@@ -587,6 +587,9 @@ footer button,#paper[data-view=spread] footer button{font:italic 900 17px/1.1 va
 #paper .posePicker button{border:2px solid var(--ink);border-radius:9px 7px;background:#fff6d5;color:var(--ink);font:900 clamp(12px,3.4vw,14px)/1.08 var(--comic);padding:3px 5px;box-shadow:0 2px var(--ink);text-wrap:balance}
 #paper .posePicker button[aria-pressed=true]{background:#10675b;color:#fffada;box-shadow:inset 0 0 0 1.5px #ffdd6d;transform:translateY(2px)}
 #paper .posePicker button:active{transform:translateY(2px);box-shadow:none}
+/* Keep the upper jaw and fingers clear in the tighter portraits. */
+#paper[data-view=photo] .guideStamp.raised{top:-6px;font-size:clamp(10px,4.8cqi,16px);padding:4px 7px}
+#paper .print .guideStamp.raised{top:-5%}
 </style></head>
 <body>
 <main id="play" data-mode="dock">
@@ -1494,35 +1497,16 @@ function sharedShot(shot){return shot==='pairDad'||shot==='pairJunior'}
 function standingShot(shot){return sharedShot(shot)||shot==='standDad'||shot==='standJunior'}
 function juniorShot(shot){return shot==='junior'||shot==='standJunior'||shot==='pairJunior'}
 
-function portraitDeck(c,zone){
- const {shape,stroke}=painter(c),[,shade,,,,trim,rail,hull]=kits[zone]
- if(zone===1||zone===3){
-  shape('M-5 377H461V462H-5Z',clothLight(c,[0,377],[0,460],'#d98a54','#ffce86','#c17349'),3)
-  for(const y of [378,397,424,455]){
-   stroke('M0 '+y+'h456','#562f38',2)
-   stroke('M0 '+(y+2)+'h456','#ffe7a0',1.5)
-   for(let i=0;i<7;i++){
-    c.save();c.translate(i*74-y%37,y)
-    stroke('M0 7q20 -2 48 0m-27 5q17 1 42 -1','#954a3f87',1.4)
-    disk(c,'#65373a',6,12,1.8);c.restore()
-   }
-  }
- }else{
-  shape('M-6 355Q218 368 462 340V456H-6Z',hull,3)
-  shape('M-6 355Q218 368 462 340V353Q219 382 -6 369Z',rail,2)
-  stroke('M0 358Q218 371 456 343',trim,2)
-  shape('M-6 387L462 373V467H-6Z',clothLight(c,[15,380],[15,456],'#987979','#f5c58f','#be7659'),2.5)
-  stroke('M0 390L456 376','#ffe9b9',3)
-  stroke('M0 414L456 405M0 447L456 441',shade+'66',1.6)
- }
-}
-function standingLegs(c,zone,jr){
+function portraitShorts(c,jr){
  const {shape,stroke}=painter(c)
- const shoe=jr?['#16847f','#124452','#adf3d7']:zone===3?['#285577','#142f51','#99dbdf']:['#995438','#653637','#ffc373']
+ // Continue the thighs below the hem at the lower edge of the print.
+ for(const x of [65,165]){
+  c.save();c.translate(x,0)
+  shape('M-24 62L24 62L23 135L-21 135Z','#ffb87c',3)
+  shape('M-22 65H22V94L-22 102Z','#db7b54',0)
+  c.restore()
+ }
  const [light,base,dark]=jr?['#9589ae','#645982','#382e4a']:['#e2bd88','#ac855e','#654049']
- c.fillStyle='#441b3470';c.beginPath();c.ellipse(136,201,141,14,-.02,0,TAU);c.fill()
- dockFoot(c,165,72,-.09,1,true,shoe)
- dockFoot(c,65,76,.08,1,false,shoe)
  shape('M41 -34L188 -38Q204 -11 199 20L208 66L201 80Q170 92 130 86L113 39L103 86Q67 98 22 83L27 53L23 42Q25 -8 41 -34Z',clothLight(c,[25,31],[208,16],dark,base,light,base,dark,base,light),3.4)
  shape('M35 -20L188 -25L200 2L147 10L172 15L106 16L119 28L72 10L27 21Z M83 34L120 23L110 57L104 87L87 88L95 55L71 61L94 44Z','#29153160',0)
  stroke('M26 75Q64 88 103 78M130 78Q172 82 202 70M137 6L142 28L132 34M119 32L158 46',dark,2.5)
@@ -1563,24 +1547,25 @@ function standingHead(c,zone,jr){
  c.restore()
 }
 
-// An estimated total length in cm, calibrated to a 175 cm adult in the
-// same plane. A fixed camera keeps the catch the same size in either hand.
+// Estimate total length in cm, convert to the 175 cm angler's scale,
+// then project the nearer fish and grip into the portrait below.
 function standingLength(fish){
  const id=speciesId(fish)
  const cm=id===3?41.9*Number(fish.kg)**.317:id===5?37.5*Number(fish.kg)**.333:40.3*Number(fish.kg)**.312
  return cm*410/175
 }
-function portraitFigure(c,zone,jr,center,floor,scale,grip){
+function portraitFigure(c,zone,jr,center,floor,scale,grip,solo=false){
  const {shape,stroke}=painter(c)
  const palette=jr?['#fc915d','#ba493c','#ffd698']:kits[zone],kit=jr?-1:zone
  const ox=center-110*scale,oy=floor-206*scale
  c.save();c.translate(ox,oy);c.scale(scale,scale)
  if(jr){c.save();c.translate(110,0);c.scale(.86,1);c.translate(-110,0)}
- standingLegs(c,zone,jr)
+ portraitShorts(c,jr)
  if(jr)c.restore()
  if(grip){
   const [mx,my,r]=grip
-  const wrist=[(mx-23*r-ox)/scale,(my+7*r-oy)/scale],elbow=[244,jr?-115:-124]
+  const wrist=[(mx-23*r-ox)/scale,(my+7*r-oy)/scale]
+  const elbow=[wrist[0]-(jr?23:18),jr?-175:-171]
   shirtArm(c,[155,jr?-135:-162],elbow,wrist,Math.atan2(wrist[1]-elbow[1],wrist[0]-elbow[0]),true,kit,palette)
  }
  if(jr)standingKid(c,zone)
@@ -1589,6 +1574,13 @@ function portraitFigure(c,zone,jr,center,floor,scale,grip){
  if(jr&&!grip){
   // Junior reaches across Dad's middle with the visible arm.
   shirtArm(c,[57,-133],[119,-64],[268,-117],-.33,true,kit,palette)
+  c.restore();return
+ }
+ if(solo){
+  const arm=[99,jr?-66:-87]
+  shirtArm(c,[53,jr?-130:-161],[14,-33],arm,-.53,true,kit,palette)
+  c.translate(...arm)
+  thumbsUp(c)
   c.restore();return
  }
  // Rest the free hand inside the near pocket.
@@ -1603,10 +1595,10 @@ function portraitFigure(c,zone,jr,center,floor,scale,grip){
 function sideHug(c,zone,kidHolding,front){
  const {shape,stroke}=painter(c)
  const [base,shade,light]=kits[zone]
- const x=kidHolding?298:208,y=kidHolding?230:252
+ const x=kidHolding?298:229,y=kidHolding?179:252
  if(!front){
   if(!kidHolding)return
-  const from=[151,174],elbow=[216,199]
+  const from=[193,174],elbow=[238,161]
   const wrist=[x+4,y-6]
   const scale=.72
   const local=([x,y])=>[x/scale,y/scale]
@@ -1632,30 +1624,48 @@ function sideHug(c,zone,kidHolding,front){
  stroke('M-13 0L-10 -2M-5 1L0 -1M4 1L7 0','#ffebac',2)
  c.restore()
 }
+function thumbsUp(c){
+ const {shape,stroke}=painter(c)
+ c.save();c.rotate(-.08)
+ shape('M-10 -14Q3 -23 10 -38Q15 -52 11 -66Q11 -73 18 -71C33 -66 31 -42 26 -32L52 -30Q67 -29 61 -14Q71 -6 62 3Q66 13 56 18Q58 28 48 31Q16 37 4 20L-1 13Z',clothLight(c,[7,-53],[27,28],'#ffe09c','#ffb577','#f8a565','#dc7748'),2.9)
+ shape('M12 -31Q21 -36 26 -50L23 -31Q10 -25 8 -16L10 -25Z M1 8Q19 27 39 26L53 24Q48 36 26 30Q11 28 1 8Z','#b9543b88',0)
+ stroke('M27 -31Q16 -25 21 -15Q24 -12 32 -13L61 -14M31 -13Q19 -8 25 0Q28 4 37 4L60 4M30 4Q22 11 30 16Q33 19 56 18M34 18Q26 24 35 30','#783935',2)
+ stroke('M16 -64Q20 -62 19 -55M29 -26L44 -26M33 -9L47 -9M34 8H46M37 22H43','#ffdc92',3.5)
+ stroke('M-8 -13L3 14','#29192a',2.8)
+ c.restore()
+}
 function standingPrint(c,fish){
  const {zone,id}=fish,jr=juniorShot(fish.shot),together=sharedShot(fish.shot)
  const {shape,stroke}=painter(c)
- const center=together?(jr?248:219):155
- const mx=center+(jr?125:147),my=jr?196:147,r=jr?.74:.89
+ // Portrait camera. Push the jaw and hand towards the lens together,
+ // while the heads and embracing arms share the same depth.
+ const zoom=together?(jr?1.46:1.37):jr?1.77:1.56
+ const center=together?(jr?214:213):jr?147:141
+ const tx=center-zoom*(together?(jr?248:219):155)
+ const ty=together?(jr?6:-1):jr?-180:2
+ const mx=together?(jr?366:358):343,my=together?(jr?121:113):101
+ const r=jr?1.29:1.54
+ const grip=[(mx-tx)/zoom,(my-ty)/zoom,r/zoom]
  c.save();c.lineJoin='round';c.lineCap='round'
- portraitDeck(c,zone)
  if(jr){c.translate(456,0);c.scale(-1,1)}
+ c.save();c.translate(tx,ty);c.scale(zoom,zoom)
  if(together&&jr){
   sideHug(c,zone,true,false)
-  portraitFigure(c,zone,false,119,418,.695)
+  portraitFigure(c,zone,false,165,421,.695)
  }
- portraitFigure(c,zone,jr,center,together&&!jr?428:432,jr?.548:.71,[mx,my,r])
+ portraitFigure(c,zone,jr,together?(jr?248:219):155,together?(jr?381:428):432,jr?.548:.71,grip,!together)
  if(together){
-  if(!jr)portraitFigure(c,zone,true,114,436,.548)
+  if(!jr)portraitFigure(c,zone,true,135,436,.548)
   sideHug(c,zone,jr,true)
  }
+ c.restore()
  // Pivot at (22,106) on the lower jaw as the weight changes. The palm
  // passes behind the chin, the thumb curls down inside the open mouth.
  c.translate(mx,my)
  c.save();c.scale(r,r)
  shape('M-31 -1L-18 -15Q-10 -21 2 -12L11 6L-5 17Q-12 24 -29 15Z','#d9744a',2)
  c.restore()
- const size=standingLength(fish),a=PI/2+.059,s=size/360
+ const size=standingLength(fish)*(together?(jr?1.79:1.86):2),a=PI/2+.059,s=size/360
  const dx=-158*s,dy=16*s
  inkBass(c,-dx*cos(a)+dy*sin(a),-dx*sin(a)-dy*cos(a),size,a,2,.08,id)
  c.scale(r,r)
@@ -3545,9 +3555,9 @@ function trophyShelf(){
 }
 // Put the medallion directly on the print, including saved postcards.
 // Leave both top corners free for the species stamp and the trip winner.
-function prizeSeal(c){
+function prizeSeal(c,right=false){
  const {shape,stroke,ink}=painter(c)
- c.save();c.translate(33,413);c.scale(.65,.65);c.rotate(-.13);c.lineJoin='round'
+ c.save();c.translate(right?423:33,413);c.scale(.65,.65);c.rotate(right?.13:-.13);c.lineJoin='round'
  shape('M-26 12L-32 56L-14 45L-3 59L2 21L11 57L22 45L38 52L26 9Z','#e5492b',4)
  stroke('M-18 27L-21 42M19 24L23 39','#ffac45',4)
  disk(c,ink,0,2,40);disk(c,'#f58b24',0,0,36)
@@ -3743,7 +3753,7 @@ function tripStatus(){
 function guideStamp(c,n){
  if(!n)return ''
  const total=Object.keys(species).length,done=n===total
- return '<span class="guideStamp'+(juniorShot(c.shot)?' onLeft':'')+(done?' complete':'')+'">'+
+ return '<span class="guideStamp'+(juniorShot(c.shot)?' onLeft':'')+(standingShot(c.shot)?' raised':'')+(done?' complete':'')+'">'+
   '<strong>'+(done?'Guide complete':'New species')+'</strong>'+
   '<b>Fish guide · '+n+'/'+total+'</b></span>'
 }
@@ -3788,9 +3798,15 @@ function expose(c,i,ready=()=>{}){
  const resolution=photo&&trophyFish(c)?2:1
  if(panel.width!==456*resolution)panel.width=panel.height=456*resolution
  pen.setTransform(resolution,0,0,resolution,0,0)
- const finish=()=>{if(trophyFish(c))prizeSeal(pen);pen.resetTransform();ready()}
+ const finish=()=>{if(trophyFish(c))prizeSeal(pen,standing&&juniorShot(c.shot));pen.resetTransform();ready()}
  if(photo){
+  pen.save()
+  if(standing){
+   pen.translate(-75,-67);pen.scale(1.31,1.31)
+  }
   buildLake(456,456,1,c.zone)(pen,c.when*.001)
+  pen.restore()
+  if(standing){pen.fillStyle='#ffe7c228';pen.fillRect(0,0,456,456)}
   const print=standing?standingPrint:familyPrint
   print(pen,{...c,id:speciesId(c)})
   finish();return
@@ -3865,9 +3881,11 @@ function entry(i=0,newFish=false,back=null,backLabel=''){
   for(const [key,shot] of poses)$(key).setAttribute('aria-pressed',String(c.shot===shot))
   const who=juniorShot(c.shot)?'Junior':'Dad'
   const companion=sharedShot(c.shot)?(juniorShot(c.shot)?'Dad has his arm around Junior. ':'Junior hugs Dad around the waist. '):''
-  const description=standingShot(c.shot)?companion+who+' holds the bass vertically by its lower jaw. ':''
+  const description=standingShot(c.shot)?companion+who+' holds the bass up to the camera'+(sharedShot(c.shot)?'. ':' and gives a thumbs-up. '):''
   $('shot0').setAttribute('aria-label',description+speciesName(c)+' · '+c.kg+' kg')
-  $('detail').querySelector?.('.guideStamp')?.classList.toggle('onLeft',juniorShot(c.shot))
+  const stamp=$('detail').querySelector?.('.guideStamp')
+  stamp?.classList.toggle('onLeft',juniorShot(c.shot))
+  stamp?.classList.toggle('raised',standingShot(c.shot))
   expose(c,0,()=>{if(button)button.disabled=false})
  }
  for(const [key,shot] of poses)$(key).onclick=()=>{
@@ -3992,7 +4010,7 @@ if(location.protocol!=='file:'&&'serviceWorker' in navigator){
   const base=new URL('./',location.href)
   if(reg.scope!==base.href)return
   const current=new URL(location.pathname,base)
-  const cacheName='mb-ink-fork-v47'
+  const cacheName='mb-ink-fork-v48'
   if((await caches.keys()).includes(cacheName)&&await (await caches.open(cacheName)).match(current.href)){offline=true;status()}
  }).catch(()=>{})
 }
