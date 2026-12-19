@@ -547,7 +547,7 @@ footer button,#paper[data-view=spread] footer button{font:italic 900 17px/1.1 va
  </g>
 </g>
 </svg></button>
-<div id="startTip">Tap a ripple or pull left to cast</div></main>
+<div id="startTip">Pull left · Wait for green · Flick right</div></main>
 <dialog id="paper" aria-labelledby="heading">
 <button id="close" aria-label="Close">×</button>
 <small id="kicker"></small><h2 id="heading"></h2>
@@ -959,7 +959,19 @@ function castPhase(){
 // The hand accelerates into two abrupt stops. The tip is still bent
 // at each stop, springs past straight, then damps out during the pause.
 function castingPose(){
- const s=castPhase(),load=mode==='aim'?drawback?.load??1:castLoad
+ if(!recovery)return strokePose(castPhase(),mode==='aim'?drawback?.load??1:castLoad)
+ // Lower the elbow first. The wrist follows and the tip settles under the
+ // weight of the slack line. Keep the camera on the same side of the boat.
+ const q=recoveryTime(),a=strokePose(recovery.phase,recovery.load),b=strokePose(0,1)
+ const amount=reduced?0:clamp(recovery.phase/.19)
+ const drop=ease(.04,.93,q),hand=ease(.02,.82,q)
+ const settle=sin(PI*q)*amount
+ for(const key in a)a[key]=lerp(a[key],b[key],key==='angle'?drop:hand)
+ a.flex+=.19*settle*sin(2*PI*q)
+ a.gripY+=17*settle;a.haul+=.55*settle*(1-a.haul)
+ return a
+}
+function strokePose(s,load){
  const stop=(start,end)=>{
   const v=clamp((s-start)/(end-start))
   return v*v*(1.7-.7*v)
@@ -1013,10 +1025,22 @@ function castLine(tip,x,y,s){
  return {noseX,noseY:lerp(noseY,y,drop),radius,dir,flyX,flyY:lerp(flyY,y,drop),sag,trailingSag}
 }
 function drawCast(tip,x,y){
- const c=front,s=castPhase()
- const {noseX:nx,noseY:ny,radius:r,dir,flyX:fx,flyY:fy,sag,trailingSag}=castLine(tip,x,y,s)
- const [a,b]=tip,upper=ny-2*r
- c.save();c.lineCap='round';c.lineJoin='round'
+ const c=front,s=recovery?.phase??castPhase()
+ let {noseX:nx,noseY:ny,radius:r,dir,flyX:fx,flyY:fy,sag,trailingSag}=castLine(tip,x,y,s)
+ const [a,b]=tip
+ c.save()
+ if(recovery){
+  const q=recoveryTime(),gather=ease(.08,.95,q),drop=sin(PI*q)
+  // Collapse the loop into a hanging bight and strip the slack back to
+  // the tip. The fly never lands on the rise during this motion.
+  nx=lerp(nx,a,gather);ny=lerp(ny,b,gather)+u*.17*drop
+  r*=1-ease(0,.45,q)
+  fx=lerp(fx,a,ease(.16,.97,q));fy=lerp(fy,b,ease(.16,.97,q))+u*.22*drop
+  sag=sag*(1-gather)+u*.17*drop;trailingSag=trailingSag*(1-gather)+u*.072*drop
+  c.globalAlpha=1-ease(.68,.96,q)
+ }
+ const upper=ny-2*r
+ c.lineCap='round';c.lineJoin='round'
  const weight=clamp(u/385,.9,1.65)
  function stroke(width,color){
   c.lineWidth=(width+1.7)*weight;c.strokeStyle='#25172ad4';c.stroke()
@@ -1414,15 +1438,42 @@ function netCatch(tip,x,y){
 // independent of frame rate, and don't advance the forward cast on a hold.
 
 function backPhase(){
+ if(recovery)return recovery.phase*(1-ease(0,.92,recoveryTime()))
  if(!drawback)return 0
  return drawback.phase||0
 }
 // The rises are targets. A swipe sets the actual landing point independently
-// of where the finger went down. Keep keyboard and tap as assisted casts.
+// of where the finger went down. A tap can select a target but never releases the line.
 const drawSpan=()=>clamp(u*.32,88,210)
 const castMetres=x=>3.2+(x-nearSpot)*3.4/(farSpot-nearSpot)
 const castDepth=x=>clamp(.112-(x-nearSpot)*.054/(farSpot-nearSpot),.036,.14)
 let castLoad=1,castSpeed=.55
+let recovery=null,retryCast=false
+// Recover slack without loading a forward cast or starting a bite timer.
+function recoverStroke(){
+ const b=drawback
+ if(mode!=='aim'||!b?.pull||recovery)return
+ const phase=backPhase()
+ recovery={phase,load:b.load,elapsed:0,duration:reduced?.18:.36+.38*clamp(phase/.32)}
+ retryCast=true;drawback=null
+ if(!reduced&&phase>.08)fx('whip',.12,.66)
+}
+function recoveryTime(){return clamp(recovery.elapsed/recovery.duration)}
+function updateBackcast(dt){
+ if(recovery){
+  recovery.elapsed+=dt
+  if(recoveryTime()>=1)recovery=null
+ }
+ const b=drawback
+ if(!b)return
+ if(b.pull&&b.drive!==1&&t-b.lastPull>2){
+  recoverStroke()
+  return
+ }
+ const delay=b.at===null?0:clamp((t-b.at)/b.delay)
+ const phase=b.drive ? .428+.087*b.drive : .22*clamp(b.pull*5)+.207*delay
+ b.phase=clamp(phase,b.phase||0,(b.phase||0)+dt*1.55)
+}
 function startCastGesture(e,onReel){
  if(!onReel)point(e.clientX,e.clientY)
  const x=e.clientX,y=e.clientY
@@ -1458,22 +1509,27 @@ function noteSpeed(b,e){
 function backStroke(e){
  const b=drawback
  if(e.clientX<b.left){
+  recovery=null;retryCast=false
+  if(!b.pull||b.left-e.clientX>3)b.lastPull=t
   b.left=e.clientX;b.root=e.clientY
   b.pull=clamp((b.x-b.left)/b.travel)
   b.load=clamp((b.pull-.2)/.8)
   b.delay=.30+.19*b.load
   if(b.pull>=.2&&(b.at===null||b.stop-b.left>3)){
    if(b.at===null)fx('whip',.37,.87)
-   b.at=t;b.stop=b.left
+   b.at=t;b.stop=b.left;b.lastPull=t
   }
   b.flick=null;b.drive=0;b.samples.length=0
  }
  if(b.at===null)return
  const forward=e.clientX-b.left
- if(b.flick==null&&forward>5)b.flick=t
+ // Ignore vertical drift and thumb wobble on lift. A deliberate diagonal
+ // stroke can still cast off line.
+ if(forward<abs(e.clientY-b.root)*.65){b.drive=0;return}
+ if(b.flick==null&&forward>5){b.flick=t;b.lastPull=t}
  if(b.flick!=null){
   noteSpeed(b,e)
-  b.drive=clamp((forward-5)/(max(16,b.travel*.17)-5))
+  b.drive=clamp((forward-5)/(max(22,b.travel*.20)-5))
  }
 }
 function finishStroke(e){
@@ -1488,67 +1544,31 @@ function finishStroke(e){
  cast(rating)
 }
 function castGuide(b){
- if(!b?.pull)return ['Cast','Pull farther left for more distance']
+ if(recovery)return ['Resetting','No cast · Try again']
+ if(retryCast&&start&&!b)return ['Try again','Lift your finger to start over']
+ if(!b?.pull)return [retryCast?'Try again':'Cast','Keep your finger down until the flick']
  if(b.at===null)return ['Draw back','Keep pulling left']
  if(b.drive===1)return ['Let go','Release to cast']
  if(b.drive>0)return ['Flick right','Follow through and release']
  const elapsed=(t-b.at)/b.delay
- if(elapsed<.87)return ['Hold','Let the line straighten']
- if(elapsed<=1.84)return b.keyboard?['Cast','Press →']:['Flick right','Faster goes farther']
- return ['Too late',b.keyboard?'Press ← to reset':'Release to reset']
+ if(elapsed<.87)return ['Hold','Wait for green']
+ if(elapsed<=1.84)return b.keyboard?['Cast','Press →']:['Flick right','Then lift your finger']
+ return ['Late',b.keyboard?'Press → or wait to reset':'Flick right or lift to retry']
 }
 function castKeys(k){
  if(mode==='dock')aim()
  if(k==='ArrowLeft'){
-  drawback={keyboard:true,load:aimX<splitSpot?.28:.86,at:t,delay:aimX<splitSpot?.33:.46,pull:1,x:w*aimX,y:waterLevel()+u*aimY}
+  recovery=null;retryCast=false
+  drawback={keyboard:true,lastPull:t,load:aimX<splitSpot?.28:.86,at:t,delay:aimX<splitSpot?.33:.46,pull:1,x:w*aimX,y:waterLevel()+u*aimY}
   fx('whip',.37,.87)
  }else if(k==='ArrowRight'&&drawback?.keyboard){
   const q=(t-drawback.at)/drawback.delay
   cast(q<.87?'Too early':q>1.84?'Too late':'Clean cast')
  }else if(k==='ArrowDown'||k==='ArrowUp'){
-  drawback=null
+  drawback=null;recovery=null;retryCast=false
   aimX=k==='ArrowDown'?nearSpot:farSpot
   aimY=aimX<splitSpot?.112:.058
  }
-}
-// Show the gesture on the water, leaving the two targets unobstructed.
-function castDemo(c){
- const clock=reduced?0:age%4.3
- const x=w<h*.75 ? .84*w : max(.67*w,min(.755*w,w-155)),y=waterLevel()+u*.112+clamp(.115*u,38,68)
- const span=min(drawSpan()*.82,(w<h*.75 ? .20 : .225)*w)
- const p=ease(.32,1.16,clock)-ease(1.72,2.03,clock)
- const cx=x-span*p,go=clock>=1.62&&clock<2.35
- const cream='#fff1c1',ink='#231731',green='#bcff98'
- c.save()
- c.globalAlpha=clock<2.35?1:.76+.24*ease(3.85,4.3,clock)
- c.strokeStyle=ink;c.lineWidth=4;c.lineCap='round'
- c.beginPath();c.moveTo(x-span,y);c.quadraticCurveTo(x-span*.55,y+7,x,y);c.stroke()
- c.strokeStyle=cream;c.lineWidth=1.6;c.stroke()
- const label=clock>=2.03&&go?'LET GO!':go?'FLICK!':clock>=1.16&&clock<1.62?'HOLD':'CAST'
- c.font='italic 900 15px system-ui';c.textAlign='center';c.textBaseline='middle'
- c.lineWidth=5;c.lineJoin='round';c.strokeStyle=ink;c.fillStyle=go?green:cream
- c.strokeText(label,x-span*.5,y+25);c.fillText(label,x-span*.5,y+25)
- const ring=13+ease(2.03,2.32,clock)*8*(1-ease(2.32,2.36,clock))
- disk(c,ink,cx,y,ring+1)
- c.beginPath();c.arc(cx,y,ring-1,0,TAU)
- c.lineWidth=2.5;c.strokeStyle=go?green:cream;c.stroke()
- if(clock<2.03||clock>2.35){
-  // Match the little float on the title. It leans into the swipe.
-  c.save();c.translate(cx,y);c.rotate(go?.4:-.35*p)
-  c.lineWidth=5;c.strokeStyle=ink;c.beginPath();c.moveTo(0,-10);c.lineTo(0,-15);c.stroke()
-  c.strokeStyle='#ff7044';c.lineWidth=2;c.stroke()
-  disk(c,cream,0,0,10);c.fillStyle=go?green:'#ff4c36'
-  c.beginPath();c.arc(0,0,10,PI,TAU);c.fill()
-  c.strokeStyle=ink;c.lineWidth=1.7;c.beginPath();c.moveTo(-10,0);c.lineTo(10,0);c.stroke()
-  disk(c,'#fffde5',-4,-5,2);c.restore()
- }
- if(clock<1.16||clock>=2.35)directionCue(c,cx-37,y,PI)
- else if(go)directionCue(c,min(cx+37,w-22),y,0,true)
- else {
-  c.beginPath();c.arc(cx,y,ring-1,-PI/2,-PI/2+TAU*ease(1.16,1.62,clock))
-  c.strokeStyle=green;c.lineWidth=3;c.stroke()
- }
- c.restore()
 }
 function showLanding(c,b){
  // Estimate using a medium flick until the player actually sends the rod forward.
@@ -1570,17 +1590,17 @@ function showLanding(c,b){
  c.lineWidth=2;c.strokeStyle=gold;c.stroke();c.restore()
 }
 function castCue(c,b){
+ if(recovery)return
  if(!b?.pull){
   if(mode==='dock'){
    rise(nearSpot*w,waterLevel()+u*.112,u*.081,false)
    rise(farSpot*w,waterLevel()+u*.058,u*.088,true)
   }
-  castDemo(c)
   return
  }
  showLanding(c,b)
  const r=clamp(u*.064,24,32),cx=clamp(b.x,r+8,w-r-8)
- const cy=clamp(min(b.y-58,waterLevel()-r-31),r+8,h-r-8)
+ const cy=clamp(w<h*1.24?waterLevel()-r-30:min(b.y-58,waterLevel()-r-31),r+8,h-r-8)
  const timer=b.at===null?0:((b.flick??t)-b.at)/b.delay,go=timer>=.87&&timer<=1.84
  c.save()
  c.beginPath();c.arc(cx,cy,r,0,TAU);c.fillStyle='#144963';c.fill();c.strokeStyle='#24152d';c.lineWidth=10;c.stroke()
@@ -1617,16 +1637,16 @@ function sonPose(){
  return kid
 }
 // The glove stays upright on horizontal gestures. Its fingertip leads the motion.
-function directionCue(c,x,y,angle,glow=false){
+function directionCue(c,x,y,angle,glow=false,local=false){
  const {shape,stroke,ink}=painter(c)
  const lateral=abs(cos(angle))>.8
  const demo=mode==='dock'||mode==='aim'
  const size=demo?.71:clamp(u/450,.86,1.14)
  const pulse=reduced?0:sin(t*(demo?6:9))
- const move=demo?pulse*2:pulse*5
+ const move=local?0:demo?pulse*2:pulse*5
  const edge=25*size+5
  c.save()
- c.translate(clamp(x,edge,w-edge),clamp(y,edge,h-edge))
+ if(!local)c.translate(clamp(x,edge,w-edge),clamp(y,edge,h-edge))
  if(lateral)c.scale(cos(angle)<0?-1:1,1)
  else c.rotate(angle)
  c.translate(move,0);c.scale(size,size);c.lineJoin='round';c.lineCap='round'
@@ -1683,11 +1703,70 @@ function lakeCues(x,y){
   castCue(c,b)
  }else if(mode==='bite'||mode==='fight'&&byHand&&stress<=high){
   directionCue(c,x-clamp(u*.098,32,63),y+(stripSet||mode==='fight'?40:-39),stripSet||mode==='fight'?PI/2:-PI/2)
- }else if(mode==='fight'&&run){
-  directionCue(c,clamp(x-58*run,26,w-26),min(h*.7,y+u*.124),run>0?PI:0,-run*steer>.35)
  }
 }
 
+
+// The text, arrow, touch demonstration and accepted input share one direction.
+// Keep the action in open water, clear of the HUD and the winding handle.
+function holdingTurn(){return -run*pull>=.99}
+function swipePrompt(c,dir,label,good=false,fixed=false){
+ const dock=mode==='dock',tall=w<h*1.24
+ const size=dock?(w<h?min(1.08,w/442,h/785):min(1.04,w/1100,h/536)):
+  tall?min(1.23,w/377,h/603):min(1.19,w/727,h/400)
+ const cx=dock?w*(w<h?.5:.666):tall?w*(w>h*.84?.432:.5):w*.528
+ const cy=dock?h*(w<h?.411:.686):tall?max(h*.30,147+32*size):h*.813
+ const ink='#231631',cream='#fff8d6',gold=good?'#9dff92':'#ffda4e'
+ const depth=good?'#28b98c':'#fc7938'
+ const stamp=mode==='fight'?min(runAge,hooked-fightPlan.switched):age
+ const hit=reduced?0:sin(PI*clamp(stamp/.24))
+ const pulse=reduced||fixed?0:sin(t*7)
+ c.save();c.translate(cx+dir*pulse*3,cy);c.scale(size*(1+.052*hit),size*(1+.052*hit))
+ c.rotate(dir*.018);c.lineJoin='round';c.lineCap='round'
+ const {shape,stroke}=painter(c)
+ c.save();c.scale(dir,1)
+ const arrow='M-128 -26L75 -26L73 -42L126 0L73 42L75 26L-128 26L-110 0Z'
+ c.translate(0,5);shape(arrow,ink,7);c.translate(0,-5)
+ shape(arrow,depth,7)
+ shape('M-122 -22L79 -22L78 -32L116 -1L78 22L79 16L-116 16L-105 -1Z',gold,0)
+ stroke('M-108 -20L80 -20L79 -29L105 -9',cream,3)
+ // The second point pulses in the travel direction, also when the hand
+ // is covered by the player's own thumb.
+ c.translate(4+pulse*4,0)
+ stroke('M109 -32L147 0L109 32',ink,18)
+ stroke('M109 -32L147 0L109 32',gold,9)
+ c.restore()
+ c.font='italic 900 29px system-ui, sans-serif';c.textAlign='center';c.textBaseline='middle'
+ c.fillStyle=ink;c.fillText(label,-dir*10,-2,182)
+ // Demonstrate the stroke, then visibly park the hand at the end.
+ const phase=(t*1.02)%1
+ const p=fixed?1:reduced?.7:ease(.04,.62,phase)
+ const pos=dir*lerp(-79,79,p)
+ c.translate(-dir*12,49)
+ c.beginPath();c.moveTo(-79,0);c.lineTo(79,0)
+ c.lineWidth=12;c.strokeStyle=ink;c.stroke()
+ c.lineWidth=5;c.strokeStyle='#fff1bd';c.stroke()
+ c.beginPath();c.moveTo(-79*dir,0);c.lineTo(pos,0);c.strokeStyle=good?'#58ed94':'#ffa329';c.stroke()
+ for(const x of [-79,79]){disk(c,ink,x,0,10);disk(c,x*dir>0?gold:cream,x,0,5)}
+ c.translate(pos,0)
+ if(!fixed&&!reduced)c.globalAlpha=1-ease(.84,1,phase)
+ directionCue(c,0,0,dir<0?PI:0,good,true)
+ c.restore()
+}
+function swipeCoach(c){
+ if(mode==='dock')swipePrompt(c,-1,'PULL LEFT')
+ else if(mode==='fight'&&run){
+  const held=holdingTurn(),dir=-run
+  swipePrompt(c,dir,(held?'HOLD ':'SWIPE ')+(dir<0?'LEFT':'RIGHT'),held,held)
+ }else if(mode==='aim'&&!recovery&&!(retryCast&&start&&!drawback)){
+  const b=drawback
+  if(!b?.pull||b.at===null)swipePrompt(c,-1,b?.pull?'KEEP PULLING':'PULL LEFT')
+  else if(!b.keyboard&&b.drive!==1){
+   const q=((b.flick??t)-b.at)/b.delay
+   if(q>=.87||b.drive)swipePrompt(c,1,'FLICK RIGHT',q>=.87&&q<=1.84)
+  }
+ }
+}
 
 // Rotate by situation without consuming any of the fishing simulation's randomness.
 const banter={
@@ -1763,7 +1842,7 @@ function tripStatus(){
  $('mission').textContent=(done>=2?'✓ ':done+'/2  ')+label
  $('mission').dataset.won=String(done>=2)
  $('tripStatus').textContent=n? n+' of 4 caught · Best '+biggest(rows.slice(0,n)).kg+' kg':'Catch four · Biggest bass wins'
- $('startTip').textContent=rows.length?'Tap a ripple or pull left to cast':'Tap a ripple for a quick cast'
+
 }
 function printCard(c,i){
  const day=new Date(c.when).toLocaleString('en-US',{month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'})
@@ -1826,7 +1905,7 @@ function expose(c,i,ready=()=>{}){
 }
 function entry(i=0,newFish=false,back=null){
  const n=log.catches.length
- if(!n){modal('Trip photos','Lake Fork','<p>Land four fish. Your heaviest catch wins the trip.</p><p>Pull farther left and flick faster to cast farther. Most close fish take the reel. If you see a down arrow after hooking one, pull down in short strokes. Distant fish always take the reel.</p>','Cast a line',again);return}
+ if(!n){modal('Trip photos','Lake Fork','<p>Land four fish. Your heaviest catch wins the trip.</p><p>Pull left, keep touching the screen and flick right on green. Most close fish take the reel. If you see a down arrow after hooking one, pull down in short strokes. Distant fish always take the reel.</p>','Cast a line',again);return}
  const c=log.catches[i],trip=c.trip?tripOf(c):[],complete=trip.length===tripSize
  const record=c.trip&&log.catches.slice(i+1).every(b=>!b.trip||b.zone!==c.zone||+b.kg<+c.kg)
  const caption=newFish?(+c.kg>=trophyKg?'Trophy bass':record?'Lake best':'Catch')+' · '+trip.length+' of 4':!c.trip?'Archive':waters[c.zone][0]+' · Trip '+c.trip
@@ -1942,7 +2021,7 @@ if(location.protocol!=='file:'&&'serviceWorker' in navigator){
   const base=new URL('./',location.href)
   if(reg.scope!==base.href)return
   const current=new URL(location.pathname,base)
-  if((await caches.keys()).includes('mb-ink-fork-v23')&&await (await caches.open('mb-ink-fork-v23')).match(current.href)){offline=true;status()}
+  if((await caches.keys()).includes('mb-ink-fork-v24')&&await (await caches.open('mb-ink-fork-v24')).match(current.href)){offline=true;status()}
  }).catch(()=>{})
 }
 
@@ -2163,7 +2242,7 @@ const systemMotion=window.matchMedia?.('(prefers-reduced-motion: reduce)')?.matc
 let reduced=log.reduced??systemMotion
 const biteWindow=()=> (count===0?2.35:heavy?1.45:1.85)+(log.assist?1.4:0)
 function change(next){
- drawback=null;reelFinger=null
+ drawback=null;recovery=null;retryCast=false;reelFinger=null
  play.dataset.still=String(reduced);mode=play.dataset.mode=next;age=0;mixScore()
  const home=mode==='dock'
  if(home)tripStatus()
@@ -2177,7 +2256,7 @@ function guide(){
  if(mode==='dock'){label='Aim cast';cue='ready'}
  if(mode==='aim'){
   ;[title,hint]=castGuide(drawback)
-  label='Cast here'
+  label='Pull left, wait for green, then flick right and lift'
  }else if(mode==='cast'||mode==='wait'){
   title=mode==='cast'?castGrade+' · '+length.toFixed(1)+' m':'Watch the fly'
   hint=mode==='cast'?'':'Tap the reel when it bites'
@@ -2190,9 +2269,9 @@ function guide(){
   if(!byHand&&!runs){hint=fightPlan.direction>0?'Hook set · Left next':'Hook set · Right next';label='Hold steady'}
   else if(run){
    label=loose>0?'Line clearing':'Let it run'
-   hint=brakeTime>0?'Release the handle':run>0?'← Pull left and hold':'Pull right and hold'
+   hint=brakeTime>0?'Release the handle':run>0?'Swipe left anywhere and hold':'Swipe right anywhere and hold'
    cue='free'
-   if(brakeTime<=0&&hooked-fightPlan.switched<.8){hint=run>0?'Switch! Pull left':'Switch! Pull right';cue='switch'}
+   if(brakeTime<=0&&hooked-fightPlan.switched<.8){hint=run>0?'Switch! Swipe left':'Switch! Swipe right';cue='switch'}
   }else if(stress>high){hint=label='Ease off';cue='stop'}
   else if(byHand){hint='Swipe down in strokes';label='Strip down'}
   else if(fightPlan.warning){hint=fightPlan.direction>0?'Let go · Left next':'Let go · Right next';label='Let go';cue='stop'}
@@ -2208,8 +2287,8 @@ function guide(){
   }
  }
  if(mode==='fight'&&!run&&!byHand&&!fightPlan.warning&&stress>.62)hint='Release the reel'
- if(mode==='fight'&&run&&brakeTime<=0&&runAge>runLeg().effort+1.05&&pressure<runLeg().effort*.6)hint=run>0?'Quick! Drag left':'Quick! Drag right'
- if(mode==='fight'&&run&&loose<=0&&brakeTime<=0&&-run*steer>.65)hint='Keep holding'
+ if(mode==='fight'&&run&&brakeTime<=0&&runAge>runLeg().effort+1.05&&pressure<runLeg().effort*.6)hint=run>0?'Swipe farther left':'Swipe farther right'
+ if(mode==='fight'&&run&&brakeTime<=0&&holdingTurn())hint='Keep holding until it turns'
  if(play.dataset.cue!==cue)play.dataset.cue=cue
  if(reel.getAttribute?.('aria-label')!==label||reel.getAttribute('aria-disabled')!==String(reel.disabled||mode==='fight'&&(byHand||!!run||!!fightPlan.warning||!runs))){
   reel.setAttribute('aria-label',label)
@@ -2454,7 +2533,7 @@ function heldWind(){
 function tap(){
  if(paper.open)return
  if(mode==='dock'){aim();return}
- if(mode==='aim'){if(!drawback?.pull)cast();return}
+ if(mode==='aim')return
  if(mode==='bite'){setHook(stripSet?1:-1);return}
  if(mode!=='fight'||byHand||fightPlan.warning||t-lastTap<.074)return
  lastTap=max(t,lastTap+.09)
@@ -2512,14 +2591,10 @@ play.addEventListener('pointerdown',e=>{
  if(onReel&&mode==='fight'&&!byHand&&!run){e.preventDefault();windStart(e);return}
  if(start||mode==='cast'||mode==='wait'||mode==='result')return
  e.preventDefault()
- const recast=mode==='aim'
  if(mode==='dock')aim()
- start={recast,x:e.clientX,y:e.clientY,id:e.pointerId,onReel,phase:mode,moved:false}
+ start={x:e.clientX,y:e.clientY,id:e.pointerId,onReel,phase:mode,moved:false}
  play.setPointerCapture(e.pointerId)
- if(mode==='aim'){
-  startCastGesture(e,onReel)
-  start.ripple=!onReel&&(aimX===nearSpot||aimX===farSpot)&&abs(e.clientY-waterLevel()-u*castDepth(aimX))<38
- }
+ if(mode==='aim')startCastGesture(e,onReel)
 })
 function motion(e){
  if(windMove(e))return
@@ -2528,7 +2603,7 @@ function motion(e){
  if(Math.hypot(dx,dy)>8)start.moved=true
  if(mode==='aim'&&start.moved){
   if(drawback&&(drawback.pull>0||-dx>4&&-dx>abs(dy)*.62))backStroke(e)
-  else if(!drawback||Math.hypot(dx,dy)>14){drawback=null;point(e.clientX,e.clientY)}
+  else if(drawback)point(e.clientX,e.clientY)
  }
  if(mode==='bite'&&abs(dy)>max(22,.6*abs(dx)))setHook(Math.sign(dy))
  else if(mode==='fight'){
@@ -2536,17 +2611,19 @@ function motion(e){
    const lastX=start.lastX??start.x
    const range=clamp(u*.16,40,86)
    start.offset=clamp((start.offset||0)+e.clientX-lastX,-range,range)
-   start.lastX=e.clientX;pull=start.offset/range
+   start.lastX=e.clientX
+   // Match full steering pressure to the distance that turns the arrow green.
+   pull=clamp(start.offset/(range*.72),-1,1)
   }else pull=clamp(dx/(u*.22),-1,1)
   lift=clamp(-dy/(u*.23),-.48,1)
   if(byHand)hand=clamp(dy/(u*.27))
  }
 }
 play.addEventListener('pointermove',motion)
-function release(){keyWind=0;drawback=null;start=null;pull=lift=0;reelFinger=null}
+function release(){keyWind=0;recoverStroke();drawback=null;start=null;pull=lift=0;reelFinger=null}
 function cancelFinger(e){
  if(reelFinger?.id===e.pointerId)reelFinger=null
- if(start?.id===e.pointerId){drawback=null;start=null;pull=lift=0}
+ if(start?.id===e.pointerId){recoverStroke();drawback=null;start=null;pull=lift=0}
 }
 play.addEventListener('pointercancel',cancelFinger)
 play.addEventListener('lostpointercapture',e=>{if(e.target===play)cancelFinger(e)})
@@ -2558,7 +2635,6 @@ play.addEventListener('pointerup',e=>{
  if(a.phase==='fight'&&mode==='fight'&&run&&a.onReel&&!a.moved)tap()
  else if(a.phase==='aim'&&mode==='aim'){
   if(drawback?.pull)finishStroke(e)
-  else if(!a.moved&&(a.ripple||a.recast))cast()
  }
  else if(a.phase==='bite'&&mode==='bite'&&a.onReel&&!a.moved)tap()
  else if(a.phase==='fight'&&mode==='fight'&&byHand&&e.clientY-a.y>25)strip(e.clientY-a.y)
@@ -2629,14 +2705,14 @@ function land(){
 }
 $('book').onclick=journal
 function pauseCard(){
- const text=mode==='fight'?(run?'Drag in the arrow’s direction and hold. If it flips, drag back.':byHand?'Pull down in short strokes. Let the line relax between pulls.':'Hold the reel to wind. Release as the needle leaves green.'):mode==='bite'?'Tap the reel as soon as you resume.':mode==='wait'||mode==='cast'?'Wait until you see Strike! Then tap the reel once.':'Tap a ripple or pull left, wait for green and flick right.'
+ const text=mode==='fight'?(run?'Drag in the arrow’s direction and hold. If it flips, drag back.':byHand?'Pull down in short strokes. Let the line relax between pulls.':'Hold the reel to wind. Release as the needle leaves green.'):mode==='bite'?'Tap the reel as soon as you resume.':mode==='wait'||mode==='cast'?'Wait until you see Strike! Then tap the reel once.':'Pull left, wait for green, flick right and lift.'
  modal('Lake Fork · '+(count%4)+' of 4','Paused','<p>'+text+'</p><button class="tab" id="tune">Controls &amp; sound</button>','Resume',resume,'End cast',dock)
  $('tune').onclick=()=>settings(pauseCard)
 }
 function settings(back){
  const choices=[['music','Music'],['effects','Sounds'],['assist','Easy reel'],['reduced','Less motion']]
  const buttons=choices.map(([key,name])=>'<button class="tab" id="opt'+key+'">'+name+' <b></b></button>').join('')
- modal('Tackle box','Controls & sound','<div class="switches">'+buttons+'</div><p class="note">Easy reel gives you longer to hook a fish, forgives missed turns and limits tension while holding.</p><div class="how"><p><b>Cast</b> Tap a ripple. For control, pull left, wait for green and flick right. Bigger bass swim farther out.</p><p><b>Hook</b> Tap the reel on Strike! Or swipe with the arrow.</p><p><b>Turn</b> Drag and hold in the arrow’s direction. Slide back when it flips. Consecutive perfect turns give you a bigger reeling bonus. Miss twice and the bass escapes.</p><p><b>Land</b> Hold, tap or rub the reel. Let go above green. If the arrow points down, swipe in short strokes.</p><p><b>Keyboard</b> ↑ far, ↓ near, ← draw, → cast. Use Space to hook or reel, arrows to steer, Esc to pause.</p></div>','Done',back)
+ modal('Tackle box','Controls & sound','<div class="switches">'+buttons+'</div><p class="note">Easy reel gives you longer to hook a fish, forgives missed turns and limits tension while holding.</p><div class="how"><p><b>Cast</b> Pull left and keep your finger down. When the ring turns green, flick right and lift. Lift early to cancel. A longer pull and faster flick reach bigger bass.</p><p><b>Hook</b> Tap the reel on Strike! Or swipe with the arrow.</p><p><b>Turn</b> Swipe anywhere in the arrow’s direction. Keep your finger down when it turns green. Swipe back when the arrow flips. Consecutive perfect turns give you a bigger reeling bonus. Miss twice and the bass escapes.</p><p><b>Land</b> Hold, tap or rub the reel. Let go above green. If the arrow points down, swipe in short strokes.</p><p><b>Keyboard</b> ↑ far, ↓ near, ← draw, → cast. Use Space to hook or reel, arrows to steer, Esc to pause.</p></div>','Done',back)
  paper.dataset.view='settings'
  albumBack=back
  for(const [key,name] of choices){
@@ -2674,11 +2750,7 @@ function journal(){
 function update(dt){
  age+=dt;t+=dt;badSet=max(0,badSet-dt)
  if(mode==='dock'&&Math.floor(age/30)!==Math.floor((age-dt)/30))tripStatus()
- if(mode==='aim'&&drawback){
-  const b=drawback,delay=b.at===null?0:clamp((t-b.at)/b.delay)
-  const phase=b.drive ? .428+.087*b.drive : .22*clamp(b.pull*5)+.207*delay
-  b.phase=clamp(phase,b.phase||0,(b.phase||0)+dt*1.55)
- }
+ if(mode==='aim')updateBackcast(dt)
  const fight=mode==='fight'
  if(mode==='landing'){
   const netAge=age-celebrationLength()
@@ -2958,7 +3030,11 @@ function render(){
  const pump=.49*stroke+.59*pose+.047*tipEcho*sin(t*32)+(landing?.73*ease(0,.53,age):0)
  let tip=model(w,h,t,progress,pump,flick,bend,steer,1,motion?.haul||hand,spin*PI/180,wind,load,fight?min(1,loose):0,motion,sonPose())
  front.clearRect(0,0,w,h)
- if(mode==='aim'&&drawback?.pull)drawCast(tip,x,y)
+ if(mode==='aim'&&recovery){
+  drawCast(tip,x,y)
+  front.save();front.globalAlpha=ease(.64,1,recoveryTime());aimGuide(tip);front.restore()
+ }
+ else if(mode==='aim'&&drawback?.pull)drawCast(tip,x,y)
  else if(mode==='aim')aimGuide(tip)
  else if(landing)netCatch(tip,x,y)
  else if(mode==='cast')drawCast(tip,x,y)
@@ -2967,6 +3043,7 @@ function render(){
  if(mode==='fight')fishWake(front,x,y)
  lakeCues(x,y)
  lakeEdge(front)
+ swipeCoach(front)
  readout()
  $('spool').setAttribute('transform','rotate('+spin.toFixed(1)+')')
  if(fight)$('needle').setAttribute('transform','rotate('+((stress-.5)*3.8*180/PI).toFixed(2)+')')
