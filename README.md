@@ -5,10 +5,11 @@
 Catch four bass per trip. Your heaviest wins. Field notes tracks the lake record, today’s challenge, six stamps and your photos.
 
 - Pull left and keep your finger down. Wait for green, flick right, then lift. Lift before the flick to gather the line and try again. Taps never cast. A longer pull and faster flick reach farther.
-- When the fish bites, swipe with the arrow or tap the reel.
-- Follow the arrow during a run. Swipe anywhere, hold when the arrow turns green, then change direction when it flips. A perfect turn briefly increases how much line you recover. Chain up to three perfect turns for a bigger bonus. Listen for a left or right cue before the next run. Two missed runs lose the fish in normal play.
-- Hold, tap or rub the reel between runs. Release above green. One in four close fish on average needs short down strokes instead. The rest use the reel for one run. Far fish always use the reel.
+- Tap the orange reel on STRIKE! You can also swipe up after a close cast or down after a far cast.
+- Follow the arrow during a run. Swipe anywhere, hold when the arrow turns green, then change direction when it flips. The angler leans into the turn and the rod flexes as the line tightens. A perfect turn briefly increases how much line you recover. Chain up to three perfect turns for a bigger bonus. Listen for a left or right cue before the next run. Two missed runs lose the fish in normal play.
+- Hold, tap or rub the green reel between runs. Release when it glows red. Keep tension in the striped meter’s green center. One in four close fish on average needs short down strokes instead. The rest use the reel for one run. Far fish always use the reel.
 - Open Field notes, then Trip photos. Tap the picture icon to preview a completed trip and save all four photos as one PNG.
+- The lake theme changes intensity during runs and the final retrieve. Music dips briefly for important sounds. A rising fanfare announces a trophy, and a stereo cue marks a reversal.
 - Controls & sound includes Easy reel, less motion, music and effects. Easy reel gives extra hook time, forgives missed turns and protects against excess tension while holding.
 - Keyboard controls use ↑ or ↓ to choose far or near, ← to draw back, → to cast, Space to hook and reel, and the side arrows to steer. Esc pauses.
 
